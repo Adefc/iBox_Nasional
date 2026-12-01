@@ -2126,7 +2126,24 @@ const RAW_DATA =
   ));
   const fNum = (n) => Math.round(n || 0).toLocaleString("id-ID");
   const fPct = (p, dec = 1) => ((p || 0) * 100).toFixed(dec) + "%";
-  const fSignedPct = (p, dec = 1) => `${p > 0 ? "+" : ""}${((p || 0) * 100).toFixed(dec)}%`;
+  const fSignedPct = (p, dec = 1) => {
+    const v = (p || 0) * 100;
+    const tol = 0.5 * Math.pow(10, -dec);
+    if (Math.abs(v) < tol) return `${(0).toFixed(dec)}%`;
+    return `${v > 0 ? "+" : ""}${v.toFixed(dec)}%`;
+  };
+  const signedCol = (v, zeroTol = 0.0005) => {
+    if (v == null || Number.isNaN(v)) return "var(--muted-foreground)";
+    if (Math.abs(v) < zeroTol) return "var(--muted-foreground)";
+    return v > 0 ? "var(--success)" : "var(--error)";
+  };
+  const signedPill = (v, zeroTol = 0.0005) => {
+    if (v == null || Number.isNaN(v) || Math.abs(v) < zeroTol) return "bg-slate-100 text-slate-600 border border-slate-200/70";
+    return v > 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-rose-50 text-rose-700 border border-rose-200/70";
+  };
+  const pctTag = (p, dec = 1) => p == null || Number.isNaN(p)
+    ? `<span class="text-[var(--muted-foreground)]">—</span>`
+    : `<span class="font-bold" style="color:${signedCol(p, dec === 0 ? 0.005 : 0.0005)}">${fSignedPct(p, dec)}</span>`;
   const fCur = (n) => {
     const s = n < 0 ? "-" : "";
     const a = Math.abs(n || 0);
@@ -2496,7 +2513,7 @@ const RAW_DATA =
     const devSeries = rows.slice(-8).map((d) => regIdx >= 0 ? d.ri[regIdx] : d.dev);
     const vasSeries = rows.slice(-12).map((d) => d.dev > 0 ? (d.tec + d.tel) / d.dev : 0);
 
-    const w2wTone = a.w2w >= 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-rose-50 text-rose-700 border border-rose-200/70";
+    const w2wTone = signedPill(a.w2w);
     const pacPct = a.octNet > 0 ? (a.est / a.octNet) - 1 : 0;
     const novPaceStr = STATE.period === "NOV"
       ? `EST (30d): <strong class="text-slate-900">${fCur(a.est)}</strong>`
@@ -2721,7 +2738,7 @@ const RAW_DATA =
       </div>
       <div class="rounded-xl bg-white/[0.08] border border-white/15 p-2.5">
         <div class="text-[10px] font-medium text-slate-300">W2W Growth</div>
-        <div class="text-sm font-bold tabular-nums mt-0.5 ${a.w2w >= 0 ? "text-emerald-300" : "text-rose-300"}">${fSignedPct(a.w2w)}</div>
+        <div class="text-sm font-bold tabular-nums mt-0.5 ${Math.abs(a.w2w) < 0.0005 ? "text-slate-300" : (a.w2w > 0 ? "text-emerald-300" : "text-rose-300")}">${fSignedPct(a.w2w)}</div>
       </div>
       <div class="rounded-xl bg-white/[0.08] border border-white/15 p-2.5">
         <div class="text-[10px] font-medium text-slate-300">Tecpro 24m Mix</div>
@@ -2756,7 +2773,7 @@ const RAW_DATA =
               <div class="text-xs font-bold text-slate-900 truncate">${r}</div>
               <div class="text-[10px] text-slate-500 truncate">HOR: ${esc(hor)}</div>
             </div>
-            <span class="pill text-[10px] ${a.w2w >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"} tabular-nums">${fSignedPct(a.w2w, 0)}</span>
+            <span class="pill text-[10px] ${signedPill(a.w2w)} tabular-nums">${fSignedPct(a.w2w, 0)}</span>
           </div>
           <div class="flex items-center justify-between gap-2 w-full">
             <div class="relative w-[60px] h-[60px] shrink-0">
@@ -2828,7 +2845,7 @@ const RAW_DATA =
         <button data-c5pick="${k}" class="card-soft p-3 text-left space-y-2 cursor-pointer transition-all ${active ? "ring-2 ring-indigo-600 bg-white" : "hover:bg-white/90"}">
           <div class="flex items-center justify-between gap-1.5">
             <span class="text-xs font-bold text-slate-900">${labels[ci]}</span>
-            <span class="pill text-[10px] ${w2w >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"} tabular-nums">${fSignedPct(w2w)} ${w48Lbl}</span>
+            <span class="pill text-[10px] ${signedPill(w2w)} tabular-nums">${fSignedPct(w2w)} ${w48Lbl}</span>
           </div>
           <div class="flex items-end justify-between gap-2">
             <div class="tabular-nums min-w-0">
@@ -2839,7 +2856,7 @@ const RAW_DATA =
           </div>
           <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums border-t border-slate-200/70 pt-1 flex justify-between">
             <span>${w47Lbl}: <strong>${fNum(w47Q)}</strong></span>
-            <span>${w48Lbl}: <strong style="color:${w2w >= 0 ? "var(--success)" : "var(--error)"}">${fNum(w48Q)}</strong> (${w48Q - w47Q >= 0 ? "+" : ""}${fNum(w48Q - w47Q)})</span>
+            <span>${w48Lbl}: <strong style="color:${signedCol(w2w)}">${fNum(w48Q)}</strong> (${w48Q - w47Q >= 0 ? "+" : ""}${fNum(w48Q - w47Q)})</span>
           </div>
         </button>
       `;
@@ -2898,12 +2915,12 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fNum(x.octTotQ)}</td>
         ${x.dispArr.map((q) => `<td class="py-1.5 px-2 text-right">${q ? fNum(q) : "—"}</td>`).join("")}
         <td class="py-1.5 px-2 text-right border-l border-[var(--border)] font-bold">${fNum(x.novTotQ)}</td>
-        <td class="py-1.5 px-2 text-right font-bold" style="color:${x.dUnit >= 0 ? "var(--success)" : "var(--error)"}">${x.dUnit > 0 ? "+" : ""}${fNum(x.dUnit)} <span class="text-[10px] font-normal">(${fSignedPct(x.dPct, 0)})</span></td>
+        <td class="py-1.5 px-2 text-right font-bold" style="color:${signedCol(x.dUnit, 0.5)}">${x.dUnit > 0 ? "+" : ""}${fNum(x.dUnit)} <span class="text-[10px] font-normal">(${fSignedPct(x.dPct, 0)})</span></td>
       </tr>
     `).join("") || `<tr><td colspan="${6 + weeksMeta.length}" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada seri cocok</td></tr>`;
 
     renderMobilePaged("cat5MobileWrap", topSeries, (x, i) => {
-      const col = x.dUnit >= 0 ? "var(--success)" : "var(--error)";
+      const col = signedCol(x.dUnit, 0.5);
       const stats = [
         [`${w47Lbl} → ${w48Lbl}`, `${fNum(x.w47)} → ${fNum(x.w48)}`],
         [`Δ ${w48Lbl}`, `${x.dUnit > 0 ? "+" : ""}${fNum(x.dUnit)} (${fSignedPct(x.dPct, 0)})`, col],
@@ -3210,7 +3227,7 @@ const RAW_DATA =
             <span class="truncate text-[11.5px]">${x.r}</span>
           </span>
           <span class="tabular-nums text-[11px] font-semibold text-slate-700 text-right">${fPct(sh)}</span>
-          <span class="tabular-nums text-[11px] font-semibold text-right min-w-[36px]" style="color:${x.w2w >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(x.w2w, 0)}</span>
+          <span class="tabular-nums text-[11px] font-semibold text-right min-w-[36px]" style="color:${signedCol(x.w2w)}">${fSignedPct(x.w2w, 0)}</span>
         </button>
       `;
     }).join("");
@@ -3335,7 +3352,7 @@ const RAW_DATA =
         <td class="py-2 px-2 text-right">${a.selling}/${a.nos}</td>
         <td class="py-2 px-2 text-right border-l border-[var(--border)] font-semibold">${fCur(a.net)}</td>
         <td class="py-2 px-2 text-right">${fCur(a.est)}</td>
-        <td class="py-2 px-2 text-right font-semibold" style="color:${a.w2w >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(a.w2w)}</td>
+        <td class="py-2 px-2 text-right font-semibold" style="color:${signedCol(a.w2w)}">${fSignedPct(a.w2w)}</td>
         <td class="py-2 px-2 text-right">${fPct(a.net / totalNet)}</td>
         <td class="py-2 px-2 text-right border-l border-[var(--border)]">${fNum(a.dev)}</td>
         <td class="py-2 px-2 text-right">${fNum(a.ip)}</td>
@@ -3379,7 +3396,7 @@ const RAW_DATA =
 
     const mCardForGroup = (name, sub, a, idxStr, extraAttr, isTot = false) => mCardRow(
       idxStr, name, sub,
-      `<div class="font-bold text-xs text-slate-900">${fCur(a.net)}</div><div class="text-[10px] font-semibold" style="color:${a.w2w >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(a.w2w)} W2W</div>`,
+      `<div class="font-bold text-xs text-slate-900">${fCur(a.net)}</div><div class="text-[10px] font-semibold" style="color:${signedCol(a.w2w)}">${fSignedPct(a.w2w)} W2W</div>`,
       [
         ["ACC AR (≥180%) / SOB (≥8%)", `<span style="color:${stdCol(a.accAr, STD.accAr)}">${fPct(a.accAr, 0)}</span> · <span style="color:${stdCol(a.accSob, STD.accSob)}">${fPct(a.accSob)}</span>`],
         ["Bolttech AR", `${fPct(a.tecAr)} (${fPct(a.p24, 0)} 24m)`],
@@ -3424,7 +3441,7 @@ const RAW_DATA =
     const q4Nat = filtered.reduce((a, m) => a + (m.octNet || 0) + (m.novNet || 0), 0);
     const q4Avg = q4Nat / 2;
     const q4VsQ3 = q3Nat > 0 ? (q4Avg / q3Nat) - 1 : null;
-    const pctTag = (p) => p == null ? `<span class="text-[var(--muted-foreground)]">—</span>` : `<span class="font-bold" style="color:${p >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(p)}</span>`;
+    // uses global pctTag
 
     const H = RAW_DATA.reg4Hist;
     let r4Html = "";
@@ -3538,7 +3555,7 @@ const RAW_DATA =
     $("rankBody").innerHTML = sorted.map((m, idx) => {
       const s = m.raw;
       const zero = m.net <= 0;
-      const wCol = m.w2w >= 0 ? "var(--success)" : "var(--error)";
+      const wCol = signedCol(m.w2w);
       const vasBarW = Math.min(100, Math.round((m.vasSob / 0.25) * 100));
       return `
         <tr data-sap="${esc(s.sap)}" class="tabular-nums whitespace-nowrap hover:bg-[var(--secondary)] cursor-pointer ${zero ? "opacity-55" : ""}">
@@ -3594,7 +3611,7 @@ const RAW_DATA =
     ]);
     renderMobilePaged("rankMobileWrap", sorted, (m, i) => {
       const s = m.raw;
-      const wCol = m.w2w >= 0 ? "var(--success)" : "var(--error)";
+      const wCol = signedCol(m.w2w);
       return mCardRow(
         `${i + 1}.`, s.n,
         `Nas #${m.natRank}/${m.natTotal} (${m.rankDelta > 0 ? "▲+" + m.rankDelta : (m.rankDelta < 0 ? "▼" + m.rankDelta : "=")}) · ${s.sap} · ${s.r} · ${fNum(m.dev)} dev`,
@@ -4742,12 +4759,12 @@ const RAW_DATA =
             ${mode !== "AR" ? `<div class="text-[10px] font-semibold text-indigo-700">${fPct(row.nov.sob, 2)}</div>` : ""}
           </td>
           <td class="py-1.5 px-2 text-right whitespace-nowrap">
-            ${mode !== "SOB" ? `<div class="font-semibold" style="color:${dMomAr >= 0 ? "var(--success)" : "var(--error)"}">${fPp(row.nov.ar, row.oct.ar)}</div>` : ""}
-            ${mode !== "AR" ? `<div class="text-[10px]" style="color:${dMomSob >= 0 ? "var(--success)" : "var(--error)"}">${fPp(row.nov.sob, row.oct.sob, 2)}</div>` : ""}
+            ${mode !== "SOB" ? `<div class="font-semibold" style="color:${signedCol(dMomAr, 0.005)}">${fPp(row.nov.ar, row.oct.ar)}</div>` : ""}
+            ${mode !== "AR" ? `<div class="text-[10px]" style="color:${signedCol(dMomSob, 0.005)}">${fPp(row.nov.sob, row.oct.sob, 2)}</div>` : ""}
           </td>
           <td class="py-1.5 px-2 text-right whitespace-nowrap">
-            ${wowIdx && mode !== "SOB" ? `<div class="font-semibold" style="color:${dWowAr >= 0 ? "var(--success)" : "var(--error)"}">${fPp(row.wCur.ar, row.wPrev.ar)}</div>` : ""}
-            ${wowIdx && mode !== "AR" ? `<div class="text-[10px]" style="color:${dWowSob >= 0 ? "var(--success)" : "var(--error)"}">${fPp(row.wCur.sob, row.wPrev.sob, 2)}</div>` : ""}
+            ${wowIdx && mode !== "SOB" ? `<div class="font-semibold" style="color:${signedCol(dWowAr, 0.005)}">${fPp(row.wCur.ar, row.wPrev.ar)}</div>` : ""}
+            ${wowIdx && mode !== "AR" ? `<div class="text-[10px]" style="color:${signedCol(dWowSob, 0.005)}">${fPp(row.wCur.sob, row.wPrev.sob, 2)}</div>` : ""}
           </td>
           <td class="py-1.5 px-2 text-center">${statusPill(row.nov.ar, row.oct.ar)}</td>
         </tr>
@@ -4802,8 +4819,8 @@ const RAW_DATA =
           </div>
           <div class="grid grid-cols-3 gap-1.5 text-[10px] pt-1 border-t border-slate-200/70">
             <div><span class="text-[var(--muted-foreground)] block">Okt (31d)</span><strong>${fPct(oct.ar)} · ${fPct(oct.sob, 2)}</strong></div>
-            <div><span class="text-[var(--muted-foreground)] block">Δ Nov-Okt</span><strong style="color:${dMomAr >= 0 ? "var(--success)" : "var(--error)"}">${fPp(nov.ar, oct.ar)}</strong> <span style="color:${dMomSob >= 0 ? "var(--success)" : "var(--error)"}">(${fPp(nov.sob, oct.sob, 2)})</span></div>
-            <div><span class="text-[var(--muted-foreground)] block">Δ ${esc(wowLabel)}</span>${wowIdx ? `<strong style="color:${dWowAr >= 0 ? "var(--success)" : "var(--error)"}">${fPp(dWowAr + 0, 0)}</strong> <span style="color:${dWowSob >= 0 ? "var(--success)" : "var(--error)"}">(${fPp(dWowSob + 0, 0, 2)})</span>` : "—"}</div>
+            <div><span class="text-[var(--muted-foreground)] block">Δ Nov-Okt</span><strong style="color:${signedCol(dMomAr, 0.005)}">${fPp(nov.ar, oct.ar)}</strong> <span style="color:${signedCol(dMomSob, 0.005)}">(${fPp(nov.sob, oct.sob, 2)})</span></div>
+            <div><span class="text-[var(--muted-foreground)] block">Δ ${esc(wowLabel)}</span>${wowIdx ? `<strong style="color:${signedCol(dWowAr, 0.005)}">${fPp(dWowAr + 0, 0)}</strong> <span style="color:${signedCol(dWowSob, 0.005)}">(${fPp(dWowSob + 0, 0, 2)})</span>` : "—"}</div>
           </div>
           <div class="grid grid-cols-2 gap-1.5">${wkGrid}</div>
         </div>
@@ -4895,12 +4912,12 @@ const RAW_DATA =
           ${mode !== "AR" ? `<div class="text-[10px] font-semibold text-indigo-700">${fPct(e.nov.sob, 2)}</div>` : ""}
         </td>
         <td class="py-2 px-2 text-right">
-          ${mode !== "SOB" ? `<div class="font-semibold" style="color:${e.dMomAr >= 0 ? "var(--success)" : "var(--error)"}">${fPp(e.nov.ar, e.oct.ar)}</div>` : ""}
-          ${mode !== "AR" ? `<div class="text-[10px]" style="color:${e.dMomSob >= 0 ? "var(--success)" : "var(--error)"}">${fPp(e.nov.sob, e.oct.sob, 2)}</div>` : ""}
+          ${mode !== "SOB" ? `<div class="font-semibold" style="color:${e.signedCol(dMomAr, 0.005)}">${fPp(e.nov.ar, e.oct.ar)}</div>` : ""}
+          ${mode !== "AR" ? `<div class="text-[10px]" style="color:${e.signedCol(dMomSob, 0.005)}">${fPp(e.nov.sob, e.oct.sob, 2)}</div>` : ""}
         </td>
         <td class="py-2 px-2 text-right">
-          ${wowIdx && mode !== "SOB" ? `<div class="font-semibold" style="color:${e.dWowAr >= 0 ? "var(--success)" : "var(--error)"}">${fPp(e.wCur.ar, e.wPrev.ar)}</div>` : ""}
-          ${wowIdx && mode !== "AR" ? `<div class="text-[10px]" style="color:${e.dWowSob >= 0 ? "var(--success)" : "var(--error)"}">${fPp(e.wCur.sob, e.wPrev.sob, 2)}</div>` : ""}
+          ${wowIdx && mode !== "SOB" ? `<div class="font-semibold" style="color:${e.signedCol(dWowAr, 0.005)}">${fPp(e.wCur.ar, e.wPrev.ar)}</div>` : ""}
+          ${wowIdx && mode !== "AR" ? `<div class="text-[10px]" style="color:${e.signedCol(dWowSob, 0.005)}">${fPp(e.wCur.sob, e.wPrev.sob, 2)}</div>` : ""}
         </td>
         <td class="py-2 px-2 text-center">${statusPill(e.nov.ar, e.oct.ar)}</td>
       </tr>
@@ -5698,8 +5715,8 @@ const RAW_DATA =
 
     $("r4hScopePill").textContent = fallbackAll ? `All Region 4 (${rows.length} toko)` : `Scope Reg 4 (${rows.length} toko)`;
     renderPillarKpis("r4hKpis", [
-      { label: "Nov '26 vs LM (Okt '26)", val: fCur(nov), pill: `LM ${fSignedPct(vsLm)}`, pillClass: vsLm >= 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-rose-50 text-rose-700 border border-rose-200/70", sub: `Okt '26: ${fCur(oct)} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}` },
-      { label: "Nov '26 vs L3M (Agu–Okt)", val: fSignedPct(vsL3m), pill: `Avg L3M ${fCur(l3m)}`, pillClass: vsL3m >= 0 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-rose-50 text-rose-700 border border-rose-200/70", sub: `Selisih vs L3M: ${fCur(nov - l3m)}` },
+      { label: "Nov '26 vs LM (Okt '26)", val: fCur(nov), pill: `LM ${fSignedPct(vsLm)}`, pillClass: signedPill(vsLm), sub: `Okt '26: ${fCur(oct)} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}` },
+      { label: "Nov '26 vs L3M (Agu–Okt)", val: fSignedPct(vsL3m), pill: `Avg L3M ${fCur(l3m)}`, pillClass: signedPill(vsL3m), sub: `Selisih vs L3M: ${fCur(nov - l3m)}` },
       { label: "YoY (Nov '26 vs '25) & YTD", val: fSignedPct(yoy), pill: `YTD YoY ${fSignedPct(ytdYoy)}`, pillClass: yoy >= 0 ? "bg-indigo-50 text-indigo-700 border border-indigo-200/70" : "bg-rose-50 text-rose-700 border border-rose-200/70", sub: `YTD '26 ${fCur(ytd26)} vs '25 ${fCur(ytd25)}` },
       { label: "BEP & Cicilan/Fin Share", val: fPct(bepAchv), pill: `${bepHit}/${bepCnt} Hit BEP`, pillClass: bepAchv >= 1 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-amber-50 text-amber-700 border border-amber-200/70", sub: `BEP ${fCur(totBep)} · Cicilan+Fin+CC ${fPct(finCicil)}` }
     ]);
@@ -5774,7 +5791,7 @@ const RAW_DATA =
 
     const pctCell = (p) => {
       if (p == null) return `<span class="text-slate-400">—</span>`;
-      const col = p >= 0 ? "var(--success)" : "var(--error)";
+      const col = signedCol(p);
       return `<span class="font-semibold" style="color:${col}">${fSignedPct(p)}</span>`;
     };
 
@@ -6127,7 +6144,7 @@ const RAW_DATA =
     const { def, rows } = buildPilStoreRows(key);
     $("pilModalTitle").textContent = `Detail Store Region 4 — ${def.name}`;
     $("pilModalSub").textContent = `${rows.length} toko Region 4 · Klik header untuk sort Max/Min · Klik baris toko untuk Detail Store`;
-    const pctCell = (p) => p == null ? `<span class="text-slate-400">—</span>` : `<span class="font-semibold" style="color:${p >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(p)}</span>`;
+    const pctCell = (p) => pctTag(p);
     const qLine = (q) => q != null ? `<div class="text-[10px] text-[var(--muted-foreground)]">${fNum(q)} unit</div>` : "";
     $("pilModalBody").innerHTML = rows.map((r, i) => `
       <tr data-sap="${esc(r.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums whitespace-nowrap">
@@ -6214,13 +6231,13 @@ const RAW_DATA =
         <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">September</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.sepNet)}</div></div>
         <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">Oktober (31d)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.octNet)}</div></div>
         <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">${RAW_DATA.meta.novLabel || ("1–" + RAW_DATA.meta.novDaysElapsed + " Nov")} (MTD)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.novNet)}</div><div class="text-[10px] text-[var(--muted-foreground)]">Rank Nas #${rk.natRank}/${rk.total}</div></div>
-        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">W47 → W48 (${taxStr})</div><div class="text-sm sm:text-base font-bold tabular-nums" style="color:${m.w2w >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(m.w2w)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fCur(m.w47)} → ${fCur(m.w48)} · Rank #${rk.w47Rank}→#${rk.w48Rank}</div></div>
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">W47 → W48 (${taxStr})</div><div class="text-sm sm:text-base font-bold tabular-nums" style="color:${signedCol(m.w2w)}">${fSignedPct(m.w2w)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fCur(m.w47)} → ${fCur(m.w48)} · Rank #${rk.w47Rank}→#${rk.w48Rank}</div></div>
       </div>
 
       ${(() => {
         const hs = RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores && RAW_DATA.reg4Hist.stores[sap];
         const momAll = m.octNet > 0 ? (m.novNet / m.octNet) - 1 : null;
-        const pctTag = (p) => p == null ? `<span class="text-slate-400">—</span>` : `<span class="font-bold" style="color:${p >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(p)}</span>`;
+        // uses global pctTag
         if (!hs) {
           const q3 = m.sepNet || 0, q4 = (m.octNet || 0) + (m.novNet || 0), q4Avg = q4 / 2;
           const q4VsQ3 = q3 > 0 ? (q4Avg / q3) - 1 : null;
@@ -6410,7 +6427,7 @@ const RAW_DATA =
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">AR% (Min 180%)</div><div class="text-xs font-extrabold" style="color:${stdCol(m.accAr, STD.accAr)}">${fPct(m.accAr)}</div><div class="text-[9.5px] text-[var(--muted-foreground)]">Base: ${fNum(m.dev)} dev</div></div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">SOB% (Min 8%)</div><div class="text-xs font-extrabold" style="color:${stdCol(m.accSob, STD.accSob)}">${fPct(m.accSob, 2)}</div><div class="text-[9.5px] text-[var(--muted-foreground)]">ASP: ${fCur(aspStore)}</div></div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">Apple vs Non-Apple</div><div class="text-xs font-extrabold text-indigo-700">${fPct(smix.apple.shareV, 0)} <span class="text-[var(--muted-foreground)] font-normal">/</span> <span class="text-emerald-700">${fPct(smix.nonApple.shareV, 0)}</span></div><div class="text-[9.5px] text-[var(--muted-foreground)]">${fNum(smix.apple.qty)} vs ${fNum(smix.nonApple.qty)} pcs</div></div>
-              <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">Stok ACC &amp; MoM Qty</div><div class="text-xs font-extrabold text-slate-900">${fNum(smix.total.stk)} pcs</div><div class="text-[9.5px] text-[var(--muted-foreground)]">MoM: ${accMom !== null ? pctTag(accMom) : "—"}</div></div>
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">Stok ACC &amp; MoM Qty</div><div class="text-xs font-extrabold text-slate-900">${fNum(smix.total.stk)} pcs</div><div class="text-[9.5px] text-[var(--muted-foreground)]">MoM: ${accMom !== null ? `<span class="font-bold" style="color:${signedCol(accMom)}">${fSignedPct(accMom)}</span>` : "—"}</div></div>
             </div>
             <div class="w-full h-2 rounded-full overflow-hidden flex bg-slate-200">
               <div style="width:${sAppPct}%;background:#6366f1;"></div>
