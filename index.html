@@ -1313,16 +1313,16 @@
             <thead class="sticky top-0 bg-[var(--card)] z-10">
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[230px]">Material / Deskripsi</th>
-                <th class="py-2 px-2">Kategori</th>
-                <th class="py-2 px-2 text-right">Stok</th>
-                <th class="py-2 px-2 text-right">BI38 (Bali)</th>
-                <th class="py-2 px-2 text-right">BIC1 (Pusat)</th>
-                <th class="py-2 px-2 text-right">Sales 60d</th>
-                <th class="py-2 px-2 text-right">DOS (Scope)</th>
-                <th class="py-2 px-2 text-right">DOS Nas</th>
-                <th class="py-2 px-2 text-right">vs Nas</th>
-                <th class="py-2 px-2 text-center">Status</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[230px] sortable" data-dmsort="desc">Material / Deskripsi</th>
+                <th class="py-2 px-2 sortable" data-dmsort="cat">Kategori</th>
+                <th class="py-2 px-2 text-right sortable" data-dmsort="stk">Stok</th>
+                <th class="py-2 px-2 text-right sortable" data-dmsort="bi38">BI38 (Bali)</th>
+                <th class="py-2 px-2 text-right sortable" data-dmsort="bic1">BIC1 (Pusat)</th>
+                <th class="py-2 px-2 text-right sortable" data-dmsort="s60">Sales 60d</th>
+                <th class="py-2 px-2 text-right sortable" data-dmsort="dos">DOS (Scope)</th>
+                <th class="py-2 px-2 text-right sortable" data-dmsort="dosNas">DOS Nas</th>
+                <th class="py-2 px-2 text-right sortable" data-dmsort="vsNas">vs Nas</th>
+                <th class="py-2 px-2 text-center sortable" data-dmsort="dos">Status</th>
               </tr>
             </thead>
             <tbody id="dosMatBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -1357,17 +1357,17 @@
             <thead class="sticky top-0 bg-[var(--card)] z-10">
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[205px] sortable" data-dssort="storeAsc">Store / SAP / TSH</th>
-                <th class="py-2 px-2 min-w-[215px] sortable" data-dssort="matAsc">Material / Deskripsi</th>
-                <th class="py-2 px-2">Kategori</th>
-                <th class="py-2 px-2 text-right sortable" data-dssort="stkDesc">Stok</th>
-                <th class="py-2 px-2 text-right">BI38 (Bali)</th>
-                <th class="py-2 px-2 text-right">BIC1 (Pusat)</th>
-                <th class="py-2 px-2 text-right sortable" data-dssort="slsDesc">Sales 60d</th>
-                <th class="py-2 px-2 text-right sortable" data-dssort="dosAsc">DOS (Scope)</th>
-                <th class="py-2 px-2 text-right">DOS Nas</th>
-                <th class="py-2 px-2 text-right">vs Nas</th>
-                <th class="py-2 px-2 text-center">Status</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[205px] sortable" data-dssort="store">Store / SAP / TSH</th>
+                <th class="py-2 px-2 min-w-[215px] sortable" data-dssort="desc">Material / Deskripsi</th>
+                <th class="py-2 px-2 sortable" data-dssort="cat">Kategori</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="stk">Stok</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="bi38">BI38 (Bali)</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="bic1">BIC1 (Pusat)</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="s60">Sales 60d</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="dos">DOS (Scope)</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="dosNas">DOS Nas</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="vsNas">vs Nas</th>
+                <th class="py-2 px-2 text-center sortable" data-dssort="dos">Status</th>
               </tr>
             </thead>
             <tbody id="dosStoreMatBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -1487,7 +1487,8 @@ const RAW_DATA =
     dosStoreMode: "HAS_STK",
     dosSearch: "",
     dosStoreSap: "ALL",
-    dosStoreSort: "dosAsc",
+    dosMatSort: { key: "dos", dir: 1 },
+    dosStoreSort: { key: "dos", dir: 1 },
     minDevAr: 100,
     skuCat: "ALL",
     skuSort: "val",
@@ -4074,7 +4075,9 @@ const RAW_DATA =
     return !String(cat).startsWith("TEL:");
   }
 
-  function sortDosRows(rows, sortMode) {
+  function sortDosRows(rows, sortObj) {
+    const k = (sortObj && sortObj.key) || "dos";
+    const dir = (sortObj && sortObj.dir) || 1;
     const cmpDosAsc = (a, b) => {
       if (a.dos === null && b.dos === null) return b.stk - a.stk;
       if (a.dos === null) return 1;
@@ -4082,19 +4085,20 @@ const RAW_DATA =
       return (a.dos - b.dos) || (b.s60 - a.s60);
     };
     return rows.sort((a, b) => {
-      if (sortMode === "storeAsc") return (a.store || "").localeCompare(b.store || "") || cmpDosAsc(a, b);
-      if (sortMode === "storeDesc") return (b.store || "").localeCompare(a.store || "") || cmpDosAsc(a, b);
-      if (sortMode === "matAsc") return (a.desc || "").localeCompare(b.desc || "") || cmpDosAsc(a, b);
-      if (sortMode === "stkDesc") return (b.stk - a.stk) || (b.s60 - a.s60);
-      if (sortMode === "slsDesc") return (b.s60 - a.s60) || (b.stk - a.stk);
-      const ad = a.dos, bd = b.dos;
-      if (sortMode === "dosDesc") {
-        if (ad === null && bd === null) return b.stk - a.stk;
-        if (ad === null) return 1;
-        if (bd === null) return -1;
-        return (bd - ad) || (b.stk - a.stk);
+      if (k === "store" || k === "desc" || k === "cat") {
+        const av = String(a[k] || ""), bv = String(b[k] || "");
+        return av.localeCompare(bv) * dir || cmpDosAsc(a, b);
       }
-      return cmpDosAsc(a, b);
+      if (k === "dos" || k === "dosNas" || k === "vsNas") {
+        const av = a[k], bv = b[k];
+        const aInv = av == null || av === Infinity;
+        const bInv = bv == null || bv === Infinity;
+        if (aInv && bInv) return (b.stk - a.stk);
+        if (aInv) return 1;
+        if (bInv) return -1;
+        return ((av - bv) * dir) || (b.s60 - a.s60);
+      }
+      return (((a[k] || 0) - (b[k] || 0)) * dir) || cmpDosAsc(a, b);
     });
   }
 
@@ -4179,7 +4183,7 @@ const RAW_DATA =
       }
     }
 
-    const { whMap } = getNatDosBaseline();
+    const { whMap, natMat } = getNatDosBaseline();
     for (const [ai, wh] of whMap.entries()) {
       if ((wh[0] || 0) === 0 && (wh[1] || 0) === 0) continue;
       if (matAgg.has(ai)) continue;
@@ -4205,13 +4209,20 @@ const RAW_DATA =
       return a.dos - b.dos;
     });
 
-    const matRows = [...matAgg.values()].map((r) => {
-      const wh = whMap.get(r.ai) || [0, 0];
-      return { ...r, bi38: wh[0], bic1: wh[1], dos: calcDos(r.stk, r.s60) };
+    const addSortFields = (r, wh, nd) => ({
+      ...r,
+      bi38: wh[0], bic1: wh[1],
+      dosNas: nd,
+      vsNas: (r.dos != null && r.dos !== Infinity && nd != null && nd !== Infinity) ? (r.dos - nd) : null
     });
-    sortDosRows(matRows, STATE.dosSort || "dosAsc");
-    sortDosRows(storeMatRows, STATE.dosStoreSort || STATE.dosSort || "dosAsc");
-    return { catCards, matRows, storeMatRows };
+    const matRows = [...matAgg.values()].map((r) => {
+      const dos = calcDos(r.stk, r.s60);
+      return addSortFields({ ...r, dos }, whMap.get(r.ai) || [0, 0], (natMat.get(r.ai) || {}).dos ?? null);
+    });
+    const enrichedStoreRows = storeMatRows.map((r) => addSortFields(r, whMap.get(r.ai) || [0, 0], (natMat.get(r.ai) || {}).dos ?? null));
+    sortDosRows(matRows, STATE.dosMatSort);
+    sortDosRows(enrichedStoreRows, STATE.dosStoreSort);
+    return { catCards, matRows, storeMatRows: enrichedStoreRows };
   }
 
   let NAT_DOS_CACHE = null;
@@ -4748,7 +4759,15 @@ const RAW_DATA =
       document.querySelectorAll("#dosSortSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       STATE.dosSort = b.dataset.dsort;
-      STATE.dosStoreSort = STATE.dosSort;
+      const mapPreset = {
+        dosAsc: { key: "dos", dir: 1 },
+        dosDesc: { key: "dos", dir: -1 },
+        stkDesc: { key: "stk", dir: -1 },
+        slsDesc: { key: "s60", dir: -1 }
+      };
+      const obj = mapPreset[STATE.dosSort] || { key: "dos", dir: 1 };
+      STATE.dosMatSort = { ...obj };
+      STATE.dosStoreSort = { ...obj };
       renderDos(getFilteredStores());
     }));
     document.querySelectorAll("#dosStoreModeSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
@@ -4759,13 +4778,74 @@ const RAW_DATA =
     }));
     $("dosSearch").addEventListener("input", (e) => { STATE.dosSearch = e.target.value; renderDos(getFilteredStores()); });
     $("dosStoreSelect").addEventListener("change", (e) => { STATE.dosStoreSap = e.target.value; renderDos(getFilteredStores()); });
-    document.querySelectorAll("#dosStoreMatTable th[data-dssort]").forEach((th) => th.addEventListener("click", () => {
-      const k = th.dataset.dssort;
-      if (k === "storeAsc") STATE.dosStoreSort = STATE.dosStoreSort === "storeAsc" ? "storeDesc" : "storeAsc";
-      else if (k === "dosAsc") STATE.dosStoreSort = STATE.dosStoreSort === "dosAsc" ? "dosDesc" : "dosAsc";
-      else STATE.dosStoreSort = k;
-      renderDos(getFilteredStores());
-    }));
+    const bindDosThSort = (sel, attr, stateKey) => {
+      document.querySelectorAll(sel).forEach((th) => th.addEventListener("click", () => {
+        const k = th.dataset[attr];
+        if (STATE[stateKey].key === k) STATE[stateKey].dir *= -1;
+        else STATE[stateKey] = { key: k, dir: (k === "store" || k === "desc" || k === "cat") ? 1 : -1 };
+        renderDos(getFilteredStores());
+      }));
+    };
+    bindDosThSort("#dosMatTable th[data-dmsort]", "dmsort", "dosMatSort");
+    bindDosThSort("#dosStoreMatTable th[data-dssort]", "dssort", "dosStoreSort");
+
+    // Generic clickable max/min column sort for tables without custom server/data-level sort
+    const parseSortVal = (txt) => {
+      const s = String(txt || "").trim();
+      if (!s || s === "—" || s === "-") return null;
+      if (/^rp\s/i.test(s)) {
+        const n = parseFloat(s.replace(/[^0-9,.-]/g, "").replace(/\./g, "").replace(",", "."));
+        if (isNaN(n)) return s.toLowerCase();
+        if (/\bT\b/i.test(s)) return n * 1e12;
+        if (/\bM\b/i.test(s)) return n * 1e9;
+        if (/\bJt\b/i.test(s)) return n * 1e6;
+        if (/\bRb\b/i.test(s)) return n * 1e3;
+        return n;
+      }
+      if (/^-?[0-9.,]+%?$/.test(s.replace(/\s+/g, ""))) {
+        const n = parseFloat(s.replace(/%/g, "").replace(/\./g, "").replace(",", "."));
+        if (!isNaN(n)) return n;
+      }
+      const firstNum = s.match(/^-?[0-9.,]+/);
+      if (firstNum && /^-?[0-9.,]+(\s*(pcs|unit|toko|dev|h))?$/i.test(s)) {
+        const n = parseFloat(firstNum[0].replace(/\./g, "").replace(",", "."));
+        if (!isNaN(n)) return n;
+      }
+      return s.toLowerCase();
+    };
+    ["skuTable", "staffTable", "matrixTable", "cat5Table"].forEach((tid) => {
+      const tbl = $(tid);
+      if (!tbl) return;
+      const ths = [...tbl.querySelectorAll("thead th")];
+      ths.forEach((th, ci) => {
+        if (ci === 0 && th.textContent.trim() === "#") return;
+        th.classList.add("sortable");
+        th.addEventListener("click", () => {
+          const tb = tbl.querySelector("tbody");
+          if (!tb) return;
+          const rows = [...tb.querySelectorAll("tr")];
+          if (rows.length <= 1) return;
+          const prevCi = Number(tbl.dataset.gSortCi ?? -1);
+          const prevDir = Number(tbl.dataset.gSortDir ?? -1);
+          const dir = prevCi === ci ? prevDir * -1 : -1;
+          tbl.dataset.gSortCi = ci;
+          tbl.dataset.gSortDir = dir;
+          rows.sort((ra, rb) => {
+            const va = parseSortVal(ra.children[ci]?.textContent);
+            const vb = parseSortVal(rb.children[ci]?.textContent);
+            if (va === null && vb === null) return 0;
+            if (va === null) return 1;
+            if (vb === null) return -1;
+            if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+            return String(va).localeCompare(String(vb)) * (dir * -1);
+          });
+          rows.forEach((r, idx) => {
+            if (r.children[0] && /^\d+$/.test(r.children[0].textContent.trim())) r.children[0].textContent = idx + 1;
+            tb.appendChild(r);
+          });
+        });
+      });
+    });
     $("btnExportDosCsv").addEventListener("click", () => exportDosCsv(getFilteredStores()));
 
     const bindSort = (sel, attr, keyObj, fn) => {
