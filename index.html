@@ -403,7 +403,8 @@
     .status-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
     th.sortable { cursor: pointer; user-select: none; }
     th.sortable:hover { color: var(--foreground); }
-    .scroll-x { overflow-x: auto; overflow-y: auto; max-width: 100%; }
+    .scroll-x { overflow-x: auto; overflow-y: auto; max-width: 100%; padding-left: 0 !important; padding-right: 0 !important; }
+    .scroll-x > table { border-collapse: separate; border-spacing: 0; }
     table thead th {
       position: sticky;
       top: 0;
@@ -425,6 +426,7 @@
       left: 0;
       width: 38px;
       min-width: 38px;
+      max-width: 38px;
       background-color: #ffffff;
       z-index: 6;
     }
@@ -1472,6 +1474,22 @@
         <div id="accChartWrap" class="w-full overflow-x-auto no-scrollbar"></div>
       </div>
 
+      <!-- ACC Overall Sales Analysis: Apple vs Non-Apple Mix, Top Brands & Top SKUs -->
+      <div class="card p-4 space-y-3" id="accOverallCard">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Analisis Penjualan ACC Overall (Apple vs Non-Apple &middot; Brand &middot; Top SKU)</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)]" id="accOverallSub">Breakdown penjualan aksesoris (excl. AirPods &amp; Watch) sesuai scope &amp; periode aktif</p>
+          </div>
+          <div class="seg-wrap" id="accSkuCatSwitch">
+            <button class="seg-btn active" data-accskucat="ALL">Semua ACC</button>
+            <button class="seg-btn" data-accskucat="APPLE">Apple ACC</button>
+            <button class="seg-btn" data-accskucat="NON_APPLE">Non-Apple</button>
+          </div>
+        </div>
+        <div id="accOverallWrap" class="space-y-3"></div>
+      </div>
+
       <!-- Hierarchy Weekly Table: Region (HOR) -> LOB -> TSH -->
       <div class="card table-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1946,16 +1964,14 @@
     <div class="card w-full max-w-4xl max-h-[92vh] overflow-y-auto no-scrollbar p-3.5 sm:p-5 space-y-3 sm:space-y-4 shadow-2xl">
       <div class="space-y-2 border-b border-[var(--border)] pb-3">
         <div class="flex items-start justify-between gap-2">
-          <div id="mBadges" class="flex flex-wrap gap-1.5 min-w-0 flex-1"></div>
+          <h3 id="mTitle" class="text-base sm:text-lg font-bold leading-snug min-w-0 flex-1"></h3>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="btnStoreExportPdf" type="button" class="btn-sorvo-primary px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold cursor-pointer">Export PDF ↓</button>
             <button id="mClose" class="px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[11px] sm:text-xs font-semibold cursor-pointer">Tutup</button>
           </div>
         </div>
-        <div>
-          <h3 id="mTitle" class="text-base sm:text-lg font-bold leading-snug"></h3>
-          <p id="mSub" class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed"></p>
-        </div>
+        <div id="mBadges" class="flex flex-wrap gap-1.5 w-full"></div>
+        <p id="mSub" class="text-[11px] sm:text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
       </div>
       <div id="mBody" class="space-y-4 text-xs"></div>
     </div>
@@ -2070,6 +2086,7 @@ const RAW_DATA =
     accRange: "ALL",
     accMode: "BOTH",
     accLvl: "REGION",
+    accSkuCat: "ALL",
     cat5Range: "NOV",
     cat5Cat: "ALL",
     cat5Mode: "DROP",
@@ -4438,7 +4455,182 @@ const RAW_DATA =
     `;
   }
 
+  function computeAccMixForSaps(saps, period, isWt) {
+    const artCat = RAW_DATA.artCat || [];
+    const catNames = RAW_DATA.skuCats || [];
+    const skuO = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.o) || {};
+    const skuN = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.n) || {};
+    const stockMap = RAW_DATA.storeStock || {};
+    const incOct = period === "OCT" || period === "ALL";
+    const incNov = period === "NOV" || period === "ALL";
+
+    const skuMap = new Map();
+    const stkMap = new Map();
+    const addFlat = (flat, include) => {
+      if (!flat) return;
+      for (let i = 0; i < flat.length; i += 4) {
+        const ai = flat[i], q = flat[i + 1], vEx = flat[i + 2], vWt = flat[i + 3];
+        let rec = skuMap.get(ai);
+        if (!rec) { rec = [0, 0, 0, 0]; skuMap.set(ai, rec); }
+        if (include) { rec[0] += q; rec[1] += vEx; rec[2] += vWt; }
+        rec[3] += q; // 60d sales qty for DOS
+      }
+    };
+    for (const sap of saps) {
+      addFlat(skuO[sap], incOct);
+      addFlat(skuN[sap], incNov);
+      const sFlat = stockMap[sap];
+      if (sFlat) {
+        for (let i = 0; i < sFlat.length; i += 2) {
+          const ai = sFlat[i], q = sFlat[i + 1];
+          stkMap.set(ai, (stkMap.get(ai) || 0) + q);
+        }
+      }
+    }
+
+    let appQty = 0, appVal = 0, appStk = 0;
+    let nonQty = 0, nonVal = 0, nonStk = 0;
+    const brandMap = new Map();
+    const skus = [];
+
+    const allArtIds = new Set([...skuMap.keys(), ...stkMap.keys()]);
+    for (const ai of allArtIds) {
+      const meta = artCat[ai];
+      if (!meta) continue;
+      const cat = catNames[meta[3]] || "";
+      if (cat !== "ACC:APPLE" && cat !== "ACC:NON_APPLE" && cat !== "ACC") continue;
+      const isApple = cat === "ACC:APPLE";
+      const rec = skuMap.get(ai) || [0, 0, 0, 0];
+      const q = rec[0], val = isWt ? rec[2] : rec[1], s60 = rec[3];
+      const stk = stkMap.get(ai) || 0;
+      if (q === 0 && val === 0 && stk === 0) continue;
+
+      if (isApple) { appQty += q; appVal += val; appStk += stk; }
+      else { nonQty += q; nonVal += val; nonStk += stk; }
+
+      const br = meta[2] || (isApple ? "APPLE" : "LAINNYA");
+      let bm = brandMap.get(br);
+      if (!bm) { bm = { br, isApple, qty: 0, val: 0, stk: 0 }; brandMap.set(br, bm); }
+      bm.qty += q; bm.val += val; bm.stk += stk;
+      if (isApple) bm.isApple = true;
+
+      if (q > 0 || val > 0) {
+        skus.push({
+          art: meta[0], desc: meta[1], br, cat, isApple,
+          qty: q, val, stk, s60, dos: calcDos(stk, s60),
+          asp: q > 0 ? val / q : 0
+        });
+      }
+    }
+
+    const totQty = appQty + nonQty;
+    const totVal = appVal + nonVal;
+    const totStk = appStk + nonStk;
+    const brands = [...brandMap.values()]
+      .filter((b) => b.qty > 0 || b.val > 0)
+      .map((b) => ({
+        ...b,
+        asp: b.qty > 0 ? b.val / b.qty : 0,
+        shareQ: totQty > 0 ? b.qty / totQty : 0,
+        shareV: totVal > 0 ? b.val / totVal : 0
+      }))
+      .sort((a, b) => b.val - a.val || b.qty - a.qty);
+
+    skus.forEach((x) => { x.shareV = totVal > 0 ? x.val / totVal : 0; });
+    skus.sort((a, b) => b.val - a.val || b.qty - a.qty);
+
+    return {
+      apple: { qty: appQty, val: appVal, stk: appStk, asp: appQty > 0 ? appVal / appQty : 0, shareQ: totQty > 0 ? appQty / totQty : 0, shareV: totVal > 0 ? appVal / totVal : 0 },
+      nonApple: { qty: nonQty, val: nonVal, stk: nonStk, asp: nonQty > 0 ? nonVal / nonQty : 0, shareQ: totQty > 0 ? nonQty / totQty : 0, shareV: totVal > 0 ? nonVal / totVal : 0 },
+      total: { qty: totQty, val: totVal, stk: totStk, asp: totQty > 0 ? totVal / totQty : 0 },
+      brands,
+      skus
+    };
+  }
+
+  function renderAccOverall(filtered) {
+    const wrap = $("accOverallWrap");
+    if (!wrap) return;
+    const isWt = STATE.tax === "wt";
+    const saps = filtered.map((m) => m.raw.sap);
+    const mix = computeAccMixForSaps(saps, STATE.period, isWt);
+
+    let devTot = 0, netTot = 0, aqTot = 0, avTot = 0;
+    for (const m of filtered) { devTot += m.dev; netTot += m.net; aqTot += m.aq; avTot += m.av; }
+    const arTot = devTot > 0 ? aqTot / devTot : 0;
+    const sobTot = netTot > 0 ? avTot / netTot : 0;
+    const aspTot = aqTot > 0 ? avTot / aqTot : mix.total.asp;
+
+    const subEl = $("accOverallSub");
+    if (subEl) subEl.textContent = `Periode: ${pLabel()} · ${isWt ? "Inc VAT" : "Exc VAT"} · ${fNum(filtered.length)} toko · Exclude AirPods & Apple Watch`;
+
+    const appPctW = Math.round(mix.apple.shareV * 100);
+    const nonPctW = Math.max(0, 100 - appPctW);
+
+    const catFilter = STATE.accSkuCat || "ALL";
+    const skuList = mix.skus.filter((x) => catFilter === "ALL" ? true : (catFilter === "APPLE" ? x.isApple : !x.isApple)).slice(0, 15);
+    const topBrands = mix.brands.slice(0, 10);
+
+    wrap.innerHTML = `
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 tabular-nums">
+        <div class="card-soft p-2.5"><div class="text-[10.5px] text-[var(--muted-foreground)] font-semibold">Total ACC Qty</div><div class="text-sm font-extrabold text-slate-900 mt-0.5">${fNum(aqTot)} pcs</div><div class="text-[10px] text-[var(--muted-foreground)]">Base Dev: ${fNum(devTot)}</div></div>
+        <div class="card-soft p-2.5"><div class="text-[10.5px] text-[var(--muted-foreground)] font-semibold">Total ACC Sales</div><div class="text-sm font-extrabold text-slate-900 mt-0.5">${fCur(avTot)}</div><div class="text-[10px] text-[var(--muted-foreground)]">ASP: ${fCur(aspTot)}</div></div>
+        <div class="card-soft p-2.5"><div class="text-[10.5px] text-[var(--muted-foreground)] font-semibold">AR ACC Overall</div><div class="text-sm font-extrabold mt-0.5" style="color:${stdCol(arTot, STD.accAr)}">${fPct(arTot)}</div><div class="text-[10px] text-[var(--muted-foreground)]">Target ≥ 180%</div></div>
+        <div class="card-soft p-2.5"><div class="text-[10.5px] text-[var(--muted-foreground)] font-semibold">SOB ACC Overall</div><div class="text-sm font-extrabold mt-0.5" style="color:${stdCol(sobTot, STD.accSob)}">${fPct(sobTot, 2)}</div><div class="text-[10px] text-[var(--muted-foreground)]">Target ≥ 8.0%</div></div>
+        <div class="card-soft p-2.5"><div class="text-[10.5px] text-[var(--muted-foreground)] font-semibold">ACC Apple Mix</div><div class="text-sm font-extrabold text-indigo-700 mt-0.5">${fPct(mix.apple.shareV)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fNum(mix.apple.qty)} pcs · ${fCur(mix.apple.val)}</div></div>
+        <div class="card-soft p-2.5"><div class="text-[10.5px] text-[var(--muted-foreground)] font-semibold">ACC Non-Apple Mix</div><div class="text-sm font-extrabold text-emerald-700 mt-0.5">${fPct(mix.nonApple.shareV)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fNum(mix.nonApple.qty)} pcs · ${fCur(mix.nonApple.val)}</div></div>
+      </div>
+
+      <div class="card-soft p-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+          <span>Komposisi Value ACC: <span class="text-indigo-700">Apple ${fPct(mix.apple.shareV)} (${fCur(mix.apple.val)})</span> vs <span class="text-emerald-700">Non-Apple ${fPct(mix.nonApple.shareV)} (${fCur(mix.nonApple.val)})</span></span>
+          <span class="text-[10.5px] font-normal text-[var(--muted-foreground)] tabular-nums">Stok ACC: ${fNum(mix.total.stk)} pcs (Apple ${fNum(mix.apple.stk)} · Non-Apple ${fNum(mix.nonApple.stk)})</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-200">
+          <div style="width:${appPctW}%;background:#6366f1;" title="Apple ACC ${fPct(mix.apple.shareV)}"></div>
+          <div style="width:${nonPctW}%;background:#10b981;" title="Non-Apple ACC ${fPct(mix.nonApple.shareV)}"></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] tabular-nums">
+          <div class="rounded-lg border border-[var(--border)] bg-white/80 px-3 py-2 flex items-center justify-between">
+            <div><span class="font-bold text-indigo-700">ACC Apple</span><div class="text-[10px] text-[var(--muted-foreground)]">${fNum(mix.apple.qty)} pcs (${fPct(mix.apple.shareQ)} qty) · Stok ${fNum(mix.apple.stk)}</div></div>
+            <div class="text-right"><div class="font-extrabold text-slate-900">${fCur(mix.apple.val)}</div><div class="text-[10px] text-[var(--muted-foreground)]">ASP ${fCur(mix.apple.asp)}</div></div>
+          </div>
+          <div class="rounded-lg border border-[var(--border)] bg-white/80 px-3 py-2 flex items-center justify-between">
+            <div><span class="font-bold text-emerald-700">ACC Non-Apple</span><div class="text-[10px] text-[var(--muted-foreground)]">${fNum(mix.nonApple.qty)} pcs (${fPct(mix.nonApple.shareQ)} qty) · Stok ${fNum(mix.nonApple.stk)}</div></div>
+            <div class="text-right"><div class="font-extrabold text-slate-900">${fCur(mix.nonApple.val)}</div><div class="text-[10px] text-[var(--muted-foreground)]">ASP ${fCur(mix.nonApple.asp)}</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-3">
+        <div class="card-soft p-3 space-y-2">
+          <div class="flex items-center justify-between"><h3 class="text-xs font-bold text-slate-900">Top 10 Brand ACC (Overall Scope)</h3><span class="text-[10px] text-[var(--muted-foreground)]">${fNum(mix.brands.length)} brand aktif</span></div>
+          <div class="scroll-x max-h-[340px]">
+            <table class="w-full text-left border-collapse text-[11px] tabular-nums">
+              <thead class="sticky top-0 bg-[var(--card)] z-10"><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th class="py-1.5 px-1.5">Brand</th><th class="py-1.5 px-1.5 text-right">Qty</th><th class="py-1.5 px-1.5 text-right">Value</th><th class="py-1.5 px-1.5 text-right">Share%</th><th class="py-1.5 px-1.5 text-right">ASP</th><th class="py-1.5 px-1.5 text-right">Stok</th></tr></thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${topBrands.length ? topBrands.map((b) => `<tr><td class="py-1.5 px-1.5 font-semibold">${esc(b.br)} <span class="text-[9px] px-1 py-0.5 rounded ${b.isApple ? "bg-indigo-50 text-indigo-700" : "bg-emerald-50 text-emerald-700"}">${b.isApple ? "Apple" : "3rd"}</span></td><td class="py-1.5 px-1.5 text-right">${fNum(b.qty)}</td><td class="py-1.5 px-1.5 text-right font-bold">${fCur(b.val)}</td><td class="py-1.5 px-1.5 text-right">${fPct(b.shareV)}</td><td class="py-1.5 px-1.5 text-right text-[var(--muted-foreground)]">${fCur(b.asp)}</td><td class="py-1.5 px-1.5 text-right">${fNum(b.stk)}</td></tr>`).join("") : `<tr><td colspan="6" class="py-4 text-center text-[var(--muted-foreground)]">Tidak ada data brand ACC.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card-soft p-3 space-y-2">
+          <div class="flex items-center justify-between"><h3 class="text-xs font-bold text-slate-900">Top 15 SKU ACC Terlaris (${catFilter === "ALL" ? "Semua" : (catFilter === "APPLE" ? "Apple" : "Non-Apple")})</h3><span class="text-[10px] text-[var(--muted-foreground)]">${fNum(mix.skus.length)} SKU</span></div>
+          <div class="scroll-x max-h-[340px]">
+            <table class="w-full text-left border-collapse text-[11px] tabular-nums">
+              <thead class="sticky top-0 bg-[var(--card)] z-10"><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th class="py-1.5 px-1.5">SKU / Deskripsi</th><th class="py-1.5 px-1.5 text-right">Qty</th><th class="py-1.5 px-1.5 text-right">Value</th><th class="py-1.5 px-1.5 text-right">ASP</th><th class="py-1.5 px-1.5 text-right">Stok (DOS)</th></tr></thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${skuList.length ? skuList.map((x) => `<tr><td class="py-1.5 px-1.5"><div class="font-semibold leading-tight">${esc(x.desc)}</div><div class="text-[9.5px] text-[var(--muted-foreground)]">${esc(x.art)} · ${esc(x.br)}</div></td><td class="py-1.5 px-1.5 text-right font-semibold">${fNum(x.qty)}</td><td class="py-1.5 px-1.5 text-right font-bold">${fCur(x.val)}</td><td class="py-1.5 px-1.5 text-right text-[var(--muted-foreground)]">${fCur(x.asp)}</td><td class="py-1.5 px-1.5 text-right" style="color:${dosCol(x.dos)}">${fNum(x.stk)} <span class="text-[9.5px]">(${fDos(x.dos)})</span></td></tr>`).join("") : `<tr><td colspan="5" class="py-4 text-center text-[var(--muted-foreground)]">Tidak ada SKU ACC.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function renderAccWeekly(filtered) {
+    renderAccOverall(filtered);
     const isWt = STATE.tax === "wt";
     const weeksMeta = getAccWeeksMeta();
     const raws = filtered.map((m) => m.raw);
@@ -6115,7 +6307,7 @@ const RAW_DATA =
                 `;
               }).join("")}
             </div>
-            <div class="scroll-x no-scrollbar -mx-1 px-1">
+            <div class="scroll-x">
               <table class="w-full text-left border-collapse text-[11px] tabular-nums whitespace-nowrap">
                 <thead>
                   <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
@@ -6197,6 +6389,46 @@ const RAW_DATA =
           }).join("")}
         </div>
       </div>
+
+      ${(() => {
+        const smix = computeAccMixForSaps([s.sap], STATE.period, isWt);
+        const sAppPct = Math.round(smix.apple.shareV * 100);
+        const sNonPct = Math.max(0, 100 - sAppPct);
+        const sBrands = smix.brands.slice(0, 6);
+        const sSkus = smix.skus.slice(0, 8);
+        const aspStore = m.aq > 0 ? m.av / m.aq : smix.total.asp;
+        const octAq = s.oct[8] || 0, novAq = s.nov[8] || 0;
+        const accMom = octAq > 0 ? (novAq / octAq) - 1 : null;
+        return `
+          <div class="card-soft p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="font-bold">Analisis Penjualan ACC Toko Ini (${pLabel()})</div>
+              <span class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums">${taxStr} · Excl. AirPods &amp; Watch</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 tabular-nums">
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">Qty &amp; Sales ACC</div><div class="text-xs font-extrabold text-slate-900">${fNum(m.aq)} pcs</div><div class="text-[9.5px] text-[var(--muted-foreground)]">${fCur(m.av)}</div></div>
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">AR% (Min 180%)</div><div class="text-xs font-extrabold" style="color:${stdCol(m.accAr, STD.accAr)}">${fPct(m.accAr)}</div><div class="text-[9.5px] text-[var(--muted-foreground)]">Base: ${fNum(m.dev)} dev</div></div>
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">SOB% (Min 8%)</div><div class="text-xs font-extrabold" style="color:${stdCol(m.accSob, STD.accSob)}">${fPct(m.accSob, 2)}</div><div class="text-[9.5px] text-[var(--muted-foreground)]">ASP: ${fCur(aspStore)}</div></div>
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">Apple vs Non-Apple</div><div class="text-xs font-extrabold text-indigo-700">${fPct(smix.apple.shareV, 0)} <span class="text-[var(--muted-foreground)] font-normal">/</span> <span class="text-emerald-700">${fPct(smix.nonApple.shareV, 0)}</span></div><div class="text-[9.5px] text-[var(--muted-foreground)]">${fNum(smix.apple.qty)} vs ${fNum(smix.nonApple.qty)} pcs</div></div>
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">Stok ACC &amp; MoM Qty</div><div class="text-xs font-extrabold text-slate-900">${fNum(smix.total.stk)} pcs</div><div class="text-[9.5px] text-[var(--muted-foreground)]">MoM: ${accMom !== null ? pctTag(accMom) : "—"}</div></div>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden flex bg-slate-200">
+              <div style="width:${sAppPct}%;background:#6366f1;"></div>
+              <div style="width:${sNonPct}%;background:#10b981;"></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 p-2.5">
+                <div class="text-[10.5px] font-bold text-slate-900 mb-1.5">Top Brand ACC Toko Ini</div>
+                ${sBrands.length ? `<div class="space-y-1 text-[10.5px] tabular-nums">${sBrands.map((b) => `<div class="flex items-center justify-between gap-2"><span class="truncate font-semibold">${esc(b.br)} <span class="text-[9px] text-[var(--muted-foreground)]">(${b.isApple ? "Apple" : "3rd"})</span></span><span class="shrink-0">${fNum(b.qty)} pcs · <strong>${fCur(b.val)}</strong> (${fPct(b.shareV, 0)})</span></div>`).join("")}</div>` : `<div class="text-[10.5px] text-[var(--muted-foreground)]">Belum ada data brand ACC.</div>`}
+              </div>
+              <div class="rounded-lg border border-[var(--border)] bg-white/80 p-2.5">
+                <div class="text-[10.5px] font-bold text-slate-900 mb-1.5">Top SKU ACC Toko Ini</div>
+                ${sSkus.length ? `<div class="space-y-1 text-[10.5px] tabular-nums">${sSkus.slice(0, 6).map((x) => `<div class="flex items-center justify-between gap-2"><span class="truncate">${esc(x.desc)}</span><span class="shrink-0 font-semibold">${fNum(x.qty)} · ${fCur(x.val)} <span class="text-[9.5px]" style="color:${dosCol(x.dos)}">(${fNum(x.stk)} stk)</span></span></div>`).join("")}</div>` : `<div class="text-[10.5px] text-[var(--muted-foreground)]">Belum ada data SKU ACC.</div>`}
+              </div>
+            </div>
+          </div>
+        `;
+      })()}
 
       ${(() => {
         const { catCards, storeMatRows } = buildDosData([m]);
@@ -6421,6 +6653,10 @@ const RAW_DATA =
     document.querySelectorAll("#accLevelSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("#accLevelSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active"); STATE.accLvl = b.dataset.acclvl; renderAccWeekly(getFilteredStores());
+    }));
+    document.querySelectorAll("#accSkuCatSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("#accSkuCatSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active"); STATE.accSkuCat = b.dataset.accskucat; renderAccOverall(getFilteredStores());
     }));
     $("btnExportAccCsv").addEventListener("click", () => exportAccWeeklyCsv(getFilteredStores()));
 
