@@ -646,9 +646,9 @@
     <!-- Main Workspace Column -->
     <div class="w-full flex-1 min-w-0 space-y-3 sm:space-y-4">
 
-      <!-- Sorvo Sticky Floating Glass Topbar -->
-      <header class="card !rounded-[22px] px-3 sm:px-4 py-2.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 sm:gap-2.5 w-full min-w-0 sticky top-2.5 z-30">
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto min-w-0">
+      <!-- Sorvo Floating Glass Topbar (Sticky on Desktop, Compact & Non-sticky on Mobile) -->
+      <header class="card !rounded-[20px] sm:!rounded-[22px] px-2.5 sm:px-4 py-2 sm:py-2.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5 sm:gap-2.5 w-full min-w-0 relative lg:sticky lg:top-2.5 z-30">
+        <div class="flex flex-nowrap overflow-x-auto no-scrollbar sm:flex-wrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto min-w-0 pb-0.5 sm:pb-0">
           <span class="pill bg-white/90 border border-white text-slate-900 shadow-sm px-2.5 sm:px-3 py-1 sm:py-1.5 font-bold text-xs">
             <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0" style="background:var(--primary)"></span> iBox Analytics
           </span>
@@ -985,6 +985,8 @@
                 <th class="py-2 px-2 sticky-col-idx">#</th>
                 <th class="py-2 px-2 sticky-col-2 sortable" data-rsort="n">Store / SAP / SL</th>
                 <th class="py-2 px-2 sortable" data-rsort="tsh">TSH / LOB / Reg</th>
+                <th class="py-2 px-2 text-center sortable" data-rsort="natRank" title="Rank Nasional berdasarkan Omset Overall">Rank Nas</th>
+                <th class="py-2 px-2 text-center sortable col-sales" data-rsort="rankDelta" title="Naik/Turun Rank Nasional W47 ke W48">Δ Wk</th>
                 <th class="py-2 px-2 text-right sortable col-sales" data-rsort="net">Net Sales</th>
                 <th class="py-2 px-2 text-right sortable col-sales" data-rsort="est">EST (Proj)</th>
                 <th class="py-2 px-2 text-right sortable col-sales" data-rsort="w47">W47</th>
@@ -1764,7 +1766,7 @@
 
   <!-- Store Detail Modal -->
   <div id="storeModal" class="modal-backdrop">
-    <div class="card w-full max-w-4xl max-h-[90vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+    <div class="card w-full max-w-4xl max-h-[92vh] overflow-y-auto no-scrollbar p-3.5 sm:p-5 space-y-3 sm:space-y-4 shadow-2xl">
       <div class="flex items-start justify-between gap-4 border-b border-[var(--border)] pb-3">
         <div>
           <div id="mBadges" class="flex flex-wrap gap-1.5 mb-1.5"></div>
@@ -3217,9 +3219,38 @@ const RAW_DATA =
     document.querySelectorAll("#rankTable .col-vas").forEach((el) => el.classList.toggle("hidden", !showVas));
   }
 
+  function getNatRankMap() {
+    const all = ALL_COMPUTED();
+    const byNet = [...all].sort((a, b) => (b.net || 0) - (a.net || 0));
+    const byW48 = [...all].sort((a, b) => (b.w48 || 0) - (a.w48 || 0));
+    const byW47 = [...all].sort((a, b) => (b.w47 || 0) - (a.w47 || 0));
+    const m48 = new Map(byW48.map((x, i) => [x.raw.sap, i + 1]));
+    const m47 = new Map(byW47.map((x, i) => [x.raw.sap, i + 1]));
+    const out = new Map();
+    byNet.forEach((x, i) => {
+      const sap = x.raw.sap;
+      const r48 = m48.get(sap) || 0;
+      const r47 = m47.get(sap) || 0;
+      out.set(sap, { natRank: i + 1, total: byNet.length, w48Rank: r48, w47Rank: r47, rankDelta: r47 - r48 });
+    });
+    return out;
+  }
+
+  function formatRankDelta(d) {
+    if (d == null || d === 0) return `<span class="text-[var(--muted-foreground)]">—</span>`;
+    return d > 0
+      ? `<span class="font-bold" style="color:var(--success)">▲ +${d}</span>`
+      : `<span class="font-bold" style="color:var(--error)">▼ ${d}</span>`;
+  }
+
   function renderRankTable(filtered) {
+    const natRanks = getNatRankMap();
     const { key, dir } = STATE.rsort;
-    const sorted = [...filtered].sort((a, b) => {
+    const enriched = filtered.map((m) => {
+      const rk = natRanks.get(m.raw.sap) || { natRank: 999, total: 230, w48Rank: 999, w47Rank: 999, rankDelta: 0 };
+      return { ...m, natRank: rk.natRank, natTotal: rk.total, w48Rank: rk.w48Rank, w47Rank: rk.w47Rank, rankDelta: rk.rankDelta };
+    });
+    const sorted = enriched.sort((a, b) => {
       const av = key === "n" ? a.raw.n : (key === "tsh" ? a.raw.tsh : a[key]);
       const bv = key === "n" ? b.raw.n : (key === "tsh" ? b.raw.tsh : b[key]);
       if (typeof av === "string") return av.localeCompare(bv) * dir;
@@ -3243,6 +3274,8 @@ const RAW_DATA =
             <div class="font-medium">${esc(s.tsh || "-")}</div>
             <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.r)} · ${esc(s.lob || "-")}</div>
           </td>
+          <td class="py-2 px-2 text-center font-bold">#${m.natRank}<span class="text-[10px] font-normal text-[var(--muted-foreground)]">/${m.natTotal}</span></td>
+          <td class="py-2 px-2 text-center col-sales">${formatRankDelta(m.rankDelta)}<div class="text-[9.5px] text-[var(--muted-foreground)]">#${m.w47Rank}→#${m.w48Rank}</div></td>
           <td class="py-2 px-2 text-right font-semibold col-sales">${fCur(m.net)}</td>
           <td class="py-2 px-2 text-right text-[var(--muted-foreground)] col-sales">${fCur(m.est)}</td>
           <td class="py-2 px-2 text-right col-sales">${fCur(m.w47)}</td>
@@ -3277,7 +3310,8 @@ const RAW_DATA =
     });
 
     const rankSortBar = mobileSortHeader(STATE.rsort, [
-      ["net:-1", "Net Sales Tertinggi"], ["vasSob:-1", "VAS SOB% Tertinggi"], ["vasAr:-1", "VAS AR% Tertinggi"],
+      ["net:-1", "Net Sales Tertinggi"], ["natRank:1", "Rank Nasional (#1)"], ["rankDelta:-1", "Naik Rank Tertinggi (W47→W48)"],
+      ["vasSob:-1", "VAS SOB% Tertinggi"], ["vasAr:-1", "VAS AR% Tertinggi"],
       ["accAr:-1", "AR ACC% Tertinggi"], ["accSob:-1", "SOB ACC% Tertinggi"], ["tecAr:-1", "Bolttech AR% Tertinggi"],
       ["telAr:-1", "Operator AR% Tertinggi"], ["w2w:-1", "W2W% Tertinggi"], ["n:1", "Nama Store (A–Z)"]
     ]);
@@ -3286,7 +3320,7 @@ const RAW_DATA =
       const wCol = m.w2w >= 0 ? "var(--success)" : "var(--error)";
       return mCardRow(
         `${i + 1}.`, s.n,
-        `${s.sap} · ${s.r} · TSH: ${s.tsh || "-"} · ${fNum(m.dev)} dev (${fNum(m.ip)} iP)`,
+        `Nas #${m.natRank}/${m.natTotal} (${m.rankDelta > 0 ? "▲+" + m.rankDelta : (m.rankDelta < 0 ? "▼" + m.rankDelta : "=")}) · ${s.sap} · ${s.r} · ${fNum(m.dev)} dev`,
         `<div class="font-bold text-xs text-slate-900">${fCur(m.net)}</div><div class="text-[10px] font-semibold" style="color:${wCol}">${fSignedPct(m.w2w)} W2W</div>`,
         [
           ["ACC AR (≥180%) / SOB (≥8%)", `<span style="color:${stdCol(m.accAr, STD.accAr)}">${fPct(m.accAr, 0)}</span> · <span style="color:${stdCol(m.accSob, STD.accSob)}">${fPct(m.accSob)}</span>`],
@@ -5588,19 +5622,24 @@ const RAW_DATA =
     const m = ALL_COMPUTED().find((x) => x.raw.sap === sap);
     if (!m) return;
     const s = m.raw;
-    $("mBadges").innerHTML = [s.sap, s.r, s.ch, s.loc, s.sh === "Closed Store" ? "Closed Store" : "Active STO"]
-      .map((t) => `<span class="pill bg-[var(--secondary)] text-[var(--foreground)]">${esc(t)}</span>`).join("");
+    const rk = getNatRankMap().get(sap) || { natRank: 0, total: 230, w48Rank: 0, w47Rank: 0, rankDelta: 0 };
+    const rkDeltaTxt = rk.rankDelta > 0 ? `▲ +${rk.rankDelta}` : (rk.rankDelta < 0 ? `▼ ${rk.rankDelta}` : "—");
+    $("mBadges").innerHTML = [
+      s.sap,
+      `Rank Nas #${rk.natRank}/${rk.total} (${rkDeltaTxt} Wk)`,
+      s.r, s.ch, s.loc, s.sh === "Closed Store" ? "Closed Store" : "Active STO"
+    ].map((t, i) => `<span class="pill ${i === 1 ? "bg-indigo-50 text-indigo-700 border border-indigo-200" : "bg-[var(--secondary)] text-[var(--foreground)]"}">${esc(t)}</span>`).join("");
     $("mTitle").textContent = s.n;
     $("mSub").textContent = `${s.k} · HOR: ${s.hor} · HOC: ${s.hoc} · LOB: ${s.lob} · TSH: ${s.tsh} (${s.ta}) · SL: ${s.sl} · Staff Active: ${s.stf}`;
 
     const isWt = STATE.tax === "wt";
     const taxStr = isWt ? "Inc VAT" : "Exc VAT (RANK NASIONAL)";
     $("mBody").innerHTML = `
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="card-soft p-3"><div class="text-[var(--muted-foreground)]">September</div><div class="text-base font-bold tabular-nums">${fCur(m.sepNet)}</div></div>
-        <div class="card-soft p-3"><div class="text-[var(--muted-foreground)]">Oktober (31d)</div><div class="text-base font-bold tabular-nums">${fCur(m.octNet)}</div></div>
-        <div class="card-soft p-3"><div class="text-[var(--muted-foreground)]">${RAW_DATA.meta.novLabel || ("1–" + RAW_DATA.meta.novDaysElapsed + " Nov")} (MTD)</div><div class="text-base font-bold tabular-nums">${fCur(m.novNet)}</div></div>
-        <div class="card-soft p-3"><div class="text-[var(--muted-foreground)]">W47 → W48 (${taxStr})</div><div class="text-base font-bold tabular-nums" style="color:${m.w2w >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(m.w2w)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fCur(m.w47)} → ${fCur(m.w48)}</div></div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">September</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.sepNet)}</div></div>
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">Oktober (31d)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.octNet)}</div></div>
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">${RAW_DATA.meta.novLabel || ("1–" + RAW_DATA.meta.novDaysElapsed + " Nov")} (MTD)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.novNet)}</div><div class="text-[10px] text-[var(--muted-foreground)]">Rank Nas #${rk.natRank}/${rk.total}</div></div>
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">W47 → W48 (${taxStr})</div><div class="text-sm sm:text-base font-bold tabular-nums" style="color:${m.w2w >= 0 ? "var(--success)" : "var(--error)"}">${fSignedPct(m.w2w)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fCur(m.w47)} → ${fCur(m.w48)} · Rank #${rk.w47Rank}→#${rk.w48Rank}</div></div>
       </div>
 
       ${(() => {
@@ -5670,33 +5709,33 @@ const RAW_DATA =
                 <div class="text-[10px] text-[var(--muted-foreground)]">BEP: ${bep > 0 ? fCur(bep) : "—"}</div>
               </div>
             </div>
-            <div class="scroll-x max-h-60">
-              <table class="w-full text-left border-collapse text-[11px] tabular-nums">
+            <div class="scroll-x no-scrollbar -mx-1 px-1">
+              <table class="w-full text-left border-collapse text-[11px] tabular-nums whitespace-nowrap">
                 <thead>
                   <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                    <th class="py-1.5 px-1.5">Kategori / Operator</th>
-                    <th class="py-1.5 px-1.5 text-right">Nov &apos;26</th>
-                    <th class="py-1.5 px-1.5 text-right">MoM%</th>
-                    <th class="py-1.5 px-1.5 text-right">WtW%</th>
-                    <th class="py-1.5 px-1.5 text-right">L3M%</th>
-                    <th class="py-1.5 px-1.5 text-right">YoY%</th>
-                    <th class="py-1.5 px-1.5 text-right">YTD &apos;26</th>
-                    <th class="py-1.5 px-1.5 text-right">YTD &apos;25</th>
-                    <th class="py-1.5 px-1.5 text-right">YTD YoY%</th>
+                    <th class="py-1.5 px-2 min-w-[140px]">Kategori / Operator</th>
+                    <th class="py-1.5 px-2 text-right">Nov &apos;26</th>
+                    <th class="py-1.5 px-2 text-right">MoM%</th>
+                    <th class="py-1.5 px-2 text-right">WtW%</th>
+                    <th class="py-1.5 px-2 text-right">L3M%</th>
+                    <th class="py-1.5 px-2 text-right">YoY%</th>
+                    <th class="py-1.5 px-2 text-right">YTD &apos;26</th>
+                    <th class="py-1.5 px-2 text-right">YTD &apos;25</th>
+                    <th class="py-1.5 px-2 text-right">YTD YoY%</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-[var(--border)]">
                   ${catRows.map((c) => `
                     <tr class="hover:bg-[var(--secondary)] ${c.def.key.startsWith("OP_") ? "bg-slate-50/50" : ""}">
-                      <td class="py-1 px-1.5 font-semibold ${c.def.key.startsWith("OP_") ? "pl-4 text-slate-700" : ""}">${esc(c.def.name)}</td>
-                      <td class="py-1 px-1.5 text-right font-bold">${fCur(c.nov)}</td>
-                      <td class="py-1 px-1.5 text-right">${pctTag(c.mom)}</td>
-                      <td class="py-1 px-1.5 text-right">${pctTag(c.wtw)}</td>
-                      <td class="py-1 px-1.5 text-right">${pctTag(c.vsL3m)}</td>
-                      <td class="py-1 px-1.5 text-right">${pctTag(c.yoy)}</td>
-                      <td class="py-1 px-1.5 text-right">${fCur(c.ytd26)}</td>
-                      <td class="py-1 px-1.5 text-right text-[var(--muted-foreground)]">${fCur(c.ytd25)}</td>
-                      <td class="py-1 px-1.5 text-right">${pctTag(c.ytdYoy)}</td>
+                      <td class="py-1.5 px-2 font-semibold ${c.def.key.startsWith("OP_") ? "pl-4 text-slate-700" : ""}">${esc(c.def.name)}</td>
+                      <td class="py-1.5 px-2 text-right font-bold">${fCur(c.nov)}</td>
+                      <td class="py-1.5 px-2 text-right">${pctTag(c.mom)}</td>
+                      <td class="py-1.5 px-2 text-right">${pctTag(c.wtw)}</td>
+                      <td class="py-1.5 px-2 text-right">${pctTag(c.vsL3m)}</td>
+                      <td class="py-1.5 px-2 text-right">${pctTag(c.yoy)}</td>
+                      <td class="py-1.5 px-2 text-right">${fCur(c.ytd26)}</td>
+                      <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fCur(c.ytd25)}</td>
+                      <td class="py-1.5 px-2 text-right">${pctTag(c.ytdYoy)}</td>
                     </tr>
                   `).join("")}
                 </tbody>
@@ -6204,12 +6243,19 @@ const RAW_DATA =
     const exportNodeToPdf = async (target, fileName, btn, bgColor = "#eef2fb", opts = {}) => {
       const origTxt = btn ? btn.textContent : "";
       const scrollEls = [];
+      const prevTheme = document.documentElement.getAttribute("data-theme") || "dark";
       try {
         if (btn) { btn.disabled = true; btn.textContent = "PDF..."; }
+        document.documentElement.setAttribute("data-theme", "light");
         if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
         if (!window.jspdf) await loadExtScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
         if (opts.allIboxRacing) renderRacing(ALL_COMPUTED());
         if (opts.expandScroll) {
+          if (target.classList && target.classList.contains("card")) {
+            scrollEls.push({ el: target, mh: target.style.maxHeight, ov: target.style.overflow });
+            target.style.maxHeight = "none";
+            target.style.overflow = "visible";
+          }
           target.querySelectorAll(".scroll-x").forEach((el) => {
             scrollEls.push({ el, mh: el.style.maxHeight, ov: el.style.overflow });
             el.style.maxHeight = "none";
@@ -6222,7 +6268,7 @@ const RAW_DATA =
           backgroundColor: bgColor,
           filter: (node) => {
             if (!node || (!node.id && !node.classList)) return true;
-            if (node.id === "btnReset" || node.id === "btnExport" || node.id === "btnExportPdf" || node.id === "fsBackdrop") return false;
+            if (node.id === "btnReset" || node.id === "btnExport" || node.id === "btnExportPdf" || node.id === "btnStoreExportPdf" || node.id === "mClose" || node.id === "fsBackdrop") return false;
             if (node.classList && (node.classList.contains("btn-fs") || node.classList.contains("btn-pdf-tbl") || node.classList.contains("modal-backdrop"))) return false;
             return true;
           }
@@ -6264,6 +6310,7 @@ const RAW_DATA =
         window.print();
       } finally {
         scrollEls.forEach(({ el, mh, ov }) => { el.style.maxHeight = mh; el.style.overflow = ov; });
+        document.documentElement.setAttribute("data-theme", prevTheme);
         if (opts.allIboxRacing) renderRacing(getFilteredStores());
         if (btn) { btn.disabled = false; btn.textContent = origTxt; }
       }
@@ -6535,16 +6582,10 @@ const RAW_DATA =
     const btnStorePdf = $("btnStoreExportPdf");
     if (btnStorePdf) {
       btnStorePdf.addEventListener("click", () => {
-        const prevTheme = document.documentElement.getAttribute("data-theme") || "dark";
-        document.documentElement.setAttribute("data-theme", "light");
-        document.body.classList.add("print-store-modal");
-        const cleanup = () => {
-          document.body.classList.remove("print-store-modal");
-          document.documentElement.setAttribute("data-theme", prevTheme);
-          window.removeEventListener("afterprint", cleanup);
-        };
-        window.addEventListener("afterprint", cleanup);
-        setTimeout(() => { window.print(); setTimeout(cleanup, 600); }, 60);
+        const card = $("storeModal").querySelector(".card");
+        if (!card) return;
+        const slug = ($("mTitle").textContent || "store").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 36);
+        exportNodeToPdf(card, `ibox_store_${slug}_${STATE.period.toLowerCase()}.pdf`, btnStorePdf, "#ffffff", { expandScroll: true });
       });
     }
     if (btnTheme) {
