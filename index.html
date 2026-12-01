@@ -347,25 +347,14 @@
     }
     .btn-fs:hover { background: var(--foreground); color: #ffffff; border-color: var(--foreground); }
     .print-only { display: none; }
-    @page { size: A4 landscape; margin: 9mm; }
+    @page { size: A4 landscape; margin: 6mm; }
     @media print {
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-      body { background: #f8fafc !important; font-size: 10px !important; }
-      body > div { display: block !important; max-width: none !important; padding: 0 !important; }
-      aside.navy-rail, #tabBarCard, #btnReset, #btnExport, #btnExportPdf,
-      #fSearch, #periodSwitch, #taxSwitch, #filterStrip, #matrixLevelSwitch,
-      #colPresetSwitch, #skuSortSwitch, #skuCatSwitch, #skuSearch, #staffSearch,
-      .btn-fs, .modal-backdrop, #fsBackdrop, label[for="minDevAr"], #minDevAr { display: none !important; }
+      body { background: #f8fafc !important; zoom: 0.78; }
+      body > div { max-width: none !important; padding: 0 !important; }
+      aside.navy-rail, #btnReset, #btnExport, #btnExportPdf, .btn-fs, .modal-backdrop, #fsBackdrop { display: none !important; }
       .print-only { display: block !important; }
-      .tab-panel { display: block !important; page-break-before: always; break-before: page; }
-      #tab-overview { page-break-before: auto !important; break-before: auto !important; }
-      .scroll-x { overflow: visible !important; max-height: none !important; }
-      .desktop-tbl-wrap { display: block !important; }
-      .mobile-cards-wrap { display: none !important; }
-      table thead th, .sticky-col, .sticky-col-idx, .sticky-col-2 { position: static !important; box-shadow: none !important; }
-      thead { display: table-header-group; }
-      tr { break-inside: avoid; }
-      .card, .navy-monitor { box-shadow: none !important; break-inside: avoid-page; }
+      .tab-panel.hidden { display: none !important; }
       .spk-bar, .dyn-bar { transform: none !important; animation: none !important; }
       .spk-path { stroke-dashoffset: 0 !important; transition: none !important; }
       .spk-area { opacity: 1 !important; transition: none !important; }
@@ -4748,31 +4737,13 @@ const RAW_DATA =
       closeAllFullscreen();
       const filtered = getFilteredStores();
       $("printScopeLine").textContent = `Scope: ${$("activeScopePill").textContent} · Periode: ${pLabel()} · Basis: ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"} · Dicetak ${new Date().toLocaleString("id-ID")}`;
-      // Render all 8 slides cleanly so Print/PDF includes every slide with complete charts & tables
-      renderKpis(filtered);
-      renderRegionRings();
-      renderCatDemand(filtered);
-      renderMatrix(filtered);
-      renderRankTable(filtered);
-      renderTop10(filtered);
-      renderVasDeepDive(filtered);
-      renderBolttech(filtered);
-      renderOperator(filtered);
-      renderMedpoin(filtered);
-      renderSkuStaff(filtered);
-      renderAccWeekly(filtered);
-      renderDos(filtered);
-      document.querySelectorAll("#tab-overview .ring-arc").forEach((arc) => {
-        arc.style.transition = "none";
-        arc.setAttribute("stroke-dashoffset", arc.dataset.target);
-      });
-      // Temporarily ensure overview canvases have full dimensions and prog=1 strokes
-      const ov = $("tab-overview");
-      const wasHidden = ov.classList.contains("hidden");
-      if (wasHidden) ov.classList.remove("hidden");
-      drawMainChart(1); drawRadialGauge(filtered, 1); drawNightMonitor(filtered, 1); drawDonutChart(1);
-      if (wasHidden) ov.classList.add("hidden");
-
+      if (STATE.tab === "overview") {
+        drawMainChart(1); drawRadialGauge(filtered, 1); drawNightMonitor(filtered, 1); drawDonutChart(1);
+        document.querySelectorAll("#tab-overview .ring-arc").forEach((arc) => {
+          arc.style.transition = "none";
+          arc.setAttribute("stroke-dashoffset", arc.dataset.target);
+        });
+      }
       requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
     };
 
