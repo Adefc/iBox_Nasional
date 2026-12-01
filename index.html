@@ -540,19 +540,12 @@
           </h1>
           <p id="printScopeLine" class="print-only text-[11px] text-slate-600 mt-1 font-medium"></p>
         </div>
-        <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2 w-full 2xl:flex-1 2xl:max-w-4xl min-w-0">
+        <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 w-full 2xl:flex-1 2xl:max-w-4xl min-w-0">
           <select id="fRegion" class="ctrl"><option value="ALL">Semua Region (1–6)</option></select>
           <select id="fLob" class="ctrl"><option value="ALL">Semua LOB</option></select>
           <select id="fTsh" class="ctrl"><option value="ALL">Semua TSH</option></select>
-          <select id="fChannel" class="ctrl"><option value="ALL">Semua Channel</option></select>
-          <select id="fLoc" class="ctrl"><option value="ALL">Semua Lokasi</option></select>
-          <select id="fStatus" class="ctrl">
-            <option value="ALL">Semua Status STO</option>
-            <option value="SELLING">Aktif Jualan (&gt; 0)</option>
-            <option value="ZERO">Zero Sales (0)</option>
-            <option value="OPEN">Active Sheet Only</option>
-            <option value="CLOSED">Closed Store Sheet</option>
-          </select>
+          <select id="fStore" class="ctrl"><option value="ALL">Semua Store</option></select>
+          <select id="fSales" class="ctrl"><option value="ALL">Semua Sales Name</option></select>
         </div>
       </section>
 
@@ -1069,6 +1062,7 @@
     <section id="tab-operator" class="tab-panel hidden space-y-4">
       <div class="print-only border-b border-slate-300 pb-1.5 mb-2 font-bold text-sm text-slate-900">Slide 6 — Operator (Indosat · XL · Telkomsel)</div>
       <div id="opKpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+      <div id="opProviderGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="card p-4 lg:col-span-5 space-y-3">
           <div>
@@ -1344,6 +1338,7 @@
             <p class="text-[11px] text-[var(--muted-foreground)]">Detail per toko &times; material · DOS = (Stok toko &divide; Sales 60d toko) &times; 60 · Klik baris untuk modal toko</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
+            <select id="dosStoreSelect" class="ctrl w-full sm:w-56"><option value="ALL">Semua Store</option></select>
             <div class="seg-wrap max-w-full overflow-x-auto no-scrollbar" id="dosStoreModeSwitch">
               <button class="seg-btn active" data-dsmode="HAS_STK">Stok &gt; 0</button>
               <button class="seg-btn" data-dsmode="LOW">Waspada (&lt;20h)</button>
@@ -1362,14 +1357,14 @@
             <thead class="sticky top-0 bg-[var(--card)] z-10">
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[205px]">Store / SAP / TSH</th>
-                <th class="py-2 px-2 min-w-[215px]">Material / Deskripsi</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[205px] sortable" data-dssort="storeAsc">Store / SAP / TSH</th>
+                <th class="py-2 px-2 min-w-[215px] sortable" data-dssort="matAsc">Material / Deskripsi</th>
                 <th class="py-2 px-2">Kategori</th>
-                <th class="py-2 px-2 text-right">Stok</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="stkDesc">Stok</th>
                 <th class="py-2 px-2 text-right">BI38 (Bali)</th>
                 <th class="py-2 px-2 text-right">BIC1 (Pusat)</th>
-                <th class="py-2 px-2 text-right">Sales 60d</th>
-                <th class="py-2 px-2 text-right">DOS (Scope)</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="slsDesc">Sales 60d</th>
+                <th class="py-2 px-2 text-right sortable" data-dssort="dosAsc">DOS (Scope)</th>
                 <th class="py-2 px-2 text-right">DOS Nas</th>
                 <th class="py-2 px-2 text-right">vs Nas</th>
                 <th class="py-2 px-2 text-center">Status</th>
@@ -1469,9 +1464,8 @@ const RAW_DATA =
     region: "ALL",
     lob: "ALL",
     tsh: "Ade Fajri",
-    channel: "ALL",
-    loc: "ALL",
-    status: "ALL",
+    store: "ALL",
+    sales: "ALL",
     search: "",
     tab: "overview",
     matrixLvl: "REGION",
@@ -1492,6 +1486,8 @@ const RAW_DATA =
     dosSort: "dosAsc",
     dosStoreMode: "HAS_STK",
     dosSearch: "",
+    dosStoreSap: "ALL",
+    dosStoreSort: "dosAsc",
     minDevAr: 100,
     skuCat: "ALL",
     skuSort: "val",
@@ -1588,17 +1584,20 @@ const RAW_DATA =
 
   function getFilteredStores() {
     const q = STATE.search.trim().toLowerCase();
+    let salesSaps = null;
+    if (STATE.sales !== "ALL" && RAW_DATA.allStaff) {
+      salesSaps = new Set();
+      for (const r of RAW_DATA.allStaff) {
+        if (r[0] === STATE.sales) salesSaps.add(r[2]);
+      }
+    }
     return ALL_COMPUTED().filter((m) => {
       const s = m.raw;
       if (STATE.region !== "ALL" && s.r !== STATE.region) return false;
       if (STATE.lob !== "ALL" && s.lob !== STATE.lob) return false;
       if (STATE.tsh !== "ALL" && s.tsh !== STATE.tsh) return false;
-      if (STATE.channel !== "ALL" && s.ch !== STATE.channel) return false;
-      if (STATE.loc !== "ALL" && s.loc !== STATE.loc) return false;
-      if (STATE.status === "SELLING" && m.net <= 0) return false;
-      if (STATE.status === "ZERO" && m.net > 0) return false;
-      if (STATE.status === "OPEN" && s.sh === "Closed Store") return false;
-      if (STATE.status === "CLOSED" && s.sh !== "Closed Store") return false;
+      if (STATE.store !== "ALL" && s.sap !== STATE.store) return false;
+      if (salesSaps && !salesSaps.has(s.sap)) return false;
       if (q) {
         const hay = `${s.sap} ${s.n} ${s.r} ${s.k} ${s.lob} ${s.tsh} ${s.sl}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1662,11 +1661,38 @@ const RAW_DATA =
     const tshs = [...new Set(byLob.map((s) => s.tsh).filter(Boolean))].sort();
     STATE.tsh = populateSelect("fTsh", tshs, STATE.tsh, "Semua TSH");
 
-    const chs = [...new Set(stores.map((s) => s.ch).filter(Boolean))].sort();
-    STATE.channel = populateSelect("fChannel", chs, STATE.channel, "Semua Channel");
+    const byTsh = STATE.tsh === "ALL" ? byLob : byLob.filter((s) => s.tsh === STATE.tsh);
+    const storeList = [...byTsh].sort((a, b) => a.n.localeCompare(b.n));
+    const storeEl = $("fStore");
+    storeEl.innerHTML = `<option value="ALL">Semua Store (${storeList.length})</option>` +
+      storeList.map((s) => `<option value="${esc(s.sap)}">${esc(s.n)} (${esc(s.sap)})</option>`).join("");
+    STATE.store = storeList.some((s) => s.sap === STATE.store) ? STATE.store : "ALL";
+    storeEl.value = STATE.store;
 
-    const locs = [...new Set(stores.map((s) => s.loc).filter(Boolean))].sort();
-    STATE.loc = populateSelect("fLoc", locs, STATE.loc, "Semua Lokasi");
+    const byStoreSaps = new Set((STATE.store === "ALL" ? byTsh : byTsh.filter((s) => s.sap === STATE.store)).map((s) => s.sap));
+    const codeTotals = new Map();
+    if (RAW_DATA.allStaff) {
+      for (const r of RAW_DATA.allStaff) {
+        if (!byStoreSaps.has(r[2])) continue;
+        const val = (r[3] || 0) + (r[9] || 0);
+        const cur = codeTotals.get(r[0]);
+        if (!cur) codeTotals.set(r[0], { code: r[0], name: (r[1] || r[0]).trim(), val });
+        else cur.val += val;
+      }
+    }
+    const byNameBest = new Map();
+    for (const item of codeTotals.values()) {
+      const key = item.name.toUpperCase();
+      const prev = byNameBest.get(key);
+      if (!prev || item.val > prev.val) byNameBest.set(key, item);
+    }
+    const salesOpts = [...byNameBest.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const validCodes = new Set(salesOpts.map((x) => x.code));
+    const salesEl = $("fSales");
+    salesEl.innerHTML = `<option value="ALL">Semua Sales Name (${salesOpts.length})</option>` +
+      salesOpts.map((x) => `<option value="${esc(x.code)}">${esc(x.name)}</option>`).join("");
+    STATE.sales = validCodes.has(STATE.sales) ? STATE.sales : "ALL";
+    salesEl.value = STATE.sales;
   }
 
   function pLabel() {
@@ -2854,8 +2880,10 @@ const RAW_DATA =
   }
 
   function renderTop10(filtered) {
+    const isTsh = STATE.tsh !== "ALL";
     const minD = STATE.minDevAr;
-    const elig = filtered.filter((m) => m.net > 0 && m.dev >= minD);
+    const elig = isTsh ? filtered : filtered.filter((m) => m.net > 0 && m.dev >= minD);
+    const lim = isTsh ? filtered.length : 10;
     const tshMap = new Map();
     for (const m of filtered) {
       const k = m.raw.tsh || "(No TSH)";
@@ -2867,10 +2895,10 @@ const RAW_DATA =
     const makeCard = (title, sub, items, valFn, subFn, isStore = true) => `
       <div class="card p-3.5 space-y-2.5">
         <div>
-          <h3 class="text-xs font-bold">${title}</h3>
+          <h3 class="text-xs font-bold">${isTsh && isStore ? title.replace("Top 10 Store", `Semua Store (${items.length})`) : title}</h3>
           <p class="text-[10px] text-[var(--muted-foreground)]">${sub}</p>
         </div>
-        <div class="space-y-1.5 text-xs">
+        <div class="space-y-1.5 text-xs ${isTsh ? "max-h-[340px] overflow-y-auto pr-1" : ""}">
           ${items.length ? items.map((it, i) => `
             <div ${isStore ? `data-sap="${esc(it.raw.sap)}"` : ""} class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[var(--secondary)] ${isStore ? "cursor-pointer hover:opacity-85" : ""}">
               <div class="min-w-0">
@@ -2884,13 +2912,13 @@ const RAW_DATA =
       </div>
     `;
 
-    const c1 = makeCard("Top 10 Store — Net Sales", "Revenue tertinggi pada scope aktif", [...filtered].filter((m) => m.net > 0).sort((a, b) => b.net - a.net).slice(0, 10), (m) => fCur(m.net), (m) => `${m.raw.sap} · ${m.raw.r} · ${fNum(m.dev)} dev`);
-    const c2 = makeCard("Top 10 Store — W2W% Growth", `W48 vs W47 (min. ${minD} device)`, [...elig].filter((m) => m.w47 > 0).sort((a, b) => b.w2w - a.w2w).slice(0, 10), (m) => `<span style="color:var(--success)">${fSignedPct(m.w2w)}</span>`, (m) => `${fCur(m.w47)} → ${fCur(m.w48)}`);
-    const c3 = makeCard("Top 10 Store — TOTAL VAS AR%", `Tecpro AR + Telco AR (min. ${minD} dev)`, [...elig].sort((a, b) => b.vasAr - a.vasAr).slice(0, 10), (m) => fPct(m.vasAr), (m) => `Tec ${fPct(m.tecAr)} + Tel ${fPct(m.telAr)} · ${m.raw.r}`);
-    const c4 = makeCard("Top 10 Store — TOTAL VAS SOB%", `ACC+Tec+Tel Val / Net (min. ${minD} dev)`, [...elig].sort((a, b) => b.vasSob - a.vasSob).slice(0, 10), (m) => `<span style="color:var(--primary)">${fPct(m.vasSob)}</span>`, (m) => `${fCur(m.av + m.tv + m.telv)} · ${m.raw.r}`);
-    const c5 = makeCard("Top 10 Store — Bolttech AR%", `Bolttech / (iP+iPad+Mac+Watch>1jt)`, [...elig].sort((a, b) => b.tecAr - a.tecAr).slice(0, 10), (m) => fPct(m.tecAr), (m) => `${fNum(m.tq)}/${fNum(m.dev4)} · 24m ${fPct(m.p24, 0)}`);
-    const c6 = makeCard("Top 10 Store — Operator AR%", `Operator Qty / Qty iPhone`, [...elig].filter((m) => m.ip > 0).sort((a, b) => b.telAr - a.telAr).slice(0, 10), (m) => fPct(m.telAr), (m) => `${fNum(m.telq)}/${fNum(m.ip)} iP · SOB ${fPct(m.telSob)}`);
-    const c7 = makeCard("Top 10 Store — ACC AR%", `ACC (excl AirPods/Watch) / (iP+iPad+Mac)`, [...elig].sort((a, b) => b.accAr - a.accAr).slice(0, 10), (m) => fPct(m.accAr, 0), (m) => `${fNum(m.aq)}/${fNum(m.dev)} · SOB ${fPct(m.accSob)}`);
+    const c1 = makeCard("Top 10 Store — Net Sales", "Revenue tertinggi pada scope aktif", [...filtered].filter((m) => isTsh || m.net > 0).sort((a, b) => b.net - a.net).slice(0, lim), (m) => fCur(m.net), (m) => `${m.raw.sap} · ${m.raw.r} · ${fNum(m.dev)} dev`);
+    const c2 = makeCard("Top 10 Store — W2W% Growth", isTsh ? "W48 vs W47 (semua store TSH)" : `W48 vs W47 (min. ${minD} device)`, [...elig].filter((m) => isTsh || m.w47 > 0).sort((a, b) => b.w2w - a.w2w).slice(0, lim), (m) => `<span style="color:var(--success)">${fSignedPct(m.w2w)}</span>`, (m) => `${fCur(m.w47)} → ${fCur(m.w48)}`);
+    const c3 = makeCard("Top 10 Store — TOTAL VAS AR%", isTsh ? "Tecpro AR + Telco AR (semua store TSH)" : `Tecpro AR + Telco AR (min. ${minD} dev)`, [...elig].sort((a, b) => b.vasAr - a.vasAr).slice(0, lim), (m) => fPct(m.vasAr), (m) => `Tec ${fPct(m.tecAr)} + Tel ${fPct(m.telAr)} · ${m.raw.r}`);
+    const c4 = makeCard("Top 10 Store — TOTAL VAS SOB%", isTsh ? "ACC+Tec+Tel Val / Net (semua store TSH)" : `ACC+Tec+Tel Val / Net (min. ${minD} dev)`, [...elig].sort((a, b) => b.vasSob - a.vasSob).slice(0, lim), (m) => `<span style="color:var(--primary)">${fPct(m.vasSob)}</span>`, (m) => `${fCur(m.av + m.tv + m.telv)} · ${m.raw.r}`);
+    const c5 = makeCard("Top 10 Store — Bolttech AR%", `Bolttech / (iP+iPad+Mac+Watch>1jt)`, [...elig].sort((a, b) => b.tecAr - a.tecAr).slice(0, lim), (m) => fPct(m.tecAr), (m) => `${fNum(m.tq)}/${fNum(m.dev4)} · 24m ${fPct(m.p24, 0)}`);
+    const c6 = makeCard("Top 10 Store — Operator AR%", `Operator Qty / Qty iPhone`, [...elig].filter((m) => isTsh || m.ip > 0).sort((a, b) => b.telAr - a.telAr).slice(0, lim), (m) => fPct(m.telAr), (m) => `${fNum(m.telq)}/${fNum(m.ip)} iP · SOB ${fPct(m.telSob)}`);
+    const c7 = makeCard("Top 10 Store — ACC AR%", `ACC (excl AirPods/Watch) / (iP+iPad+Mac)`, [...elig].sort((a, b) => b.accAr - a.accAr).slice(0, lim), (m) => fPct(m.accAr, 0), (m) => `${fNum(m.aq)}/${fNum(m.dev)} · SOB ${fPct(m.accSob)}`);
     const c8 = makeCard("Top 10 TSH — Territory Sales", "Ranking Area Supervisor berdasarkan Net Sales", [...tshRows].sort((a, b) => b.a.net - a.a.net).slice(0, 10), (x) => fCur(x.a.net), (x) => `${x.reg} · ${x.a.selling} toko · VAS SOB ${fPct(x.a.vasSob)}`, false);
 
     $("top10Grid").innerHTML = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8;
@@ -2985,7 +3013,7 @@ const RAW_DATA =
     const sq = STATE.skuSearch.trim().toLowerCase();
     const catKey = STATE.skuCat || "ALL";
     const hasFilter = STATE.region !== "ALL" || STATE.lob !== "ALL" || STATE.tsh !== "ALL" ||
-      STATE.channel !== "ALL" || STATE.loc !== "ALL" || STATE.status !== "ALL" || Boolean(STATE.search.trim());
+      STATE.store !== "ALL" || STATE.sales !== "ALL" || Boolean(STATE.search.trim());
     const sapSet = new Set(filtered.map((m) => m.raw.sap));
     if (!hasFilter) sapSet.add("__NON_STO__");
 
@@ -3120,6 +3148,7 @@ const RAW_DATA =
         const tel = (useO ? r[8] : 0) + (useN ? r[14] : 0);
         if (ex === 0 && wt === 0 && ip === 0 && acc === 0 && tec === 0 && tel === 0) continue;
         const code = r[0];
+        if (STATE.sales !== "ALL" && code !== STATE.sales) continue;
         let cur = byStaff.get(code);
         if (!cur) {
           cur = { code, name: r[1], sap: skKey, topEx: ex, ex: 0, wt: 0, ip: 0, acc: 0, tec: 0, tel: 0 };
@@ -3227,8 +3256,9 @@ const RAW_DATA =
   }
 
   function renderPillarRankLists(filtered, topId, coachId, cfg) {
+    const isTsh = STATE.tsh !== "ALL";
     const minD = Math.max(50, STATE.minDevAr);
-    const elig = filtered.filter((m) => m.net > 0 && cfg.baseFn(m) >= minD);
+    const elig = isTsh ? filtered : filtered.filter((m) => m.net > 0 && cfg.baseFn(m) >= minD);
     const row = (m, i, tone) => `
       <div data-sap="${esc(m.raw.sap)}" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--secondary)] cursor-pointer hover:opacity-85">
         <div class="min-w-0">
@@ -3238,9 +3268,15 @@ const RAW_DATA =
         <div class="font-bold tabular-nums shrink-0" style="color:${tone}">${cfg.valFn(m)}</div>
       </div>
     `;
-    const topItems = [...elig].sort((a, b) => b[cfg.metric] - a[cfg.metric]).slice(0, 10);
-    const coachPool = filtered.filter((m) => m.net > 0 && cfg.baseFn(m) >= cfg.coachMin);
-    const coachItems = [...coachPool].sort((a, b) => a[cfg.metric] - b[cfg.metric]).slice(0, 10);
+    const topItems = [...elig].sort((a, b) => b[cfg.metric] - a[cfg.metric]).slice(0, isTsh ? filtered.length : 10);
+    const coachPool = isTsh ? filtered : filtered.filter((m) => m.net > 0 && cfg.baseFn(m) >= cfg.coachMin);
+    const coachItems = [...coachPool].sort((a, b) => a[cfg.metric] - b[cfg.metric]).slice(0, isTsh ? filtered.length : 10);
+    [topId, coachId].forEach((id) => {
+      const el = $(id);
+      el.classList.toggle("max-h-[360px]", isTsh);
+      el.classList.toggle("overflow-y-auto", isTsh);
+      el.classList.toggle("pr-1", isTsh);
+    });
     $(topId).innerHTML = topItems.map((m, i) => row(m, i, "var(--success)")).join("") || `<div class="text-[var(--muted-foreground)] py-4 text-center">Tidak ada data</div>`;
     $(coachId).innerHTML = coachItems.map((m, i) => row(m, i, "var(--error)")).join("") || `<div class="text-[var(--muted-foreground)] py-4 text-center">Tidak ada data</div>`;
     [topId, coachId].forEach((id) => {
@@ -3350,11 +3386,49 @@ const RAW_DATA =
       { label: "Telkomsel (INC VAT)", val: fCur(a.tsv), pill: `${fNum(a.tsq)} pcs (${fPct(a.telq > 0 ? a.tsq / a.telq : 0)})`, pillClass: "bg-rose-50 text-rose-700 border border-rose-200/70", sub: `ISAT ${fPct(a.telq > 0 ? a.isq / a.telq : 0, 0)} · XL ${fPct(a.telq > 0 ? a.xlq / a.telq : 0, 0)} · TSel ${fPct(a.telq > 0 ? a.tsq / a.telq : 0, 0)}` }
     ]);
 
+    const opProviders = [
+      { name: "Indosat (IOH)", basis: "Inc VAT", color: "#d97706", badge: "bg-amber-50 text-amber-700 border border-amber-200/70", q: a.isq, v: a.isv },
+      { name: "XL Axiata / Prioritas", basis: "Price", color: "#4f46e5", badge: "bg-indigo-50 text-indigo-700 border border-indigo-200/70", q: a.xlq, v: a.xlv },
+      { name: "Telkomsel", basis: "Inc VAT", color: "#e11d48", badge: "bg-rose-50 text-rose-700 border border-rose-200/70", q: a.tsq, v: a.tsv }
+    ];
+    $("opProviderGrid").innerHTML = opProviders.map((p) => {
+      const ar = a.ip > 0 ? p.q / a.ip : 0;
+      const sob = a.net > 0 ? p.v / a.net : 0;
+      const mixQ = a.telq > 0 ? p.q / a.telq : 0;
+      const mixV = a.telv > 0 ? p.v / a.telv : 0;
+      return `
+        <div class="card p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+              <span class="text-xs font-bold text-slate-900 truncate">${p.name}</span>
+            </div>
+            <span class="pill text-[10px] ${p.badge}">Basis: ${p.basis}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-0.5 tabular-nums">
+            <div class="rounded-lg bg-[var(--secondary)] p-2.5">
+              <div class="text-[10px] text-[var(--muted-foreground)]">AR% (vs ${fNum(a.ip)} iP)</div>
+              <div class="text-xl font-extrabold" style="color:${p.color}">${fPct(ar)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${fNum(p.q)} pcs (${fPct(mixQ, 0)} mix qty)</div>
+            </div>
+            <div class="rounded-lg bg-[var(--secondary)] p-2.5 text-right">
+              <div class="text-[10px] text-[var(--muted-foreground)]">Value (${p.basis})</div>
+              <div class="text-lg font-extrabold text-slate-900">${fCur(p.v)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">SOB ${fPct(sob)} · ${fPct(mixV, 0)} mix val</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+
     $("opRegPanel").innerHTML = getRegAgg(filtered).map(({ r, a: ra }) => {
       const tot = ra.telq || 1;
       const wXl = Math.round((ra.xlq / tot) * 100);
       const wTs = Math.round((ra.tsq / tot) * 100);
       const wIs = Math.max(0, 100 - wXl - wTs);
+      const isAr = ra.ip > 0 ? ra.isq / ra.ip : 0;
+      const xlAr = ra.ip > 0 ? ra.xlq / ra.ip : 0;
+      const tsAr = ra.ip > 0 ? ra.tsq / ra.ip : 0;
       return `
         <div class="space-y-1">
           <div class="flex justify-between">
@@ -3366,9 +3440,9 @@ const RAW_DATA =
             <div class="dyn-bar" style="width:${wIs}%;background:var(--chart-3);height:100%;animation-delay:70ms" title="Indosat"></div>
             <div class="dyn-bar" style="width:${wTs}%;background:var(--error);height:100%;animation-delay:140ms" title="Telkomsel"></div>
           </div>
-          <div class="flex justify-between text-[10px] text-[var(--muted-foreground)] tabular-nums">
-            <span>XL ${fNum(ra.xlq)} · ISAT ${fNum(ra.isq)} · TSel ${fNum(ra.tsq)}</span>
-            <span>${fCur(ra.telv)}</span>
+          <div class="flex flex-wrap justify-between gap-x-2 text-[10px] text-[var(--muted-foreground)] tabular-nums">
+            <span>ISAT ${fPct(isAr)} (${fCur(ra.isv)}) · XL ${fPct(xlAr)} (${fCur(ra.xlv)}) · TSel ${fPct(tsAr)} (${fCur(ra.tsv)})</span>
+            <span class="font-semibold text-slate-700">${fCur(ra.telv)}</span>
           </div>
         </div>
       `;
@@ -3394,11 +3468,11 @@ const RAW_DATA =
           </td>
           <td class="py-2 px-2.5"><div class="font-medium">${esc(s.tsh || "-")}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.r)}</div></td>
           <td class="py-2 px-2.5 text-right font-semibold">${fNum(m.ip)}</td>
-          <td class="py-2 px-2.5 text-right">${fNum(m.isq)}</td>
+          <td class="py-2 px-2.5 text-right">${fNum(m.isq)} <span class="text-[10px] text-[var(--muted-foreground)]">(${fPct(m.ip > 0 ? m.isq / m.ip : 0, 0)})</span></td>
           <td class="py-2 px-2.5 text-right text-[var(--muted-foreground)]">${fCur(m.isv)}</td>
-          <td class="py-2 px-2.5 text-right">${fNum(m.xlq)}</td>
+          <td class="py-2 px-2.5 text-right">${fNum(m.xlq)} <span class="text-[10px] text-[var(--muted-foreground)]">(${fPct(m.ip > 0 ? m.xlq / m.ip : 0, 0)})</span></td>
           <td class="py-2 px-2.5 text-right text-[var(--muted-foreground)]">${fCur(m.xlv)}</td>
-          <td class="py-2 px-2.5 text-right">${fNum(m.tsq)}</td>
+          <td class="py-2 px-2.5 text-right">${fNum(m.tsq)} <span class="text-[10px] text-[var(--muted-foreground)]">(${fPct(m.ip > 0 ? m.tsq / m.ip : 0, 0)})</span></td>
           <td class="py-2 px-2.5 text-right text-[var(--muted-foreground)]">${fCur(m.tsv)}</td>
           <td class="py-2 px-2.5 text-right font-bold">${fNum(m.telq)}</td>
           <td class="py-2 px-2.5 text-right font-semibold">${fCur(m.telv)}</td>
@@ -3421,9 +3495,9 @@ const RAW_DATA =
         `${s.sap} · ${s.r} · iPhone: ${fNum(m.ip)} unit`,
         `<div class="font-bold text-xs" style="color:var(--primary)">${fPct(m.telAr)} AR</div><div class="mt-0.5">${statusPill(m.telAr, oct.telAr)}</div>`,
         [
-          ["ISAT (Inc VAT)", `${fNum(m.isq)} · ${fCur(m.isv)}`],
-          ["XL (Price)", `${fNum(m.xlq)} · ${fCur(m.xlv)}`],
-          ["TSel (INC)", `${fNum(m.tsq)} · ${fCur(m.tsv)}`],
+          ["ISAT (Inc VAT)", `${fNum(m.isq)} (${fPct(m.ip > 0 ? m.isq / m.ip : 0)}) · ${fCur(m.isv)}`],
+          ["XL (Price)", `${fNum(m.xlq)} (${fPct(m.ip > 0 ? m.xlq / m.ip : 0)}) · ${fCur(m.xlv)}`],
+          ["TSel (INC VAT)", `${fNum(m.tsq)} (${fPct(m.ip > 0 ? m.tsq / m.ip : 0)}) · ${fCur(m.tsv)}`],
           ["Tot Val / SOB", `${fCur(m.telv)} (${fPct(m.telSob)})`]
         ],
         `data-sap="${esc(s.sap)}"`, m.net <= 0
@@ -4001,7 +4075,16 @@ const RAW_DATA =
   }
 
   function sortDosRows(rows, sortMode) {
+    const cmpDosAsc = (a, b) => {
+      if (a.dos === null && b.dos === null) return b.stk - a.stk;
+      if (a.dos === null) return 1;
+      if (b.dos === null) return -1;
+      return (a.dos - b.dos) || (b.s60 - a.s60);
+    };
     return rows.sort((a, b) => {
+      if (sortMode === "storeAsc") return (a.store || "").localeCompare(b.store || "") || cmpDosAsc(a, b);
+      if (sortMode === "storeDesc") return (b.store || "").localeCompare(a.store || "") || cmpDosAsc(a, b);
+      if (sortMode === "matAsc") return (a.desc || "").localeCompare(b.desc || "") || cmpDosAsc(a, b);
       if (sortMode === "stkDesc") return (b.stk - a.stk) || (b.s60 - a.s60);
       if (sortMode === "slsDesc") return (b.s60 - a.s60) || (b.stk - a.stk);
       const ad = a.dos, bd = b.dos;
@@ -4011,10 +4094,7 @@ const RAW_DATA =
         if (bd === null) return -1;
         return (bd - ad) || (b.stk - a.stk);
       }
-      if (ad === null && bd === null) return b.stk - a.stk;
-      if (ad === null) return 1;
-      if (bd === null) return -1;
-      return (ad - bd) || (b.s60 - a.s60);
+      return cmpDosAsc(a, b);
     });
   }
 
@@ -4095,7 +4175,7 @@ const RAW_DATA =
         if (dMode === "LOW" && !(dos !== null && dos < 20)) continue;
         if (dMode === "OVER60" && !(dos !== null && dos !== Infinity && dos > 60)) continue;
         if (dMode === "ZERO_STK" && !(stk === 0 && s60 > 0)) continue;
-        storeMatRows.push({ sap, store: s.n, reg: s.r, tsh: s.tsh || "-", art, desc, br, cat, stk, s60, dos });
+        storeMatRows.push({ ai, sap, store: s.n, reg: s.r, tsh: s.tsh || "-", art, desc, br, cat, stk, s60, dos });
       }
     }
 
@@ -4130,7 +4210,7 @@ const RAW_DATA =
       return { ...r, bi38: wh[0], bic1: wh[1], dos: calcDos(r.stk, r.s60) };
     });
     sortDosRows(matRows, STATE.dosSort || "dosAsc");
-    sortDosRows(storeMatRows, STATE.dosSort || "dosAsc");
+    sortDosRows(storeMatRows, STATE.dosStoreSort || STATE.dosSort || "dosAsc");
     return { catCards, matRows, storeMatRows };
   }
 
@@ -4308,8 +4388,24 @@ const RAW_DATA =
       );
     }, { limit: 25, clickSel: null, onClickFn: null });
 
-    const capStoreRows = storeMatRows.slice(0, 200);
-    $("dosStoreMeta").textContent = `${fNum(storeMatRows.length)} baris${storeMatRows.length > 200 ? " (tampil 200 teratas)" : ""}`;
+    // Populate store selector with store-level DOS (smallest first)
+    const storeOptMap = new Map();
+    for (const r of storeMatRows) {
+      let o = storeOptMap.get(r.sap);
+      if (!o) { o = { sap: r.sap, store: r.store, stk: 0, s60: 0, cnt: 0 }; storeOptMap.set(r.sap, o); }
+      o.stk += r.stk; o.s60 += r.s60; o.cnt += 1;
+    }
+    const storeOpts = [...storeOptMap.values()].map((o) => ({ ...o, dos: calcDos(o.stk, o.s60) }));
+    storeOpts.sort((a, b) => (a.dos === null) - (b.dos === null) || (a.dos || 0) - (b.dos || 0));
+    if (STATE.dosStoreSap !== "ALL" && !storeOptMap.has(STATE.dosStoreSap)) STATE.dosStoreSap = "ALL";
+    $("dosStoreSelect").innerHTML = `<option value="ALL">Semua Store (${storeOpts.length})</option>` +
+      storeOpts.map((o) => `<option value="${esc(o.sap)}">${esc(o.store)} (${esc(o.sap)}) · DOS ${fDos(o.dos)} (${o.cnt})</option>`).join("");
+    $("dosStoreSelect").value = STATE.dosStoreSap;
+
+    const scopedStoreRows = STATE.dosStoreSap === "ALL" ? storeMatRows : storeMatRows.filter((r) => r.sap === STATE.dosStoreSap);
+    const rowCap = STATE.dosStoreSap === "ALL" ? 200 : 500;
+    const capStoreRows = scopedStoreRows.slice(0, rowCap);
+    $("dosStoreMeta").textContent = `${fNum(scopedStoreRows.length)} baris${scopedStoreRows.length > rowCap ? ` (tampil ${rowCap} teratas)` : ""}`;
     $("dosStoreMatBody").innerHTML = capStoreRows.map((r, i) => {
       const nd = (natMat.get(r.ai) || {}).dos ?? null;
       const wh = whMap.get(r.ai) || [0, 0];
@@ -4652,6 +4748,7 @@ const RAW_DATA =
       document.querySelectorAll("#dosSortSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active");
       STATE.dosSort = b.dataset.dsort;
+      STATE.dosStoreSort = STATE.dosSort;
       renderDos(getFilteredStores());
     }));
     document.querySelectorAll("#dosStoreModeSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
@@ -4661,6 +4758,14 @@ const RAW_DATA =
       renderDos(getFilteredStores());
     }));
     $("dosSearch").addEventListener("input", (e) => { STATE.dosSearch = e.target.value; renderDos(getFilteredStores()); });
+    $("dosStoreSelect").addEventListener("change", (e) => { STATE.dosStoreSap = e.target.value; renderDos(getFilteredStores()); });
+    document.querySelectorAll("#dosStoreMatTable th[data-dssort]").forEach((th) => th.addEventListener("click", () => {
+      const k = th.dataset.dssort;
+      if (k === "storeAsc") STATE.dosStoreSort = STATE.dosStoreSort === "storeAsc" ? "storeDesc" : "storeAsc";
+      else if (k === "dosAsc") STATE.dosStoreSort = STATE.dosStoreSort === "dosAsc" ? "dosDesc" : "dosAsc";
+      else STATE.dosStoreSort = k;
+      renderDos(getFilteredStores());
+    }));
     $("btnExportDosCsv").addEventListener("click", () => exportDosCsv(getFilteredStores()));
 
     const bindSort = (sel, attr, keyObj, fn) => {
@@ -4676,12 +4781,11 @@ const RAW_DATA =
     bindSort("#opTable th[data-osort]", "osort", "osort", renderOperator);
     bindSort("#medTable th[data-msort]", "msort", "msort", renderMedpoin);
 
-    $("fRegion").addEventListener("change", (e) => { STATE.region = e.target.value; STATE.lob = "ALL"; STATE.tsh = "ALL"; syncCascadeFilters(); renderAll(); });
-    $("fLob").addEventListener("change", (e) => { STATE.lob = e.target.value; STATE.tsh = "ALL"; syncCascadeFilters(); renderAll(); });
-    $("fTsh").addEventListener("change", (e) => { STATE.tsh = e.target.value; renderAll(); });
-    $("fChannel").addEventListener("change", (e) => { STATE.channel = e.target.value; renderAll(); });
-    $("fLoc").addEventListener("change", (e) => { STATE.loc = e.target.value; renderAll(); });
-    $("fStatus").addEventListener("change", (e) => { STATE.status = e.target.value; renderAll(); });
+    $("fRegion").addEventListener("change", (e) => { STATE.region = e.target.value; STATE.lob = "ALL"; STATE.tsh = "ALL"; STATE.store = "ALL"; STATE.sales = "ALL"; syncCascadeFilters(); renderAll(); });
+    $("fLob").addEventListener("change", (e) => { STATE.lob = e.target.value; STATE.tsh = "ALL"; STATE.store = "ALL"; STATE.sales = "ALL"; syncCascadeFilters(); renderAll(); });
+    $("fTsh").addEventListener("change", (e) => { STATE.tsh = e.target.value; STATE.store = "ALL"; STATE.sales = "ALL"; syncCascadeFilters(); renderAll(); });
+    $("fStore").addEventListener("change", (e) => { STATE.store = e.target.value; STATE.sales = "ALL"; syncCascadeFilters(); renderAll(); });
+    $("fSales").addEventListener("change", (e) => { STATE.sales = e.target.value; renderAll(); });
     $("fSearch").addEventListener("input", (e) => { STATE.search = e.target.value; renderAll(); });
 
     $("cMetric").addEventListener("change", () => playChartById("mainChart"));
@@ -4704,8 +4808,8 @@ const RAW_DATA =
 
     const resetAll = () => {
       STATE.region = "ALL"; STATE.lob = "ALL"; STATE.tsh = "ALL";
-      STATE.channel = "ALL"; STATE.loc = "ALL"; STATE.status = "ALL"; STATE.search = "";
-      $("fStatus").value = "ALL"; $("fSearch").value = "";
+      STATE.store = "ALL"; STATE.sales = "ALL"; STATE.search = "";
+      $("fSearch").value = "";
       if (STATE.tsh !== "ALL" && !RAW_DATA.stores.some((s) => s.tsh === STATE.tsh)) {
       STATE.region = "ALL"; STATE.lob = "ALL"; STATE.tsh = "ALL";
     }
