@@ -146,6 +146,7 @@
     .navy-rail.expanded .rail-btn[data-tip]:hover::after { display: none; }
     .navy-rail .rail-brand-text { display: none; }
     .navy-rail.expanded .rail-brand-text { display: flex; flex-direction: column; min-width: 0; }
+    .navy-rail.expanded .rail-collapsed-only { display: none; }
     .navy-rail .rail-head { flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0; }
     .navy-rail.expanded .rail-head { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
     .navy-rail #btnRailToggle { width: 40px; height: 24px; border-radius: 9px; }
@@ -760,11 +761,11 @@
         </nav>
       </div>
       <div class="w-full flex flex-col gap-1.5 items-center shrink-0">
-        <button id="railCalBtn" type="button" class="rail-btn" data-tip="Kalender & Tanggal Hari Ini">
+        <button id="railCalBtn" type="button" class="rail-btn rail-collapsed-only" data-tip="Kalender Periode Aktif">
           <svg class="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
-          <span id="railCalLabel" class="rail-label">Kalender</span>
         </button>
-        <div class="rail-brand-text w-full text-center text-[10px] font-medium text-[var(--muted-foreground)] pt-1.5 border-t border-[var(--border)]/60">iBox Nasional - 2026</div>
+        <div id="railMiniCal" class="rail-brand-text w-full flex-col gap-1 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/55 p-2 cursor-pointer hover:border-orange-400/50 transition-colors" title="Klik untuk buka Kalender Operasional"></div>
+        <div class="rail-brand-text w-full justify-center text-center text-[10px] font-medium text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]/60">iBox Nasional - 2026</div>
       </div>
     </aside>
 
@@ -7190,6 +7191,7 @@ const RAW_DATA =
     document.querySelectorAll("#periodSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("#periodSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active"); STATE.period = b.dataset.period; renderAll();
+      if (window._renderRailMiniCal) window._renderRailMiniCal();
     }));
 
     document.querySelectorAll("#taxSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
@@ -7869,12 +7871,44 @@ const RAW_DATA =
     };
 
     const openCal = () => { renderCalendar(); $("calModal").classList.add("open"); };
+    const renderRailMiniCal = () => {
+      const box = $("railMiniCal");
+      if (!box) return;
+      const moMap = { OCT: 9, NOV: 10, DEC: 11 };
+      const yr = 2026;
+      const mo = moMap[STATE.period] != null ? moMap[STATE.period] : (RAW_DATA.meta && RAW_DATA.meta.decDaysElapsed > 0 ? 11 : 10);
+      const moNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      const first = new Date(yr, mo, 1);
+      const offset = (first.getDay() + 6) % 7;
+      const daysInMo = new Date(yr, mo + 1, 0).getDate();
+      const dataDates = new Set((RAW_DATA.daily || []).map((d) => d.d));
+      const cells = [];
+      for (let i = 0; i < offset; i++) cells.push(`<span></span>`);
+      for (let d = 1; d <= daysInMo; d++) {
+        const ds = `${yr}-${String(mo + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const isToday = ds === todayStr;
+        const hasD = dataDates.has(ds);
+        const cls = isToday
+          ? "bg-orange-500 text-white font-bold rounded"
+          : (hasD ? "text-[var(--foreground)] font-semibold bg-indigo-500/15 rounded" : "text-[var(--muted-foreground)]/70");
+        cells.push(`<span class="h-[15px] flex items-center justify-center text-[9px] tabular-nums ${cls}">${d}</span>`);
+      }
+      box.innerHTML = `
+        <div class="flex items-center justify-between text-[10px] font-bold text-[var(--foreground)] px-0.5">
+          <span>${moNames[mo]} ${yr}</span>
+          <span class="text-[8.5px] font-semibold text-orange-500">${STATE.period}</span>
+        </div>
+        <div class="grid grid-cols-7 gap-[1px] text-center text-[8px] font-bold text-[var(--muted-foreground)]">
+          <span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span><span>M</span>
+        </div>
+        <div class="grid grid-cols-7 gap-[1px] text-center">${cells.join("")}</div>
+      `;
+    };
+    window._renderRailMiniCal = renderRailMiniCal;
+    renderRailMiniCal();
     $("btnCalendar").addEventListener("click", openCal);
-    if ($("railCalBtn")) {
-      const rLbl = $("railCalLabel");
-      if (rLbl) rLbl.textContent = nowDt.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-      $("railCalBtn").addEventListener("click", openCal);
-    }
+    if ($("railCalBtn")) $("railCalBtn").addEventListener("click", openCal);
+    if ($("railMiniCal")) $("railMiniCal").addEventListener("click", openCal);
     $("calClose").addEventListener("click", () => $("calModal").classList.remove("open"));
     $("calModal").addEventListener("click", (e) => { if (e.target === $("calModal")) $("calModal").classList.remove("open"); });
     $("calPrev").addEventListener("click", () => { calMonth -= 1; if (calMonth < 0) { calMonth = 11; calYear -= 1; } renderCalendar(); });
