@@ -772,9 +772,9 @@
     <!-- Main Workspace Column -->
     <div class="w-full flex-1 min-w-0 space-y-3 sm:space-y-4">
 
-      <!-- Unified Compact Topbar + Filter Strip + Indonesia Coverage Map -->
-      <header class="card !rounded-[20px] sm:!rounded-[22px] p-2.5 sm:p-3 flex flex-col xl:flex-row xl:items-stretch gap-2.5 w-full min-w-0 z-30">
-        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+      <!-- Unified Compact Topbar + Filter Strip + Recon + Indonesia Coverage Map -->
+      <header class="card !rounded-[20px] sm:!rounded-[22px] p-2 sm:p-2.5 flex flex-col xl:flex-row xl:items-stretch gap-2 w-full min-w-0 z-30">
+        <div class="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
           <div class="flex flex-wrap items-center gap-1.5 min-w-0">
           <span class="pill bg-white/90 border border-white text-slate-900 shadow-sm px-2.5 sm:px-3 py-1 sm:py-1.5 font-bold text-xs">
             <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0" style="background:var(--primary)"></span> iBox Analytics
@@ -821,12 +821,13 @@
         </div>
 
           <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full min-w-0">
-            <select id="fRegion" class="ctrl !h-[32px]"><option value="ALL">Semua Region (1–6)</option></select>
-            <select id="fLob" class="ctrl !h-[32px]"><option value="ALL">Semua LOB</option></select>
-            <select id="fTsh" class="ctrl !h-[32px]"><option value="ALL">Semua TSH</option></select>
-            <select id="fStore" class="ctrl !h-[32px]"><option value="ALL">Semua Store</option></select>
-            <select id="fSales" class="ctrl !h-[32px]"><option value="ALL">Semua Sales Name</option></select>
+            <select id="fRegion" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua Region (1–6)</option></select>
+            <select id="fLob" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua LOB</option></select>
+            <select id="fTsh" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua TSH</option></select>
+            <select id="fStore" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua Store</option></select>
+            <select id="fSales" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua Sales Name</option></select>
           </div>
+          <div id="reconBar" class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/60 px-2.5 py-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[10px] leading-tight"></div>
           <p id="printScopeLine" class="print-only text-[11px] text-slate-600 font-medium"></p>
         </div>
 
@@ -839,12 +840,9 @@
             </div>
             <button id="idnMapZoomBtn" type="button" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">Full IDN</button>
           </div>
-          <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full flex-1 min-h-[100px] max-h-[135px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
+          <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full flex-1 min-h-[104px] max-h-[155px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
         </div>
       </header>
-
-      <!-- Reconciliation Strip -->
-      <div id="reconBar" class="card-soft px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"></div>
 
       <!-- Horizontal Pill Tabs (Desktop/Tablet; Mobile uses Floating Bottom App Dock) -->
       <div id="tabBarCard" class="card px-2.5 py-1.5 hidden md:flex flex-row items-center justify-between gap-2">
