@@ -266,15 +266,32 @@
     html[data-theme] .pdf-export-sandbox [class*="border-white"], html[data-theme] .pdf-export-sandbox [class*="border-slate-200"], html[data-theme] .pdf-export-sandbox [class*="border-slate-100"] { border-color: #cbd5e1 !important; }
     html[data-theme] .pdf-export-sandbox select.ctrl, html[data-theme] .pdf-export-sandbox input.ctrl, html[data-theme] .pdf-export-sandbox .seg-wrap { background-color: #f8fafc !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
     html[data-theme] .pdf-export-sandbox .mobile-cards-wrap { display: none !important; }
-    html[data-theme] .pdf-export-sandbox .desktop-tbl-wrap, html[data-theme] .pdf-export-sandbox .scroll-x { display: block !important; overflow: visible !important; max-height: none !important; }
+    html[data-theme] .pdf-export-sandbox .desktop-tbl-wrap,
+    html[data-theme] .pdf-export-sandbox .scroll-x,
+    html[data-theme] .pdf-export-sandbox .overflow-x-auto,
+    html[data-theme] .pdf-export-sandbox .overflow-y-auto,
+    html[data-theme] .pdf-export-sandbox [class*="max-h-"] { display: block !important; overflow: visible !important; max-height: none !important; height: auto !important; }
+    html[data-theme] .pdf-export-sandbox table { width: 100% !important; border-collapse: collapse !important; }
     html[data-theme] .pdf-export-sandbox table th, html[data-theme] .pdf-export-sandbox table td { border-color: #e2e8f0 !important; }
     html[data-theme] .pdf-export-sandbox .sticky-col, html[data-theme] .pdf-export-sandbox .sticky-col-idx, html[data-theme] .pdf-export-sandbox .sticky-col-2, html[data-theme] .pdf-export-sandbox thead th {
-      position: static !important; background-color: #f1f5f9 !important; box-shadow: none !important; color: #0f172a !important;
+      position: static !important; left: auto !important; background-color: #f1f5f9 !important; box-shadow: none !important; color: #0f172a !important;
     }
     html[data-theme] .pdf-export-sandbox tbody td { color: #0f172a !important; }
     html[data-theme] .pdf-export-sandbox tbody .sticky-col, html[data-theme] .pdf-export-sandbox tbody .sticky-col-idx, html[data-theme] .pdf-export-sandbox tbody .sticky-col-2 { background-color: #ffffff !important; color: #0f172a !important; }
-    html[data-theme] .pdf-export-sandbox tbody tr.row-total td, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col { background-color: #fff7ed !important; color: #0f172a !important; font-weight: 700 !important; }
+    html[data-theme] .pdf-export-sandbox tbody tr.row-total td, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col-idx, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col-2 { background-color: #fff7ed !important; color: #0f172a !important; font-weight: 700 !important; }
     html[data-theme] .pdf-export-sandbox #btnReset, html[data-theme] .pdf-export-sandbox #btnExport, html[data-theme] .pdf-export-sandbox #btnExportPdf, html[data-theme] .pdf-export-sandbox #btnStoreExportPdf, html[data-theme] .pdf-export-sandbox #mClose, html[data-theme] .pdf-export-sandbox .btn-fs, html[data-theme] .pdf-export-sandbox .btn-pdf-tbl, html[data-theme] .pdf-export-sandbox #mobileBottomDock, html[data-theme] .pdf-export-sandbox #sorvoSidebar { display: none !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only { padding: 12px 14px !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only .table-card { border: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only .seg-wrap,
+    html[data-theme] .pdf-export-sandbox.pdf-table-only input,
+    html[data-theme] .pdf-export-sandbox.pdf-table-only select,
+    html[data-theme] .pdf-export-sandbox.pdf-table-only button { display: none !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only table { font-size: 10px !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only table th,
+    html[data-theme] .pdf-export-sandbox.pdf-table-only table td { padding: 4px 6px !important; line-height: 1.25 !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table { font-size: 8.5px !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table th,
+    html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table td { padding: 3px 4px !important; line-height: 1.2 !important; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
     .seg-wrap {
       display: inline-flex;
@@ -7306,7 +7323,11 @@ const RAW_DATA =
         clone.style.transform = "none";
         clone.style.clipPath = "none";
         clone.querySelectorAll(".print-only").forEach((el) => { el.style.display = "block"; });
-        clone.querySelectorAll(".scroll-x, .max-h-60").forEach((el) => { el.style.maxHeight = "none"; el.style.overflow = "visible"; });
+        clone.querySelectorAll(".scroll-x, .max-h-60, .overflow-x-auto, .overflow-y-auto, .desktop-tbl-wrap, [class*='max-h-']").forEach((el) => {
+          el.style.maxHeight = "none";
+          el.style.height = "auto";
+          el.style.overflow = "visible";
+        });
 
         const origSelects = target.querySelectorAll("select");
         const cloneSelects = clone.querySelectorAll("select");
@@ -7328,11 +7349,13 @@ const RAW_DATA =
           } catch (_) {}
         });
 
-        const baseW = opts.portrait ? 860 : 1120;
+        const colCount = opts.tableOnly ? (clone.querySelector("table thead tr:last-child, table tr")?.children.length || 8) : 10;
+        const usePortrait = opts.portrait != null ? opts.portrait : (opts.tableOnly && colCount <= 7);
+        const baseW = usePortrait ? 790 : 1120;
         hostWrap = document.createElement("div");
-        hostWrap.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;pointer-events:none;z-index:-9999;";
+        hostWrap.style.cssText = "position:fixed;left:-99999px;top:0;width:auto;height:auto;overflow:visible;pointer-events:none;z-index:-9999;";
         const sandbox = document.createElement("div");
-        sandbox.className = "pdf-export-sandbox";
+        sandbox.className = "pdf-export-sandbox" + (opts.tableOnly ? " pdf-table-only" : "");
         sandbox.setAttribute("data-theme", "light");
         sandbox.style.cssText = `position:relative;left:0;top:0;width:${baseW}px;background:#ffffff;color:#0f172a;`;
         sandbox.appendChild(clone);
@@ -7340,13 +7363,20 @@ const RAW_DATA =
         document.body.appendChild(hostWrap);
 
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (opts.tableOnly && Math.ceil(sandbox.scrollWidth) > baseW) {
+          sandbox.classList.add("pdf-tbl-compact");
+          await new Promise((r) => requestAnimationFrame(r));
+        }
         const actualW = Math.max(baseW, Math.ceil(sandbox.scrollWidth), Math.ceil(clone.scrollWidth));
         if (actualW > baseW) {
           sandbox.style.width = `${actualW}px`;
           await new Promise((r) => requestAnimationFrame(r));
         }
         const actualH = Math.ceil(sandbox.scrollHeight);
-        const pxRatio = actualW > 1400 ? 1.4 : (opts.expandScroll ? 1.5 : 1.75);
+        const pxRatio = actualW > 1400 ? 1.5 : (opts.expandScroll ? 1.7 : 2.0);
+        const sRect = sandbox.getBoundingClientRect();
+        const rowBottoms = [...sandbox.querySelectorAll("tr")].map((tr) => Math.round((tr.getBoundingClientRect().bottom - sRect.top) * pxRatio)).filter((y) => y > 0);
+
         const dataUrl = await window.htmlToImage.toPng(sandbox, {
           width: actualW,
           height: actualH,
@@ -7357,9 +7387,9 @@ const RAW_DATA =
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataUrl; });
 
         const { jsPDF } = window.jspdf;
-        const orient = opts.portrait ? "p" : "l";
-        const pageW = opts.portrait ? 210 : 297;
-        const pageH = opts.portrait ? 297 : 210;
+        const orient = usePortrait ? "p" : "l";
+        const pageW = usePortrait ? 210 : 297;
+        const pageH = usePortrait ? 297 : 210;
         const margin = 8;
         const contentW = pageW - margin * 2;
         const contentH = pageH - margin * 2;
@@ -7376,6 +7406,14 @@ const RAW_DATA =
 
         const findCleanBreak = (startY, targetY) => {
           if (targetY >= img.height) return img.height;
+          if (rowBottoms.length) {
+            let bestRowY = -1;
+            const minAcceptable = startY + Math.floor(maxSlicePxH * 0.35);
+            for (const ry of rowBottoms) {
+              if (ry <= targetY && ry >= minAcceptable) bestRowY = ry;
+            }
+            if (bestRowY > startY) return Math.min(img.height, bestRowY + 1);
+          }
           const scanH = Math.min(140, Math.floor(maxSlicePxH * 0.22));
           const minY = Math.max(startY + Math.floor(maxSlicePxH * 0.5), targetY - scanH);
           const stepX = Math.max(4, Math.floor(img.width / 120));
@@ -7448,8 +7486,8 @@ const RAW_DATA =
         if (!card) return;
         const isRacingTbl = Boolean(card.querySelector("#racingTable"));
         const titleTxt = (card.querySelector("h2, h3")?.textContent || STATE.tab).trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 32);
-        const scopeSlug = isRacingTbl ? "all_ibox" : (STATE.tsh !== "ALL" ? STATE.tsh : (STATE.region !== "ALL" ? STATE.region : "nasional")).replace(/[^a-zA-Z0-9]+/g, "_");
-        exportNodeToPdf(card, `ibox_${titleTxt}_${scopeSlug}_${STATE.period.toLowerCase()}.pdf`, pdfBtn, "#ffffff", { expandScroll: isRacingTbl, allIboxRacing: isRacingTbl });
+        const scopeSlug = (STATE.tsh !== "ALL" ? STATE.tsh : (STATE.lob !== "ALL" ? STATE.lob : (STATE.region !== "ALL" ? STATE.region : "nasional"))).replace(/[^a-zA-Z0-9]+/g, "_");
+        exportNodeToPdf(card, `ibox_${titleTxt}_${scopeSlug}_${STATE.period.toLowerCase()}.pdf`, pdfBtn, "#ffffff", { tableOnly: true, expandScroll: true });
       });
     });
 
