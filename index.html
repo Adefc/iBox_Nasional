@@ -819,23 +819,37 @@
         </div>
       </header>
 
-      <!-- V35 Mixed-Font Hero Title + Cascading Pill Filter Strip -->
-      <section class="flex flex-col 2xl:flex-row 2xl:items-end justify-between gap-2.5 sm:gap-3 w-full min-w-0">
-        <div class="min-w-0">
-          <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.03em] sm:tracking-[0.06em] text-slate-500 flex flex-wrap items-center gap-1.5">
-            <span class="status-dot bg-emerald-500 shrink-0"></span> <span>GASPOL TARGET · OMSET, VAS &amp; STOK SE-INDONESIA</span>
-          </p>
-          <h1 class="text-[22px] sm:text-[28px] leading-tight font-extrabold tracking-tight text-slate-900 mt-0.5">
-            iBox Nusantara <span class="serif-accent text-[27px] sm:text-[34px]">Melesat</span>
-          </h1>
-          <p id="printScopeLine" class="print-only text-[11px] text-slate-600 mt-1 font-medium"></p>
+      <!-- V35 Mixed-Font Hero Title + Cascading Pill Filter Strip + Indonesia Coverage Map -->
+      <section class="flex flex-col xl:flex-row xl:items-stretch justify-between gap-3 w-full min-w-0">
+        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
+          <div class="min-w-0">
+            <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 flex items-center gap-1.5 leading-none">
+              <span>GASPOL TARGET · OMSET, VAS &amp; STOK SE-INDONESIA</span>
+              <span class="status-dot bg-emerald-500 shrink-0"></span>
+            </p>
+            <h1 class="text-[24px] sm:text-[30px] leading-[1.12] font-extrabold tracking-tight text-slate-900 mt-1">
+              iBox Nusantara <span class="serif-accent text-[28px] sm:text-[34px] leading-none align-baseline">Melesat</span>
+            </h1>
+            <p id="printScopeLine" class="print-only text-[11px] text-slate-600 mt-1 font-medium"></p>
+          </div>
+          <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 w-full min-w-0">
+            <select id="fRegion" class="ctrl"><option value="ALL">Semua Region (1–6)</option></select>
+            <select id="fLob" class="ctrl"><option value="ALL">Semua LOB</option></select>
+            <select id="fTsh" class="ctrl"><option value="ALL">Semua TSH</option></select>
+            <select id="fStore" class="ctrl"><option value="ALL">Semua Store</option></select>
+            <select id="fSales" class="ctrl"><option value="ALL">Semua Sales Name</option></select>
+          </div>
         </div>
-        <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 w-full 2xl:flex-1 2xl:max-w-4xl min-w-0">
-          <select id="fRegion" class="ctrl"><option value="ALL">Semua Region (1–6)</option></select>
-          <select id="fLob" class="ctrl"><option value="ALL">Semua LOB</option></select>
-          <select id="fTsh" class="ctrl"><option value="ALL">Semua TSH</option></select>
-          <select id="fStore" class="ctrl"><option value="ALL">Semua Store</option></select>
-          <select id="fSales" class="ctrl"><option value="ALL">Semua Sales Name</option></select>
+        <div id="idnMapCard" class="card-soft px-3 py-2 w-full xl:w-[440px] 2xl:w-[500px] shrink-0 flex flex-col gap-1.5 min-w-0">
+          <div class="flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
+              <span class="text-[11px] font-bold text-slate-900 shrink-0">Peta Coverage</span>
+              <span id="idnMapScope" class="text-[10px] font-semibold text-orange-600 truncate">Nasional · 230 toko</span>
+            </div>
+            <button id="idnMapZoomBtn" type="button" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">Full IDN</button>
+          </div>
+          <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full h-[108px] sm:h-[118px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
         </div>
       </section>
 
@@ -2116,7 +2130,7 @@ const RAW_DATA =
     tax: "ex",
     region: "ALL",
     lob: "ALL",
-    tsh: "Ade Fajri",
+    tsh: "ALL",
     store: "ALL",
     sales: "ALL",
     search: "",
@@ -6972,9 +6986,157 @@ const RAW_DATA =
     sorvoAnimateTab(targetPanel);
   }
 
+  // Indonesia Coverage Map (geographic projection: lon 94.5..141.5 -> 0..560, lat 6.5..-11.2 -> 0..205)
+  const IDN_CITY_COORDS = {
+    "Banda Aceh": [5.55, 95.32], "Medan": [3.59, 98.67], "Pematang Siantar": [2.96, 99.06], "Kisaran": [2.98, 99.62],
+    "Rantau Prapat": [2.10, 99.83], "Padang Sidempuan": [1.38, 99.27], "Duri": [1.28, 101.20], "Pekanbaru": [0.51, 101.45],
+    "Batam": [1.05, 104.03], "Padang": [-0.95, 100.35], "Jambi": [-1.61, 103.61], "Bengkulu": [-3.80, 102.27],
+    "Palembang": [-2.99, 104.76], "Bandar Lampung": [-5.43, 105.26], "Cilegon": [-6.02, 106.05], "Serang": [-6.12, 106.15],
+    "Tangerang": [-6.18, 106.63], "TANGERANG KABUPATEN": [-6.20, 106.50], "Tangerang Selatan": [-6.29, 106.71],
+    "Jakarta Barat": [-6.17, 106.76], "Jakarta Pusat": [-6.18, 106.83], "Jakarta Selatan": [-6.26, 106.81],
+    "Jakarta Timur": [-6.22, 106.90], "Jakarta Utara": [-6.12, 106.87], "Bekasi": [-6.24, 107.00],
+    "Depok": [-6.40, 106.82], "Bogor": [-6.60, 106.80], "Karawang": [-6.31, 107.30], "Purwakarta": [-6.55, 107.44],
+    "Sukabumi": [-6.92, 106.93], "Cianjur": [-6.82, 107.14], "Kota Bandung": [-6.91, 107.61], "Kota Cimahi": [-6.87, 107.54],
+    "Kota Garut": [-7.22, 107.90], "Kota Tasikmalaya": [-7.33, 108.22], "Kota Cirebon": [-6.71, 108.56],
+    "Kota Majalengka": [-6.84, 108.23], "Kab. Kuningan": [-6.98, 108.48], "Kab. Banyumas": [-7.43, 109.24],
+    "Kab. Kebumen": [-7.67, 109.65], "Kota Pekalongan": [-6.89, 109.67], "Semarang": [-6.97, 110.42],
+    "Kota Semarang": [-6.97, 110.42], "Kab. Magelang": [-7.47, 110.22], "Kota Yogyakarta": [-7.80, 110.36],
+    "Kab. Sleman": [-7.72, 110.36], "Sleman": [-7.72, 110.36], "Kota Surakarta": [-7.57, 110.82],
+    "Kab. Sukoharjo": [-7.68, 110.84], "Kota Sragen": [-7.43, 111.02], "Kota Madiun": [-7.63, 111.52],
+    "Kota Kediri": [-7.82, 112.01], "Kota Nganjuk": [-7.60, 111.90], "Kota Malang": [-7.98, 112.63],
+    "Mojokerto": [-7.47, 112.43], "Gresik": [-7.16, 112.65], "Surabaya": [-7.25, 112.75],
+    "Kota Surabaya": [-7.25, 112.75], "Sidoarjo": [-7.45, 112.72], "Pasuruan": [-7.64, 112.91],
+    "Jember": [-8.17, 113.70], "Banyuwangi": [-8.22, 114.37],
+    "Badung": [-8.58, 115.18], "Kota Denpasar": [-8.67, 115.22],
+    "Kota Mataram": [-8.58, 116.10], "Kota Kupang": [-10.17, 123.61],
+    "Kota Pontianak": [-0.02, 109.34], "Kab. Kubu Raya": [-0.12, 109.45], "Kab. Sintang": [0.07, 111.50],
+    "Palangkaraya": [-2.21, 113.92], "Kota Palangkaraya": [-2.21, 113.92], "Kota Banjarmasin": [-3.32, 114.59],
+    "Kota Balikpapan": [-1.24, 116.83], "Kota Samarinda": [-0.50, 117.15], "Kota Bontang": [0.13, 117.50],
+    "Tarakan": [3.30, 117.63], "Kota Manado": [1.47, 124.84], "Gorontalo": [0.54, 123.06],
+    "Kota Gorontalo": [0.54, 123.06], "Kota Palopo": [-3.00, 120.20], "Kota Pinrang": [-3.79, 119.65],
+    "Makassar": [-5.14, 119.43], "Kota Makassar": [-5.14, 119.43], "Kota Kendari": [-3.98, 122.52],
+    "Kota Bau Bau": [-5.47, 122.60], "Kota Ternate": [0.79, 127.38], "Kota Ambon": [-3.70, 128.17],
+    "Kota Sorong": [-0.88, 131.26], "Kota Jayapura": [-2.53, 140.72]
+  };
+  const IDN_ISLAND_POLYS = [
+    // Sumatra
+    [[5.5,95.3],[4.4,98.0],[2.8,99.8],[1.2,101.8],[0.1,103.6],[-1.6,104.4],[-3.3,105.8],[-5.7,105.7],[-5.4,104.6],[-3.7,102.2],[-0.9,100.2],[1.8,98.6],[4.1,96.2],[5.5,95.3]],
+    // Bangka & Riau/Batam
+    [[1.1,103.8],[1.1,104.5],[0.7,104.5],[0.7,103.8]], [[-1.6,105.2],[-1.7,106.2],[-2.9,106.5],[-2.8,105.5]],
+    // Jawa
+    [[-6.0,105.9],[-6.1,107.2],[-6.3,108.4],[-6.8,109.7],[-6.8,111.5],[-7.2,113.0],[-7.8,114.4],[-8.6,114.3],[-8.2,112.5],[-7.9,110.3],[-7.6,108.0],[-7.0,106.4],[-6.5,105.8],[-6.0,105.9]],
+    // Bali
+    [[-8.1,114.5],[-8.2,115.6],[-8.8,115.5],[-8.7,114.6],[-8.1,114.5]],
+    // NTB & NTT
+    [[-8.3,116.0],[-8.4,117.0],[-8.9,116.7],[-8.8,115.9]], [[-8.4,117.3],[-8.5,119.0],[-9.0,118.8],[-8.9,117.2]],
+    [[-8.4,119.9],[-8.3,122.8],[-8.7,122.9],[-8.8,120.0]], [[-9.4,123.5],[-9.1,125.0],[-10.3,124.2],[-10.2,123.3]],
+    // Kalimantan
+    [[1.6,109.0],[2.2,112.0],[4.2,117.7],[1.8,118.0],[0.6,117.6],[-1.5,116.5],[-3.6,115.9],[-3.4,114.3],[-2.9,111.4],[-1.5,110.0],[0.2,109.1],[1.6,109.0]],
+    // Sulawesi
+    [[1.6,125.1],[0.9,124.4],[0.5,122.2],[0.8,120.4],[-0.6,119.7],[-2.8,118.8],[-5.5,119.4],[-5.6,120.4],[-3.6,120.4],[-4.6,121.6],[-4.5,122.9],[-3.2,122.4],[-1.8,121.6],[-0.5,122.8],[0.5,123.4],[1.3,125.1]],
+    // Halmahera & Seram
+    [[1.8,127.8],[1.1,128.6],[0.1,127.9],[0.5,127.4]], [[-2.9,128.0],[-3.1,130.6],[-3.7,130.4],[-3.5,128.0]],
+    // Papua
+    [[-0.8,131.1],[-1.4,132.4],[-2.3,132.3],[-2.9,134.5],[-1.9,136.5],[-2.5,140.9],[-9.0,140.9],[-8.2,138.0],[-5.4,137.8],[-4.1,134.8],[-2.7,133.2],[-2.0,131.9],[-0.8,131.1]]
+  ];
+  let idnMapForceFull = false;
+  function idnProj(lat, lon) {
+    return [((lon - 94.5) / 47.0) * 560, ((6.5 - lat) / 17.7) * 205];
+  }
+  function resolveStoreCoords(s) {
+    const k = (s.k || "").trim();
+    if (k === "Kota") {
+      if ((s.n || "").toUpperCase().includes("PALU")) return [-0.90, 119.87];
+      return [-5.14, 119.43];
+    }
+    if (IDN_CITY_COORDS[k]) return IDN_CITY_COORDS[k];
+    const regCenter = { "Region 1": [-6.2, 106.85], "Region 2": [1.5, 101.4], "Region 3": [-6.9, 107.6], "Region 4": [-7.6, 113.5], "Region 5": [-6.9, 109.0], "Region 6": [-2.5, 120.0] };
+    return regCenter[s.r] || [-2.5, 117.0];
+  }
+  function renderIdnMap(filtered) {
+    const svg = $("idnMapSvg");
+    if (!svg) return;
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const activeSaps = new Set(filtered.map((m) => m.raw.sap));
+    const isFiltered = STATE.region !== "ALL" || STATE.lob !== "ALL" || STATE.tsh !== "ALL" || STATE.store !== "ALL" || STATE.sales !== "ALL" || Boolean(STATE.search.trim());
+
+    const cityAll = new Map();
+    const cityAct = new Map();
+    for (const s of RAW_DATA.stores) {
+      const [lat, lon] = resolveStoreCoords(s);
+      const [x, y] = idnProj(lat, lon);
+      const key = `${Math.round(x * 10)}_${Math.round(y * 10)}`;
+      const cName = (s.k || s.n || "").trim();
+      if (!cityAll.has(key)) cityAll.set(key, { x, y, name: cName, cnt: 0 });
+      cityAll.get(key).cnt++;
+      if (activeSaps.has(s.sap)) {
+        if (!cityAct.has(key)) cityAct.set(key, { x, y, name: cName, cnt: 0 });
+        cityAct.get(key).cnt++;
+      }
+    }
+
+    let vx = 0, vy = 0, vw = 560, vh = 205;
+    if (isFiltered && !idnMapForceFull && cityAct.size > 0) {
+      const pts = [...cityAct.values()];
+      let minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x));
+      let minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y));
+      const padX = Math.max(46, (maxX - minX) * 0.45);
+      const padY = Math.max(22, (maxY - minY) * 0.45);
+      minX = Math.max(0, minX - padX); maxX = Math.min(560, maxX + padX);
+      minY = Math.max(0, minY - padY); maxY = Math.min(205, maxY + padY);
+      const targetRatio = 560 / 205;
+      let w = maxX - minX, h = maxY - minY;
+      if (w / h < targetRatio) { const nw = h * targetRatio; minX = Math.max(0, minX - (nw - w) / 2); w = Math.min(560 - minX, nw); }
+      else { const nh = w / targetRatio; minY = Math.max(0, minY - (nh - h) / 2); h = Math.min(205 - minY, nh); }
+      vx = minX; vy = minY; vw = Math.max(70, w); vh = Math.max(26, h);
+    }
+    svg.setAttribute("viewBox", "0 0 560 205");
+    const mapX = (x) => ((x - vx) / vw) * 560;
+    const mapY = (y) => ((y - vy) / vh) * 205;
+    const clampX = (x) => Math.max(0, Math.min(560, mapX(x)));
+    const clampY = (y) => Math.max(0, Math.min(205, mapY(y)));
+
+    const landFill = isDark ? "rgba(148,163,184,0.16)" : "rgba(100,116,139,0.18)";
+    const landStroke = isDark ? "rgba(148,163,184,0.34)" : "rgba(71,85,105,0.32)";
+    const polys = IDN_ISLAND_POLYS.map((poly) => {
+      const mapped = poly.map(([la, lo]) => {
+        const [rx, ry] = idnProj(la, lo);
+        return [mapX(rx), mapY(ry)];
+      });
+      if (mapped.every(([x, y]) => x < 0 || x > 560 || y < 0 || y > 205)) return "";
+      const pts = mapped.map(([x, y]) => `${Math.max(0, Math.min(560, x)).toFixed(1)},${Math.max(0, Math.min(205, y)).toFixed(1)}`).join(" ");
+      return `<polygon points="${pts}" fill="${landFill}" stroke="${landStroke}" stroke-width="0.9" stroke-linejoin="round"/>`;
+    }).join("");
+
+    const dimDots = [...cityAll.entries()].filter(([k]) => !cityAct.has(k)).map(([, p]) => {
+      const x = mapX(p.x), y = mapY(p.y);
+      if (x < 2 || x > 558 || y < 2 || y > 203) return "";
+      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="${isDark ? "rgba(148,163,184,0.38)" : "rgba(100,116,139,0.38)"}"><title>${esc(p.name)} (${p.cnt} toko)</title></circle>`;
+    }).join("");
+
+    const actDots = [...cityAct.values()].map((p) => {
+      const x = clampX(p.x), y = clampY(p.y);
+      const r = isFiltered ? 3.4 : 2.3;
+      const lbl = (isFiltered && vw < 340) ? `<text x="${Math.min(480, x + 6).toFixed(1)}" y="${(y + 2).toFixed(1)}" font-size="8.5" font-weight="700" fill="${isDark ? "#fed7aa" : "#9a3412"}">${esc(p.name)} (${p.cnt})</text>` : "";
+      return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * 2.1).toFixed(1)}" fill="rgba(249,115,22,0.22)"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#f97316" stroke="#ffffff" stroke-width="0.8"><title>${esc(p.name)} · ${p.cnt} toko aktif</title></circle>${lbl}</g>`;
+    }).join("");
+
+    svg.innerHTML = polys + dimDots + actDots;
+    const cityNames = [...new Set([...cityAct.values()].map((p) => p.name))];
+    const scopeTxt = !isFiltered
+      ? `Nasional · ${filtered.length} toko · ${cityAct.size} titik kota`
+      : `${cityNames.slice(0, 3).join(", ")}${cityNames.length > 3 ? ` +${cityNames.length - 3}` : ""} · ${filtered.length} toko`;
+    if ($("idnMapScope")) $("idnMapScope").textContent = scopeTxt;
+    if ($("idnMapZoomBtn")) {
+      $("idnMapZoomBtn").style.display = isFiltered ? "" : "none";
+      $("idnMapZoomBtn").textContent = idnMapForceFull ? "Zoom Area" : "Full IDN";
+    }
+  }
+
   function renderAll() {
     const filtered = getFilteredStores();
     ANIM.filtered = filtered;
+    renderIdnMap(filtered);
     $("tabHint").textContent = `${filtered.length} toko · ${pLabel()} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}`;
     renderRecon(filtered);
     renderKpis(filtered);
@@ -7772,13 +7934,20 @@ const RAW_DATA =
     });
 
     const redrawOverview = () => {
+      const f = getFilteredStores();
+      renderIdnMap(f);
       if (STATE.tab === "overview") {
-        const f = getFilteredStores();
         drawMainChart(); drawRadialGauge(f); drawNightMonitor(f); drawDonutChart();
       }
     };
     window.addEventListener("resize", redrawOverview);
     window.addEventListener("themechange", redrawOverview);
+    if ($("idnMapZoomBtn")) {
+      $("idnMapZoomBtn").addEventListener("click", () => {
+        idnMapForceFull = !idnMapForceFull;
+        renderIdnMap(getFilteredStores());
+      });
+    }
 
     // Sorvo Sidebar Collapse/Expand + Circular View-Transition Theme Toggle + Magnetic CTA
     const sb = $("sorvoSidebar");
