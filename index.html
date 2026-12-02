@@ -336,9 +336,9 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
     }
     .nav-pill {
-      padding: 4px 10px;
+      padding: 4px 8px;
       border-radius: 999px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       letter-spacing: -0.005em;
       color: var(--muted-foreground);
@@ -772,25 +772,6 @@
     <!-- Main Workspace Column -->
     <div class="w-full flex-1 min-w-0 space-y-2.5 sm:space-y-3">
 
-      <!-- Horizontal Pill Tabs (Top Bar on Desktop/Tablet; Mobile uses Floating Bottom App Dock) -->
-      <div id="tabBarCard" class="card !rounded-[18px] px-2.5 py-1.5 hidden md:flex flex-row items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-1 min-w-0 flex-1" role="tablist">
-          <button class="nav-pill active" data-tab="overview">1. Overview &amp; VAS Matrix</button>
-          <button class="nav-pill" data-tab="rank">2. RANK NASIONAL (230)</button>
-          <button class="nav-pill" data-tab="top10">3. Top 10 Hall of Fame</button>
-          <button class="nav-pill" data-tab="vas">4. VAS Deep-Dive</button>
-          <button class="nav-pill" data-tab="bolttech">5. Bolttech</button>
-          <button class="nav-pill" data-tab="operator">6. Operator</button>
-          <button class="nav-pill" data-tab="medpoin">7. Medpoin</button>
-          <button class="nav-pill" data-tab="skustaff">8. Top 50 SKUs &amp; Staff</button>
-          <button class="nav-pill" data-tab="acc">9. ACC Weekly (AR &amp; SOB)</button>
-          <button class="nav-pill" data-tab="dos">10. Stock &amp; DOS (Device)</button>
-          <button class="nav-pill" data-tab="racing">11. Racing Apple &apos;27</button>
-          <button class="nav-pill" data-tab="reg4hist">12. Reg 4 Historical (YoY/BEP)</button>
-        </div>
-        <div id="tabHint" class="text-[11px] text-[var(--muted-foreground)] px-2 tabular-nums font-semibold whitespace-nowrap shrink-0"></div>
-      </div>
-
       <!-- Unified Compact Topbar + Filter Strip + Recon + Indonesia Coverage Map -->
       <header class="card !rounded-[20px] sm:!rounded-[22px] p-2 sm:p-2.5 flex flex-col xl:flex-row xl:items-stretch gap-2 w-full min-w-0 z-30">
         <div class="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
@@ -862,6 +843,25 @@
           <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full flex-1 min-h-[104px] max-h-[155px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
         </div>
       </header>
+
+      <!-- Horizontal Pill Tabs (Below Header/Recon/Map on Desktop/Tablet; Mobile uses Floating Bottom App Dock) -->
+      <div id="tabBarCard" class="card !rounded-[18px] px-2.5 py-1.5 hidden md:flex flex-row items-center justify-between gap-2">
+        <div class="flex flex-nowrap overflow-x-auto xl:flex-wrap items-center gap-1 no-scrollbar min-w-0 flex-1" role="tablist">
+          <button class="nav-pill active" data-tab="overview">1. Overview</button>
+          <button class="nav-pill" data-tab="rank">2. Rank 230</button>
+          <button class="nav-pill" data-tab="top10">3. Top 10</button>
+          <button class="nav-pill" data-tab="vas">4. VAS Matrix</button>
+          <button class="nav-pill" data-tab="bolttech">5. Bolttech</button>
+          <button class="nav-pill" data-tab="operator">6. Operator</button>
+          <button class="nav-pill" data-tab="medpoin">7. Medpoin</button>
+          <button class="nav-pill" data-tab="skustaff">8. SKU &amp; Staff</button>
+          <button class="nav-pill" data-tab="acc">9. ACC Weekly</button>
+          <button class="nav-pill" data-tab="dos">10. Stock &amp; DOS</button>
+          <button class="nav-pill" data-tab="racing">11. Racing &apos;27</button>
+          <button class="nav-pill" data-tab="reg4hist">12. Reg 4 Hist</button>
+        </div>
+        <div id="tabHint" class="text-[10.5px] text-[var(--muted-foreground)] px-2 tabular-nums font-semibold whitespace-nowrap shrink-0"></div>
+      </div>
 
       <!-- TAB 1: V35 Asymmetric 2/3 Left Workspace + 1/3 Dark Monitor Right Rail -->
       <section id="tab-overview" class="tab-panel space-y-4">
@@ -3033,7 +3033,7 @@ const RAW_DATA =
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
-    const rows = getDailySlice();
+    const rows = getDailySlice().slice(-42);
     if (!rows.length) return;
     const isWt = STATE.tax === "wt";
     const metric = $("cMetric").value;
@@ -3069,16 +3069,20 @@ const RAW_DATA =
     const maxV = Math.max(...vals, 1) * 1.1;
     const cFont = "'Plus Jakarta Sans', -apple-system, sans-serif";
     const fmtTickDate = (ds) => {
-      const mMap = { "09": "Sep", "10": "Okt", "11": "Nov" };
+      const mMap = { "09": "Sep", "10": "Okt", "11": "Nov", "12": "Des" };
       const [, mo, da] = ds.split("-");
       return `${parseInt(da, 10)} ${mMap[mo] || mo}`;
     };
+    if ($("velTitle")) {
+      $("velTitle").textContent = `Operational Velocity (${fmtTickDate(rows[0].d)} – ${fmtTickDate(rows[rows.length - 1].d)} · 6 Minggu)`;
+    }
     const pad = { t: 26, r: 16, b: 28, l: metric === "rev" ? 54 : 46 };
     const pw = W - pad.l - pad.r;
     const ph = H - pad.t - pad.b;
 
-    // Highlight W47 (Nov 16-22) and W48 (Nov 23-29)
-    const drawBand = (dStart, dEnd, label, tint) => {
+    // Highlight previous week vs current week
+    const velBands = [];
+    const drawBand = (dStart, dEnd, label, tint, labelColor) => {
       let i1 = -1, i2 = -1;
       rows.forEach((r, idx) => {
         if (r.d >= dStart && r.d <= dEnd) {
@@ -3092,15 +3096,7 @@ const RAW_DATA =
       const w = (i2 - i1 + 1) * bw;
       ctx.fillStyle = tint;
       ctx.fillRect(x, pad.t, w, ph);
-      ctx.fillStyle = cMut;
-      ctx.font = `600 10px ${cFont}`;
-      if (w < 54) {
-        ctx.textAlign = "right";
-        ctx.fillText(label, x + w - 4, pad.t + 12);
-      } else {
-        ctx.textAlign = "left";
-        ctx.fillText(label, x + 6, pad.t + 12);
-      }
+      velBands.push({ x, w, label, color: labelColor || cMut });
     };
     const M_vel = RAW_DATA.meta || {};
     const hasDecVel = (M_vel.decDaysElapsed || 0) > 0;
@@ -3108,11 +3104,29 @@ const RAW_DATA =
     const wCurVel = M_vel.wCurLabel || (hasDecVel ? "W49" : "W48");
     if ($("velSub")) $("velSub").textContent = `Highlight ${wPrevVel} vs ${wCurVel} + 7d Moving Avg · Hover untuk breakdown Region 1–6`;
     if (hasDecVel) {
-      drawBand("2026-11-23", "2026-11-29", wPrevVel, "rgba(148,163,184,0.09)");
-      drawBand("2026-11-30", M_vel.maxDate || "2026-12-06", `${wCurVel} Pace`, "rgba(249,115,22,0.14)");
+      drawBand("2026-11-23", "2026-11-29", wPrevVel, "rgba(148,163,184,0.09)", cMut);
+      drawBand("2026-11-30", M_vel.maxDate || "2026-12-06", wCurVel, "rgba(249,115,22,0.14)", "#fb923c");
     } else {
-      drawBand("2026-11-16", "2026-11-22", wPrevVel, "rgba(148,163,184,0.09)");
-      drawBand("2026-11-23", "2026-11-29", `${wCurVel} Pace`, "rgba(79,70,229,0.09)");
+      drawBand("2026-11-16", "2026-11-22", wPrevVel, "rgba(148,163,184,0.09)", cMut);
+      drawBand("2026-11-23", "2026-11-29", wCurVel, "rgba(79,70,229,0.09)", "#818cf8");
+    }
+    // Draw band labels centered with collision-safe spacing
+    ctx.font = `600 10px ${cFont}`;
+    ctx.textAlign = "center";
+    const placedLabels = [];
+    for (let bi = velBands.length - 1; bi >= 0; bi--) {
+      const b = velBands[bi];
+      const tw = ctx.measureText(b.label).width;
+      let cx = b.x + b.w / 2;
+      if (cx + tw / 2 > W - 4) cx = W - 4 - tw / 2;
+      for (const p of placedLabels) {
+        if (cx + tw / 2 > p.left - 8) {
+          cx = p.left - 8 - tw / 2;
+        }
+      }
+      ctx.fillStyle = b.color;
+      ctx.fillText(b.label, cx, pad.t + 12);
+      placedLabels.push({ left: cx - tw / 2, right: cx + tw / 2 });
     }
 
     // Gridlines
@@ -7043,6 +7057,9 @@ const RAW_DATA =
     [[-0.8,131.1],[-1.4,132.4],[-2.3,132.3],[-2.9,134.5],[-1.9,136.5],[-2.5,140.9],[-9.0,140.9],[-8.2,138.0],[-5.4,137.8],[-4.1,134.8],[-2.7,133.2],[-2.0,131.9],[-0.8,131.1]]
   ];
   let idnMapForceFull = false;
+  let idnMapCurVB = { x: 0, y: 0, w: 560, h: 205 };
+  let idnMapRaf = 0;
+  let idnMapInitialized = false;
   function idnProj(lat, lon) {
     return [((lon - 94.5) / 47.0) * 560, ((6.5 - lat) / 17.7) * 205];
   }
@@ -7055,6 +7072,62 @@ const RAW_DATA =
     if (IDN_CITY_COORDS[k]) return IDN_CITY_COORDS[k];
     const regCenter = { "Region 1": [-6.2, 106.85], "Region 2": [1.5, 101.4], "Region 3": [-6.9, 107.6], "Region 4": [-7.6, 113.5], "Region 5": [-6.9, 109.0], "Region 6": [-2.5, 120.0] };
     return regCenter[s.r] || [-2.5, 117.0];
+  }
+  function applyIdnMapViewBox(svg, vb) {
+    idnMapCurVB = vb;
+    svg.setAttribute("viewBox", `${vb.x.toFixed(2)} ${vb.y.toFixed(2)} ${vb.w.toFixed(2)} ${vb.h.toFixed(2)}`);
+    const scale = Math.max(0.22, vb.w / 560);
+    svg.querySelectorAll(".idn-dot, .idn-ring").forEach((el) => {
+      const br = parseFloat(el.getAttribute("data-r") || "2.3");
+      el.setAttribute("r", (br * scale).toFixed(2));
+      if (el.classList.contains("idn-dot") && el.hasAttribute("data-sw")) {
+        el.setAttribute("stroke-width", (parseFloat(el.getAttribute("data-sw")) * scale).toFixed(2));
+      }
+    });
+    svg.querySelectorAll(".idn-lbl").forEach((el) => {
+      const bx = parseFloat(el.getAttribute("data-x") || "0");
+      const by = parseFloat(el.getAttribute("data-y") || "0");
+      el.setAttribute("x", Math.min(vb.x + vb.w - 48 * scale, bx + 6 * scale).toFixed(2));
+      el.setAttribute("y", (by + 2.5 * scale).toFixed(2));
+      el.setAttribute("font-size", (8.8 * scale).toFixed(2));
+    });
+  }
+  function animateIdnMapViewBox(svg, target) {
+    if (idnMapRaf) { cancelAnimationFrame(idnMapRaf); idnMapRaf = 0; }
+    const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = { ...idnMapCurVB };
+    const cx0 = start.x + start.w / 2, cy0 = start.y + start.h / 2;
+    const cx1 = target.x + target.w / 2, cy1 = target.y + target.h / 2;
+    const dist = Math.hypot(cx1 - cx0, cy1 - cy0);
+    if (!idnMapInitialized || reduceMotion || (dist < 1 && Math.abs(start.w - target.w) < 1)) {
+      idnMapInitialized = true;
+      applyIdnMapViewBox(svg, target);
+      return;
+    }
+    const ratio = 560 / 205;
+    const maxSpan = Math.max(start.w, target.w);
+    const peakW = Math.min(560, maxSpan + (dist > maxSpan * 0.35 ? dist * 0.55 : 0));
+    const arcAmp = Math.max(0, peakW - maxSpan);
+    const dur = 560;
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const cx = cx0 + (cx1 - cx0) * e;
+      const cy = cy0 + (cy1 - cy0) * e;
+      const w = Math.min(560, start.w + (target.w - start.w) * e + Math.sin(Math.PI * t) * arcAmp);
+      const h = w / ratio;
+      const x = Math.max(0, Math.min(560 - w, cx - w / 2));
+      const y = Math.max(0, Math.min(205 - h, cy - h / 2));
+      applyIdnMapViewBox(svg, { x, y, w, h });
+      if (t < 1) {
+        idnMapRaf = requestAnimationFrame(step);
+      } else {
+        idnMapRaf = 0;
+        applyIdnMapViewBox(svg, target);
+      }
+    };
+    idnMapRaf = requestAnimationFrame(step);
   }
   function renderIdnMap(filtered) {
     const svg = $("idnMapSvg");
@@ -7088,43 +7161,40 @@ const RAW_DATA =
       minX = Math.max(0, minX - padX); maxX = Math.min(560, maxX + padX);
       minY = Math.max(0, minY - padY); maxY = Math.min(205, maxY + padY);
       const targetRatio = 560 / 205;
-      let w = maxX - minX, h = maxY - minY;
-      if (w / h < targetRatio) { const nw = h * targetRatio; minX = Math.max(0, minX - (nw - w) / 2); w = Math.min(560 - minX, nw); }
-      else { const nh = w / targetRatio; minY = Math.max(0, minY - (nh - h) / 2); h = Math.min(205 - minY, nh); }
-      vx = minX; vy = minY; vw = Math.max(70, w); vh = Math.max(26, h);
+      let w = Math.max(110, maxX - minX), h = Math.max(40, maxY - minY);
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+      if (w / h < targetRatio) w = Math.min(560, h * targetRatio);
+      else h = Math.min(205, w / targetRatio);
+      w = Math.min(560, h * targetRatio);
+      h = w / targetRatio;
+      vx = Math.max(0, Math.min(560 - w, cx - w / 2));
+      vy = Math.max(0, Math.min(205 - h, cy - h / 2));
+      vw = w; vh = h;
     }
-    svg.setAttribute("viewBox", "0 0 560 205");
-    const mapX = (x) => ((x - vx) / vw) * 560;
-    const mapY = (y) => ((y - vy) / vh) * 205;
-    const clampX = (x) => Math.max(0, Math.min(560, mapX(x)));
-    const clampY = (y) => Math.max(0, Math.min(205, mapY(y)));
 
     const landFill = isDark ? "rgba(148,163,184,0.16)" : "rgba(100,116,139,0.18)";
     const landStroke = isDark ? "rgba(148,163,184,0.34)" : "rgba(71,85,105,0.32)";
     const polys = IDN_ISLAND_POLYS.map((poly) => {
-      const mapped = poly.map(([la, lo]) => {
+      const pts = poly.map(([la, lo]) => {
         const [rx, ry] = idnProj(la, lo);
-        return [mapX(rx), mapY(ry)];
-      });
-      if (mapped.every(([x, y]) => x < 0 || x > 560 || y < 0 || y > 205)) return "";
-      const pts = mapped.map(([x, y]) => `${Math.max(0, Math.min(560, x)).toFixed(1)},${Math.max(0, Math.min(205, y)).toFixed(1)}`).join(" ");
-      return `<polygon points="${pts}" fill="${landFill}" stroke="${landStroke}" stroke-width="0.9" stroke-linejoin="round"/>`;
+        return `${rx.toFixed(1)},${ry.toFixed(1)}`;
+      }).join(" ");
+      return `<polygon points="${pts}" fill="${landFill}" stroke="${landStroke}" stroke-width="0.9" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
     }).join("");
 
     const dimDots = [...cityAll.entries()].filter(([k]) => !cityAct.has(k)).map(([, p]) => {
-      const x = mapX(p.x), y = mapY(p.y);
-      if (x < 2 || x > 558 || y < 2 || y > 203) return "";
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.8" fill="${isDark ? "rgba(148,163,184,0.38)" : "rgba(100,116,139,0.38)"}"><title>${esc(p.name)} (${p.cnt} toko)</title></circle>`;
+      return `<circle class="idn-dot" data-r="1.8" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.8" fill="${isDark ? "rgba(148,163,184,0.38)" : "rgba(100,116,139,0.38)"}"><title>${esc(p.name)} (${p.cnt} toko)</title></circle>`;
     }).join("");
 
     const actDots = [...cityAct.values()].map((p) => {
-      const x = clampX(p.x), y = clampY(p.y);
-      const r = isFiltered ? 3.4 : 2.3;
-      const lbl = (isFiltered && vw < 340) ? `<text x="${Math.min(480, x + 6).toFixed(1)}" y="${(y + 2).toFixed(1)}" font-size="8.5" font-weight="700" fill="${isDark ? "#fed7aa" : "#9a3412"}">${esc(p.name)} (${p.cnt})</text>` : "";
-      return `<g><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * 2.1).toFixed(1)}" fill="rgba(249,115,22,0.22)"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#f97316" stroke="#ffffff" stroke-width="0.8"><title>${esc(p.name)} · ${p.cnt} toko aktif</title></circle>${lbl}</g>`;
+      const r = isFiltered ? 3.2 : 2.3;
+      const lbl = (isFiltered && vw < 360) ? `<text class="idn-lbl" data-x="${p.x.toFixed(1)}" data-y="${p.y.toFixed(1)}" x="${(p.x + 6).toFixed(1)}" y="${(p.y + 2.5).toFixed(1)}" font-size="8.8" font-weight="700" fill="${isDark ? "#fed7aa" : "#9a3412"}">${esc(p.name)} (${p.cnt})</text>` : "";
+      return `<g><circle class="idn-ring" data-r="${(r * 2.1).toFixed(2)}" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(r * 2.1).toFixed(1)}" fill="rgba(249,115,22,0.22)"/><circle class="idn-dot" data-r="${r.toFixed(2)}" data-sw="0.8" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r.toFixed(1)}" fill="#f97316" stroke="#ffffff" stroke-width="0.8"><title>${esc(p.name)} · ${p.cnt} toko aktif</title></circle>${lbl}</g>`;
     }).join("");
 
     svg.innerHTML = polys + dimDots + actDots;
+    applyIdnMapViewBox(svg, idnMapCurVB);
+    animateIdnMapViewBox(svg, { x: vx, y: vy, w: vw, h: vh });
     const cityNames = [...new Set([...cityAct.values()].map((p) => p.name))];
     const scopeTxt = !isFiltered
       ? `Nasional · ${filtered.length} toko · ${cityAct.size} titik kota`
