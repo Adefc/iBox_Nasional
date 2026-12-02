@@ -224,7 +224,7 @@
     [data-theme="dark"] [class*="bg-purple-50"] { background-color: rgba(167, 139, 250, 0.13) !important; }
     [data-theme="dark"] .text-purple-700 { color: #c4b5fd !important; }
     [data-theme="dark"] [class*="border-white"], [data-theme="dark"] [class*="border-slate-200"], [data-theme="dark"] [class*="border-indigo-200"], [data-theme="dark"] [class*="border-orange-200"], [data-theme="dark"] [class*="border-emerald-200"], [data-theme="dark"] [class*="border-rose-200"], [data-theme="dark"] [class*="border-amber-200"], [data-theme="dark"] [class*="border-sky-200"] { border-color: rgba(255, 255, 255, 0.11) !important; }
-    [data-theme="dark"] table thead th, [data-theme="dark"] .sticky-col, [data-theme="dark"] .sticky-col-idx, [data-theme="dark"] .sticky-col-2 { background-color: #161a24 !important; }
+    [data-theme="dark"] table thead th, [data-theme="dark"] .sticky-col, [data-theme="dark"] .sticky-col-idx, [data-theme="dark"] .sticky-col-2 { background-color: #161a24; }
     [data-theme="dark"] select.ctrl option { background-color: #161a24; color: #f4f0ee; }
     [data-theme="dark"] .modal-backdrop .card { background-color: rgba(20, 24, 34, 0.96) !important; }
     [data-theme="dark"] .btn-fs { background: rgba(255, 255, 255, 0.08) !important; color: #f4f0ee !important; }
@@ -279,6 +279,10 @@
     }
     html[data-theme] .pdf-export-sandbox tbody td { color: #0f172a !important; }
     html[data-theme] .pdf-export-sandbox tbody .sticky-col, html[data-theme] .pdf-export-sandbox tbody .sticky-col-idx, html[data-theme] .pdf-export-sandbox tbody .sticky-col-2 { background-color: #ffffff !important; color: #0f172a !important; }
+    html[data-theme] .pdf-export-sandbox tbody tr:nth-child(even):not(.row-total) td,
+    html[data-theme] .pdf-export-sandbox tbody tr:nth-child(even):not(.row-total) .sticky-col,
+    html[data-theme] .pdf-export-sandbox tbody tr:nth-child(even):not(.row-total) .sticky-col-idx,
+    html[data-theme] .pdf-export-sandbox tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #f8fafc !important; }
     html[data-theme] .pdf-export-sandbox tbody tr.row-total td, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col-idx, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col-2 { background-color: #fff7ed !important; color: #0f172a !important; font-weight: 700 !important; }
     html[data-theme] .pdf-export-sandbox #btnReset, html[data-theme] .pdf-export-sandbox #btnExport, html[data-theme] .pdf-export-sandbox #btnExportPdf, html[data-theme] .pdf-export-sandbox #btnStoreExportPdf, html[data-theme] .pdf-export-sandbox #mClose, html[data-theme] .pdf-export-sandbox .btn-fs, html[data-theme] .pdf-export-sandbox .btn-pdf-tbl, html[data-theme] .pdf-export-sandbox #mobileBottomDock, html[data-theme] .pdf-export-sandbox #sorvoSidebar { display: none !important; }
     html[data-theme] .pdf-export-sandbox.pdf-table-only { padding: 12px 14px !important; }
@@ -293,6 +297,11 @@
     html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table { font-size: 8.5px !important; }
     html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table th,
     html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table td { padding: 3px 4px !important; line-height: 1.2 !important; }
+    html[data-theme] .pdf-export-sandbox .sm\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+    html[data-theme] .pdf-export-sandbox .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    html[data-theme] .pdf-export-sandbox .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    html[data-theme] .pdf-export-sandbox .md\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    html[data-theme] .pdf-export-sandbox .sm\:col-span-1 { grid-column: span 1 / span 1 !important; }
     ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
     .seg-wrap {
       display: inline-flex;
@@ -459,10 +468,18 @@
       z-index: 25 !important;
       background-color: var(--card-solid) !important;
     }
-    tr:hover .sticky-col, tr:hover .sticky-col-idx, tr:hover .sticky-col-2 { background-color: var(--secondary); }
-    tr.row-total .sticky-col { background-color: var(--secondary); }
-    [data-theme="dark"] tr:hover .sticky-col, [data-theme="dark"] tr:hover .sticky-col-idx, [data-theme="dark"] tr:hover .sticky-col-2 { background-color: #1f2534 !important; }
-    [data-theme="dark"] tr.row-total .sticky-col { background-color: #242129 !important; }
+    tbody tr:nth-child(even):not(.row-total) > td { background-color: #f6f8fb; }
+    tbody tr:nth-child(even):not(.row-total) .sticky-col,
+    tbody tr:nth-child(even):not(.row-total) .sticky-col-idx,
+    tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #f6f8fb; }
+    tr:hover > td, tr:hover .sticky-col, tr:hover .sticky-col-idx, tr:hover .sticky-col-2 { background-color: var(--secondary); }
+    tr.row-total .sticky-col, tr.row-total .sticky-col-idx, tr.row-total .sticky-col-2 { background-color: var(--secondary); }
+    [data-theme="dark"] tbody tr:nth-child(even):not(.row-total) > td { background-color: rgba(255, 255, 255, 0.032); }
+    [data-theme="dark"] tbody tr:nth-child(even):not(.row-total) .sticky-col,
+    [data-theme="dark"] tbody tr:nth-child(even):not(.row-total) .sticky-col-idx,
+    [data-theme="dark"] tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #1c212e; }
+    [data-theme="dark"] tr:hover > td, [data-theme="dark"] tr:hover .sticky-col, [data-theme="dark"] tr:hover .sticky-col-idx, [data-theme="dark"] tr:hover .sticky-col-2 { background-color: #242b3b !important; }
+    [data-theme="dark"] tr.row-total .sticky-col, [data-theme="dark"] tr.row-total .sticky-col-idx, [data-theme="dark"] tr.row-total .sticky-col-2 { background-color: #242129 !important; }
     .fs-backdrop {
       position: fixed;
       inset: 0;
@@ -743,9 +760,9 @@
         </nav>
       </div>
       <div class="w-full flex flex-col gap-1.5 items-center shrink-0">
-        <button id="railResetBtn" class="rail-btn" data-tip="Reset All Filters">
-          <svg class="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          <span class="rail-label">Reset Filter</span>
+        <button id="railCalBtn" type="button" class="rail-btn" data-tip="Kalender & Tanggal Hari Ini">
+          <svg class="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          <span id="railCalLabel" class="rail-label">Kalender</span>
         </button>
         <div class="rail-brand-text w-full text-center text-[10px] font-medium text-[var(--muted-foreground)] pt-1.5 border-t border-[var(--border)]/60">iBox Nasional - 2026</div>
       </div>
@@ -6759,7 +6776,7 @@ const RAW_DATA =
 
       <div class="card-soft p-3.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-bold">Perkembangan Mingguan ACC (AR% &amp; SOB%) · 1 Okt – ${RAW_DATA.meta.novDaysElapsed || 29} Nov</div>
+          <div class="font-bold">Perkembangan Mingguan ACC (AR% &amp; SOB%) · 1 Okt – ${RAW_DATA.meta.decDaysElapsed > 0 ? (RAW_DATA.meta.decLabel || "1 Des") : ((RAW_DATA.meta.novDaysElapsed || 29) + " Nov")}</div>
           <span class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums">${taxStr}</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 tabular-nums">
@@ -6767,8 +6784,8 @@ const RAW_DATA =
             const w = readStoreWeekAcc(s, wm, isWt);
             return `
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5">
-                <div class="flex items-center justify-between text-[10px] font-bold ${wm.mo === "NOV" ? "text-indigo-700" : "text-slate-600"}">
-                  <span>${esc(wm.short)}</span><span class="font-normal text-[9.5px] text-[var(--muted-foreground)]">${esc(wm.r)}</span>
+                <div class="flex items-center justify-between gap-1 text-[10px] font-bold ${wm.mo === "NOV" || wm.mo === "DEC_W49" ? "text-indigo-700" : "text-slate-600"}">
+                  <span class="whitespace-nowrap">${esc(wm.short)}</span><span class="font-normal text-[9.5px] text-[var(--muted-foreground)] whitespace-nowrap">${esc(wm.r)}</span>
                 </div>
                 <div class="text-xs font-extrabold text-slate-900 mt-0.5">${w.dev > 0 ? fPct(w.ar) : "—"} <span class="text-[10px] font-semibold text-emerald-700">${w.net > 0 ? fPct(w.sob, 2) : ""}</span></div>
                 <div class="text-[9.5px] text-[var(--muted-foreground)]">${fNum(w.aq)}/${fNum(w.dev)} dev</div>
@@ -6812,11 +6829,11 @@ const RAW_DATA =
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
               <div class="rounded-lg border border-[var(--border)] bg-white/80 p-2.5">
                 <div class="text-[10.5px] font-bold text-slate-900 mb-1.5">Top Brand ACC Toko Ini</div>
-                ${sBrands.length ? `<div class="space-y-1 text-[10.5px] tabular-nums">${sBrands.map((b) => `<div class="flex items-center justify-between gap-2"><span class="truncate font-semibold">${esc(b.br)} <span class="text-[9px] text-[var(--muted-foreground)]">(${b.isApple ? "Apple" : "3rd"})</span></span><span class="shrink-0">${fNum(b.qty)} pcs · <strong>${fCur(b.val)}</strong> (${fPct(b.shareV, 0)})</span></div>`).join("")}</div>` : `<div class="text-[10.5px] text-[var(--muted-foreground)]">Belum ada data brand ACC.</div>`}
+                ${sBrands.length ? `<div class="space-y-1 text-[10.5px] tabular-nums">${sBrands.map((b) => `<div class="flex items-center justify-between gap-2"><span class="truncate min-w-0 font-semibold">${esc(b.br)} <span class="text-[9px] text-[var(--muted-foreground)]">(${b.isApple ? "Apple" : "3rd"})</span></span><span class="shrink-0 whitespace-nowrap">${fNum(b.qty)} pcs · <strong>${fCur(b.val)}</strong> (${fPct(b.shareV, 0)})</span></div>`).join("")}</div>` : `<div class="text-[10.5px] text-[var(--muted-foreground)]">Belum ada data brand ACC.</div>`}
               </div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 p-2.5">
                 <div class="text-[10.5px] font-bold text-slate-900 mb-1.5">Top SKU ACC Toko Ini</div>
-                ${sSkus.length ? `<div class="space-y-1 text-[10.5px] tabular-nums">${sSkus.slice(0, 6).map((x) => `<div class="flex items-center justify-between gap-2"><span class="truncate">${esc(x.desc)}</span><span class="shrink-0 font-semibold">${fNum(x.qty)} · ${fCur(x.val)} <span class="text-[9.5px]" style="color:${dosCol(x.dos)}">(${fNum(x.stk)} stk)</span></span></div>`).join("")}</div>` : `<div class="text-[10.5px] text-[var(--muted-foreground)]">Belum ada data SKU ACC.</div>`}
+                ${sSkus.length ? `<div class="space-y-1 text-[10.5px] tabular-nums">${sSkus.slice(0, 6).map((x) => `<div class="flex items-center justify-between gap-2"><span class="truncate min-w-0">${esc(x.desc)}</span><span class="shrink-0 whitespace-nowrap font-semibold">${fNum(x.qty)} · ${fCur(x.val)} <span class="text-[9.5px]" style="color:${dosCol(x.dos)}">(${fNum(x.stk)} stk)</span></span></div>`).join("")}</div>` : `<div class="text-[10.5px] text-[var(--muted-foreground)]">Belum ada data SKU ACC.</div>`}
               </div>
             </div>
           </div>
@@ -7438,7 +7455,7 @@ const RAW_DATA =
         const safeAreaRatio = Math.sqrt(13_500_000 / Math.max(1, actualW * actualH));
         const pxRatio = Math.max(0.75, Math.min(baseRatio, safeAreaRatio));
         const sRect = sandbox.getBoundingClientRect();
-        const rowBottoms = [...sandbox.querySelectorAll("tr")].map((tr) => Math.round((tr.getBoundingClientRect().bottom - sRect.top) * pxRatio)).filter((y) => y > 0);
+        const rowBottoms = [...sandbox.querySelectorAll("tr, .card-soft, .rounded-lg, .space-y-1 > div")].map((el) => Math.round((el.getBoundingClientRect().bottom - sRect.top) * pxRatio)).filter((y) => y > 0).sort((a, b) => a - b);
 
         const dataUrl = await window.htmlToImage.toPng(sandbox, {
           width: actualW,
@@ -7548,7 +7565,6 @@ const RAW_DATA =
     });
 
     $("btnReset").addEventListener("click", resetAll);
-    $("railResetBtn").addEventListener("click", resetAll);
     $("btnExport").addEventListener("click", () => exportCsv(getFilteredStores()));
     $("btnExportPdf").addEventListener("click", exportReviewPdf);
 
@@ -7701,7 +7717,13 @@ const RAW_DATA =
       renderCalDetail(calSelected, scopedMap, scopeLbl);
     };
 
-    $("btnCalendar").addEventListener("click", () => { renderCalendar(); $("calModal").classList.add("open"); });
+    const openCal = () => { renderCalendar(); $("calModal").classList.add("open"); };
+    $("btnCalendar").addEventListener("click", openCal);
+    if ($("railCalBtn")) {
+      const rLbl = $("railCalLabel");
+      if (rLbl) rLbl.textContent = nowDt.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      $("railCalBtn").addEventListener("click", openCal);
+    }
     $("calClose").addEventListener("click", () => $("calModal").classList.remove("open"));
     $("calModal").addEventListener("click", (e) => { if (e.target === $("calModal")) $("calModal").classList.remove("open"); });
     $("calPrev").addEventListener("click", () => { calMonth -= 1; if (calMonth < 0) { calMonth = 11; calYear -= 1; } renderCalendar(); });
