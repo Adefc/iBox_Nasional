@@ -267,6 +267,7 @@
     html[data-theme] .pdf-export-sandbox select.ctrl, html[data-theme] .pdf-export-sandbox input.ctrl, html[data-theme] .pdf-export-sandbox .seg-wrap { background-color: #f8fafc !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
     html[data-theme] .pdf-export-sandbox .mobile-cards-wrap { display: none !important; }
     html[data-theme] .pdf-export-sandbox .desktop-tbl-wrap,
+    html[data-theme] .pdf-export-sandbox .table-card:not(.is-fullscreen) .desktop-tbl-wrap,
     html[data-theme] .pdf-export-sandbox .scroll-x,
     html[data-theme] .pdf-export-sandbox .overflow-x-auto,
     html[data-theme] .pdf-export-sandbox .overflow-y-auto,
@@ -274,7 +275,7 @@
     html[data-theme] .pdf-export-sandbox table { width: 100% !important; border-collapse: collapse !important; }
     html[data-theme] .pdf-export-sandbox table th, html[data-theme] .pdf-export-sandbox table td { border-color: #e2e8f0 !important; }
     html[data-theme] .pdf-export-sandbox .sticky-col, html[data-theme] .pdf-export-sandbox .sticky-col-idx, html[data-theme] .pdf-export-sandbox .sticky-col-2, html[data-theme] .pdf-export-sandbox thead th {
-      position: static !important; left: auto !important; background-color: #f1f5f9 !important; box-shadow: none !important; color: #0f172a !important;
+      position: static !important; left: auto !important; min-width: 0 !important; max-width: none !important; background-color: #f1f5f9 !important; box-shadow: none !important; color: #0f172a !important;
     }
     html[data-theme] .pdf-export-sandbox tbody td { color: #0f172a !important; }
     html[data-theme] .pdf-export-sandbox tbody .sticky-col, html[data-theme] .pdf-export-sandbox tbody .sticky-col-idx, html[data-theme] .pdf-export-sandbox tbody .sticky-col-2 { background-color: #ffffff !important; color: #0f172a !important; }
@@ -7373,7 +7374,62 @@ const RAW_DATA =
           await new Promise((r) => requestAnimationFrame(r));
         }
         const actualH = Math.ceil(sandbox.scrollHeight);
-        const pxRatio = actualW > 1400 ? 1.5 : (opts.expandScroll ? 1.7 : 2.0);
+        const { jsPDF } = window.jspdf;
+        const orient = usePortrait ? "p" : "l";
+        const pageW = usePortrait ? 210 : 297;
+        const pageH = usePortrait ? 297 : 210;
+        const margin = 8;
+        const contentW = pageW - margin * 2;
+        const contentH = pageH - margin * 2;
+        const pdf = new jsPDF({ orientation: orient, unit: "mm", format: "a4" });
+        const maxDomPageH = Math.floor((contentH / contentW) * actualW);
+
+        // Mobile-safe per-page DOM chunking for tall tables (avoids 16M px mobile canvas cap & repeats <thead>)
+        const mainTbl = opts.tableOnly ? sandbox.querySelector("table") : null;
+        const mainTbody = mainTbl ? mainTbl.querySelector("tbody") : null;
+        const trList = mainTbody ? [...mainTbody.querySelectorAll(":scope > tr")] : [];
+        if (opts.tableOnly && mainTbl && trList.length > 1 && actualH > maxDomPageH) {
+          const tblRect = mainTbl.getBoundingClientRect();
+          const hdrHeight = mainTbl.querySelector("thead")?.getBoundingClientRect().height || 0;
+          const topChromeH = Math.max(0, tblRect.top - sandbox.getBoundingClientRect().top);
+          const rowHs = trList.map((tr) => tr.getBoundingClientRect().height || 24);
+          const pages = [];
+          let cur = [], usedH = topChromeH + hdrHeight + 16;
+          for (let i = 0; i < trList.length; i++) {
+            const rh = rowHs[i];
+            if (cur.length > 0 && usedH + rh > maxDomPageH) {
+              pages.push(cur);
+              cur = [trList[i]];
+              usedH = hdrHeight + 28 + rh;
+            } else {
+              cur.push(trList[i]);
+              usedH += rh;
+            }
+          }
+          if (cur.length) pages.push(cur);
+
+          const pagePxRatio = Math.min(1.85, Math.sqrt(12_000_000 / Math.max(1, actualW * maxDomPageH)));
+          const headerNodes = [...clone.children].filter((ch) => !ch.contains(mainTbl) && ch !== mainTbl);
+          for (let pi = 0; pi < pages.length; pi++) {
+            if (pi > 0) headerNodes.forEach((n) => { n.style.display = "none"; });
+            trList.forEach((tr) => { tr.style.display = "none"; });
+            pages[pi].forEach((tr) => { tr.style.display = ""; });
+            await new Promise((r) => requestAnimationFrame(r));
+            const pH = Math.ceil(sandbox.scrollHeight);
+            const pUrl = await window.htmlToImage.toPng(sandbox, {
+              width: actualW, height: pH, pixelRatio: pagePxRatio, backgroundColor: "#ffffff"
+            });
+            if (pi > 0) pdf.addPage("a4", orient);
+            const drawH = Math.min(contentH, (contentW * pH) / actualW);
+            pdf.addImage(pUrl, "PNG", margin, margin, contentW, drawH, undefined, "FAST");
+          }
+          pdf.save(fileName);
+          return;
+        }
+
+        const baseRatio = actualW > 1400 ? 1.5 : (opts.expandScroll ? 1.7 : 2.0);
+        const safeAreaRatio = Math.sqrt(13_500_000 / Math.max(1, actualW * actualH));
+        const pxRatio = Math.max(0.75, Math.min(baseRatio, safeAreaRatio));
         const sRect = sandbox.getBoundingClientRect();
         const rowBottoms = [...sandbox.querySelectorAll("tr")].map((tr) => Math.round((tr.getBoundingClientRect().bottom - sRect.top) * pxRatio)).filter((y) => y > 0);
 
@@ -7386,14 +7442,6 @@ const RAW_DATA =
         const img = new Image();
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataUrl; });
 
-        const { jsPDF } = window.jspdf;
-        const orient = usePortrait ? "p" : "l";
-        const pageW = usePortrait ? 210 : 297;
-        const pageH = usePortrait ? 297 : 210;
-        const margin = 8;
-        const contentW = pageW - margin * 2;
-        const contentH = pageH - margin * 2;
-        const pdf = new jsPDF({ orientation: orient, unit: "mm", format: "a4" });
         const maxSlicePxH = Math.floor((contentH / contentW) * img.width);
 
         const srcCanvas = document.createElement("canvas");
