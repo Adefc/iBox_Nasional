@@ -771,9 +771,10 @@
     <!-- Main Workspace Column -->
     <div class="w-full flex-1 min-w-0 space-y-3 sm:space-y-4">
 
-      <!-- Sorvo Floating Glass Topbar (Sticky on Desktop, Compact & Non-sticky on Mobile) -->
-      <header class="card !rounded-[20px] sm:!rounded-[22px] px-3 sm:px-4 py-2.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2 sm:gap-2.5 w-full min-w-0 relative lg:sticky lg:top-2.5 z-30">
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto min-w-0">
+      <!-- Unified Compact Topbar + Filter Strip + Indonesia Coverage Map -->
+      <header class="card !rounded-[20px] sm:!rounded-[22px] p-2.5 sm:p-3 flex flex-col xl:flex-row xl:items-stretch gap-2.5 w-full min-w-0 z-30">
+        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
           <span class="pill bg-white/90 border border-white text-slate-900 shadow-sm px-2.5 sm:px-3 py-1 sm:py-1.5 font-bold text-xs">
             <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0" style="background:var(--primary)"></span> iBox Analytics
           </span>
@@ -792,9 +793,9 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 w-full xl:w-auto min-w-0">
-          <div class="relative w-full sm:w-auto min-w-0">
-            <input id="fSearch" type="text" placeholder="Cari SAP, toko, SL, TSH..." class="ctrl !pl-8 w-full sm:w-52 placeholder:text-slate-400" />
+        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+          <div class="relative flex-1 min-w-[155px] sm:max-w-[220px]">
+            <input id="fSearch" type="text" placeholder="Cari SAP, toko, SL, TSH..." class="ctrl !pl-8 !h-[32px] w-full placeholder:text-slate-400" />
             <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </div>
           <div class="seg-wrap" id="taxSwitch">
@@ -807,40 +808,28 @@
             <button class="seg-btn" data-period="OCT">Oktober</button>
             <button id="btnPeriodAll" class="seg-btn" data-period="ALL">60d</button>
           </div>
-          <button id="btnReset" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold border border-white bg-white/80 text-slate-700 hover:bg-white shadow-sm cursor-pointer transition-colors">
+          <button id="btnReset" class="h-[30px] px-2.5 rounded-full text-[11px] font-semibold border border-white bg-white/80 text-slate-700 hover:bg-white shadow-sm cursor-pointer transition-colors">
             Reset
           </button>
-          <button id="btnExport" class="h-[32px] sm:h-[34px] px-2.5 sm:px-3.5 rounded-full text-[11px] sm:text-xs font-semibold border border-white bg-white/80 text-slate-900 hover:bg-white shadow-sm cursor-pointer transition-colors">
+          <button id="btnExport" class="h-[30px] px-2.5 rounded-full text-[11px] font-semibold border border-white bg-white/80 text-slate-900 hover:bg-white shadow-sm cursor-pointer transition-colors">
             CSV ↓
           </button>
-          <button id="btnExportPdf" class="btn-sorvo-primary btn-magnetic h-[32px] sm:h-[34px] px-3 sm:px-4 rounded-full text-[11px] sm:text-xs font-bold cursor-pointer">
+          <button id="btnExportPdf" class="btn-sorvo-primary btn-magnetic h-[30px] px-3 rounded-full text-[11px] font-bold cursor-pointer">
             Export PDF ↓
           </button>
         </div>
-      </header>
 
-      <!-- V35 Mixed-Font Hero Title + Cascading Pill Filter Strip + Indonesia Coverage Map -->
-      <section class="flex flex-col xl:flex-row xl:items-stretch justify-between gap-3 w-full min-w-0">
-        <div class="flex-1 min-w-0 flex flex-col justify-between gap-2.5">
-          <div class="min-w-0">
-            <p class="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 flex items-center gap-1.5 leading-none">
-              <span>GASPOL TARGET · OMSET, VAS &amp; STOK SE-INDONESIA</span>
-              <span class="status-dot bg-emerald-500 shrink-0"></span>
-            </p>
-            <h1 class="text-[24px] sm:text-[30px] leading-[1.12] font-extrabold tracking-tight text-slate-900 mt-1">
-              iBox Nusantara <span class="serif-accent text-[28px] sm:text-[34px] leading-none align-baseline">Melesat</span>
-            </h1>
-            <p id="printScopeLine" class="print-only text-[11px] text-slate-600 mt-1 font-medium"></p>
+          <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full min-w-0">
+            <select id="fRegion" class="ctrl !h-[32px]"><option value="ALL">Semua Region (1–6)</option></select>
+            <select id="fLob" class="ctrl !h-[32px]"><option value="ALL">Semua LOB</option></select>
+            <select id="fTsh" class="ctrl !h-[32px]"><option value="ALL">Semua TSH</option></select>
+            <select id="fStore" class="ctrl !h-[32px]"><option value="ALL">Semua Store</option></select>
+            <select id="fSales" class="ctrl !h-[32px]"><option value="ALL">Semua Sales Name</option></select>
           </div>
-          <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 sm:gap-2 w-full min-w-0">
-            <select id="fRegion" class="ctrl"><option value="ALL">Semua Region (1–6)</option></select>
-            <select id="fLob" class="ctrl"><option value="ALL">Semua LOB</option></select>
-            <select id="fTsh" class="ctrl"><option value="ALL">Semua TSH</option></select>
-            <select id="fStore" class="ctrl"><option value="ALL">Semua Store</option></select>
-            <select id="fSales" class="ctrl"><option value="ALL">Semua Sales Name</option></select>
-          </div>
+          <p id="printScopeLine" class="print-only text-[11px] text-slate-600 font-medium"></p>
         </div>
-        <div id="idnMapCard" class="card-soft px-3 py-2 w-full xl:w-[440px] 2xl:w-[500px] shrink-0 flex flex-col gap-1.5 min-w-0">
+
+        <div id="idnMapCard" class="rounded-2xl border border-[var(--border)] bg-[var(--secondary)]/60 p-2 w-full xl:w-[390px] 2xl:w-[440px] shrink-0 flex flex-col justify-between gap-1 min-w-0">
           <div class="flex items-center justify-between gap-2 min-w-0">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>
@@ -849,9 +838,9 @@
             </div>
             <button id="idnMapZoomBtn" type="button" class="text-[10px] font-semibold px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--secondary)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer shrink-0">Full IDN</button>
           </div>
-          <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full h-[108px] sm:h-[118px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
+          <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full flex-1 min-h-[100px] max-h-[135px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
         </div>
-      </section>
+      </header>
 
       <!-- Reconciliation Strip -->
       <div id="reconBar" class="card-soft px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11.5px]"></div>
