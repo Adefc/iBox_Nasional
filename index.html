@@ -7324,6 +7324,10 @@ const RAW_DATA =
         clone.style.transform = "none";
         clone.style.clipPath = "none";
         clone.querySelectorAll(".print-only").forEach((el) => { el.style.display = "block"; });
+        clone.querySelectorAll(".mobile-cards-wrap, .btn-fs, .btn-pdf-tbl").forEach((el) => el.remove());
+        if (opts.tableOnly) {
+          clone.querySelectorAll(".seg-wrap, input, select, button").forEach((el) => el.remove());
+        }
         clone.querySelectorAll(".scroll-x, .max-h-60, .overflow-x-auto, .overflow-y-auto, .desktop-tbl-wrap, [class*='max-h-']").forEach((el) => {
           el.style.maxHeight = "none";
           el.style.height = "auto";
@@ -7408,16 +7412,16 @@ const RAW_DATA =
           }
           if (cur.length) pages.push(cur);
 
-          const pagePxRatio = Math.min(1.85, Math.sqrt(12_000_000 / Math.max(1, actualW * maxDomPageH)));
+          const maxRatio = window.innerWidth < 768 ? 1.35 : 1.75;
+          const pagePxRatio = Math.min(maxRatio, Math.sqrt(10_000_000 / Math.max(1, actualW * maxDomPageH)));
           const headerNodes = [...clone.children].filter((ch) => !ch.contains(mainTbl) && ch !== mainTbl);
           for (let pi = 0; pi < pages.length; pi++) {
             if (pi > 0) headerNodes.forEach((n) => { n.style.display = "none"; });
-            trList.forEach((tr) => { tr.style.display = "none"; });
-            pages[pi].forEach((tr) => { tr.style.display = ""; });
+            mainTbody.replaceChildren(...pages[pi]);
             await new Promise((r) => requestAnimationFrame(r));
             const pH = Math.ceil(sandbox.scrollHeight);
             const pUrl = await window.htmlToImage.toPng(sandbox, {
-              width: actualW, height: pH, pixelRatio: pagePxRatio, backgroundColor: "#ffffff"
+              width: actualW, height: pH, pixelRatio: pagePxRatio, backgroundColor: "#ffffff", skipFonts: true
             });
             if (pi > 0) pdf.addPage("a4", orient);
             const drawH = Math.min(contentH, (contentW * pH) / actualW);
@@ -7427,7 +7431,7 @@ const RAW_DATA =
           return;
         }
 
-        const baseRatio = actualW > 1400 ? 1.5 : (opts.expandScroll ? 1.7 : 2.0);
+        const baseRatio = window.innerWidth < 768 ? 1.35 : (actualW > 1400 ? 1.5 : (opts.expandScroll ? 1.65 : 1.85));
         const safeAreaRatio = Math.sqrt(13_500_000 / Math.max(1, actualW * actualH));
         const pxRatio = Math.max(0.75, Math.min(baseRatio, safeAreaRatio));
         const sRect = sandbox.getBoundingClientRect();
@@ -7437,7 +7441,8 @@ const RAW_DATA =
           width: actualW,
           height: actualH,
           pixelRatio: pxRatio,
-          backgroundColor: "#ffffff"
+          backgroundColor: "#ffffff",
+          skipFonts: true
         });
         const img = new Image();
         await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = dataUrl; });
