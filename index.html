@@ -238,8 +238,11 @@
       --rim: #cbd5e1; --rim-low: #e2e8f0;
       --chart-1: #f07a2e; --chart-2: #0d9488; --chart-3: #d97706; --chart-4: #2563eb; --chart-5: #db2777; --chart-6: #7c3aed;
       background: #ffffff !important; color: #0f172a !important; padding: 20px !important;
-      font-family: "Urbanist", "Plus Jakarta Sans", sans-serif !important;
+      font-family: Arial, Helvetica, sans-serif !important;
+      line-height: 1.4 !important;
     }
+    html[data-theme] .pdf-export-sandbox * { font-family: Arial, Helvetica, sans-serif !important; }
+    html[data-theme] .pdf-export-sandbox .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important; }
     html[data-theme] .pdf-export-sandbox .card { background: #ffffff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; backdrop-filter: none !important; color: #0f172a !important; }
     html[data-theme] .pdf-export-sandbox .card-soft { background: #f8fafc !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; backdrop-filter: none !important; color: #0f172a !important; }
     html[data-theme] .pdf-export-sandbox .navy-monitor { background: #0f172a !important; color: #f8fafc !important; }
@@ -6924,7 +6927,7 @@ const RAW_DATA =
         <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">Oktober (31d)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.octNet)}</div></div>
         <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">${M.novLabel || ("1–" + M.novDaysElapsed + " Nov")} (MTD)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(m.novNet)}</div><div class="text-[10px] text-[var(--muted-foreground)]">Rank Nas #${rk.natRank}/${rk.total}</div></div>
         ${isDec ? `<div class="card-soft p-2.5 sm:p-3 border-indigo-200 bg-indigo-50/40"><div class="text-indigo-700 font-semibold">${M.decLabel || "1 Des"} (MTD · Aktif)</div><div class="text-sm sm:text-base font-bold tabular-nums text-indigo-700">${fCur(m.decNet)}</div><div class="text-[10px] text-indigo-600/80">Est 31d: ${fCur(decEstNet)}</div></div>` : ""}
-        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">${esc(wPrevLbl)} → ${esc(wCurLbl)} (${taxStr})</div><div class="text-sm sm:text-base font-bold tabular-nums" style="color:${signedCol(m.w2w)}">${fSignedPct(m.w2w)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fCur(m.w47)} → ${fCur(m.w48)}${M.wCurDays && M.wCurDays < 7 ? ` (Est 7d: ${fCur(m.w48 * wCurScale())})` : ""}${wRangeSub} · Rank #${rk.w47Rank}→#${rk.w48Rank}</div></div>
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)] leading-snug">${esc(wPrevLbl)} → ${esc(wCurLbl)} (${taxStr})</div><div class="text-sm sm:text-base font-bold tabular-nums" style="color:${signedCol(m.w2w)}">${fSignedPct(m.w2w)}</div><div class="text-[9.5px] leading-snug text-[var(--muted-foreground)]">${fCur(m.w47)} → ${fCur(m.w48)}${M.wCurDays && M.wCurDays < 7 ? ` (Est 7d: ${fCur(m.w48 * wCurScale())})` : ""}${wRangeSub} · Rank #${rk.w47Rank}→#${rk.w48Rank}</div></div>
       </div>
 
       ${(() => {
@@ -6938,9 +6941,9 @@ const RAW_DATA =
           const q4VsQ3 = q3 > 0 ? (q4Avg / q3) - 1 : null;
           return `
             <div class="card-soft p-3.5 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div class="font-bold">Compare Sales Toko Ini (MoM · WtW · Quartal Q3–Q4)</div>
-                <span class="text-[10.5px] text-[var(--muted-foreground)]">YoY / YTD / Q1–Q2 tersedia untuk toko Region 4</span>
+              <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
+                <div class="font-bold whitespace-nowrap">Compare Sales Toko Ini (MoM · WtW · Quartal Q3–Q4)</div>
+                <span class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">YoY / YTD / Q1–Q2 tersedia untuk toko Region 4</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums">
                 <div class="rounded-lg border border-[var(--border)] bg-white/80 px-3 py-2">
@@ -6976,9 +6979,9 @@ const RAW_DATA =
         const bepAchv = bep > 0 ? tot.curEst / bep : null;
         return `
           <div class="card-soft p-3.5 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="font-bold">Compare Sales Toko Ini: YoY · YTD · MoM · WtW · L3M · vs BEP</div>
-              <span class="text-[10.5px] text-[var(--muted-foreground)]">${esc(hs.st || "-")} · Open ${esc(hs.open || "-")} · Historical Jan–${isDec ? "Des" : "Nov"} &apos;25 vs &apos;26 (${isWt ? "Inc VAT" : "Exc VAT"})</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
+              <div class="font-bold whitespace-nowrap">Compare Sales Toko Ini: YoY · YTD · MoM · WtW · L3M · vs BEP</div>
+              <span class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">${esc(hs.st || "-")} · Open ${esc(hs.open || "-")} · Historical Jan–${isDec ? "Des" : "Nov"} &apos;25 vs &apos;26 (${isWt ? "Inc VAT" : "Exc VAT"})</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 tabular-nums">
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
@@ -7282,6 +7285,7 @@ const RAW_DATA =
         const totAr = totE.curDev3 > 0 ? totE.curAq / totE.curDev3 : 0;
         const totSob = totE.curSales > 0 ? totE.curAv / totE.curSales : 0;
         const prevMoLbl = isDecPer ? "Nov" : "Okt";
+        const curMoHdr = isDecPer ? "Sales Des" : (isOctPer ? "Sales Okt" : (isNovPer ? "Sales Nov" : "Sales Total"));
         return `
           <div class="card-soft p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
@@ -7292,9 +7296,9 @@ const RAW_DATA =
               <table class="w-full text-left border-collapse text-[10.5px] tabular-nums">
                 <thead>
                   <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                    <th class="py-1.5 px-1.5">#</th>
-                    <th class="py-1.5 px-1.5 min-w-[125px]">Nama ERO</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">Overall (${prevMoLbl})</th>
+                    <th class="py-1.5 px-1.5 sticky-col-idx">#</th>
+                    <th class="py-1.5 px-1.5 sticky-col-2 min-w-[140px]">Nama ERO</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">${curMoHdr}</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">WtW (W48→est W49)</th>
                     <th class="py-1.5 px-1.5 text-right">iPhone</th>
                     <th class="py-1.5 px-1.5 text-right">iPad</th>
@@ -7309,8 +7313,8 @@ const RAW_DATA =
                 <tbody class="divide-y divide-[var(--border)]">
                   ${eroList.map((e, idx) => `
                     <tr class="hover:bg-white/60">
-                      <td class="py-1.5 px-1.5 text-[var(--muted-foreground)]">${idx + 1}</td>
-                      <td class="py-1.5 px-1.5">
+                      <td class="py-1.5 px-1.5 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
+                      <td class="py-1.5 px-1.5 sticky-col-2 min-w-[140px]">
                         <div class="font-semibold text-slate-900 leading-tight">${esc(e.name)}</div>
                         <div class="text-[9px] text-[var(--muted-foreground)] font-mono">${esc(e.code)}</div>
                       </td>
@@ -7343,8 +7347,8 @@ const RAW_DATA =
                     </tr>
                   `).join("")}
                   <tr class="row-total font-bold border-t-2 border-indigo-200 bg-indigo-50/40">
-                    <td class="py-1.5 px-1.5">Σ</td>
-                    <td class="py-1.5 px-1.5">TOTAL ERO (${eroList.length})</td>
+                    <td class="py-1.5 px-1.5 sticky-col-idx">Σ</td>
+                    <td class="py-1.5 px-1.5 sticky-col-2 min-w-[140px]">TOTAL ERO (${eroList.length})</td>
                     <td class="py-1.5 px-1.5 text-right whitespace-nowrap"><div>${fCur(totE.curSales)}</div><div class="text-[9px] font-normal text-[var(--muted-foreground)]">${prevMoLbl}: ${fCur(totE.prevSales)}</div></td>
                     <td class="py-1.5 px-1.5 text-right whitespace-nowrap"><div style="color:${totWtw == null ? "var(--muted-foreground)" : signedCol(totWtw)}">${totWtw == null ? "—" : fSignedPct(totWtw)}</div><div class="text-[9px] font-normal text-[var(--muted-foreground)]">${fCur(totE.w48S)}→${fCur(totE.w49S)}</div></td>
                     ${[0, 1, 2, 3, 4].map((ci) => `<td class="py-1.5 px-1.5 text-right whitespace-nowrap"><div>${fNum(totE.cur5[ci])} <span class="text-[9px] font-normal text-[var(--muted-foreground)]">(${fNum(totE.prev5[ci])})</span></div><div class="text-[9px] font-normal text-[var(--muted-foreground)]">${fNum(totE.w48_5[ci])}→${fNum(totE.w49_5[ci])}</div></td>`).join("")}
