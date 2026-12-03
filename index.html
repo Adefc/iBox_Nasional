@@ -1354,6 +1354,7 @@
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="p24Mom">24m MoM</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tq">Total Qty</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tv">Value (INC VAT)</th>
+                <th class="py-2 px-2.5 text-right sortable" data-bsort="tecAsp">ASP</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tvEst">Est Value</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tecValWtw">Val WtW%</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tecValMom">Val MoM%</th>
@@ -2270,6 +2271,7 @@ const RAW_DATA =
     const p24 = tq > 0 ? t24 / tq : 0;
     const tecAr = dev4 > 0 ? tq / dev4 : 0;    // Qty Bolttech / (iPhone+iPad+Mac+Watch>1jt)
     const tecSob = net > 0 ? tv / net : 0;     // Val Bolttech / Total Omset
+    const tecAsp = tq > 0 ? tv / tq : 0;       // ASP Bolttech = Total Value / Total Qty
     const tvEst = tv * estFactor();
     const prevBk = (STATE.period === "DEC" && s.dec) ? s.nov : s.oct;
     const prevTv = (prevBk && prevBk[13]) || 0;
@@ -2306,7 +2308,7 @@ const RAW_DATA =
       raw: s, net, est, pos, neg, ip, mac, ipad, wtc, dev, dev4,
       aq, av, t12, t24, tq, tv, isq, isv, xlq, xlv, tsq, tsv, telq, telv,
       ms, mk, mb, mq, mv, tx, w47, w48, w2w,
-      accAr, accSob, p24, tecAr, tecSob, tvEst, prevTv, prevNet, prevTq, prevT24, tecValMom, tecSobMom, p24Mom,
+      accAr, accSob, p24, tecAr, tecSob, tecAsp, tvEst, prevTv, prevNet, prevTq, prevT24, tecValMom, tecSobMom, p24Mom,
       w48Dev4, w49Dev4, w48Tv, w49TvEst, w48Tq, w49Tq, w48T24, w49T24, tecValWtw, tecArWtw, p24Wtw,
       telAr, telSob, medAr, vasAr, vasSob,
       octNet, novNet, decNet, sepNet
@@ -4496,6 +4498,7 @@ const RAW_DATA =
         <td class="py-2 px-2.5 text-right">${fmtPpCell(totP24Mom, 0)}</td>
         <td class="py-2 px-2.5 text-right">${fNum(a.tq)}</td>
         <td class="py-2 px-2.5 text-right">${fCur(a.tv)}</td>
+        <td class="py-2 px-2.5 text-right">${a.tq > 0 ? fCur(a.tv / a.tq) : "—"}</td>
         <td class="py-2 px-2.5 text-right text-indigo-700">${fCur(bTot.tvEst)}</td>
         <td class="py-2 px-2.5 text-right">${fmtPctCell(totValWtw)}</td>
         <td class="py-2 px-2.5 text-right">${fmtPctCell(totValMom)}</td>
@@ -4526,6 +4529,7 @@ const RAW_DATA =
           <td class="py-2 px-2.5 text-right">${fmtPpCell(m.p24Mom, 0)}</td>
           <td class="py-2 px-2.5 text-right font-bold">${fNum(m.tq)}</td>
           <td class="py-2 px-2.5 text-right">${fCur(m.tv)}</td>
+          <td class="py-2 px-2.5 text-right">${m.tq > 0 ? fCur(m.tecAsp) : "—"}</td>
           <td class="py-2 px-2.5 text-right font-semibold text-indigo-700">${fCur(m.tvEst)}</td>
           <td class="py-2 px-2.5 text-right">${fmtPctCell(m.tecValWtw)}</td>
           <td class="py-2 px-2.5 text-right">${fmtPctCell(m.tecValMom)}</td>
@@ -4542,7 +4546,7 @@ const RAW_DATA =
 
     const bSortBar = mobileSortHeader(STATE.bsort, [
       ["tecAr:-1", "Bolttech AR% Tertinggi"], ["tvEst:-1", "Est Value Tertinggi"], ["tv:-1", "Value (INC VAT) Tertinggi"],
-      ["tecValWtw:-1", "Val WtW% Tertinggi"], ["tecValMom:-1", "Val MoM% Tertinggi"],
+      ["tecAsp:-1", "ASP Bolttech Tertinggi"], ["tecValWtw:-1", "Val WtW% Tertinggi"], ["tecValMom:-1", "Val MoM% Tertinggi"],
       ["p24:-1", "24m Mix% Tertinggi"], ["tecSob:-1", "Bolttech SOB% Tertinggi"], ["n:1", "Nama Store (A–Z)"]
     ]);
     renderMobilePaged("boltMobileWrap", sorted, (m, i) => {
