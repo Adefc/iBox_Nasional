@@ -1093,6 +1093,7 @@
 
       <!-- TAB 1: V35 Asymmetric 2/3 Left Workspace + 1/3 Dark Monitor Right Rail -->
       <section id="tab-overview" class="tab-panel space-y-4">
+        <div id="menu1FeedOverview"></div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
 
           <!-- Left ~2/3 (8 cols): 3 Sparkline KPI Cards + Dual Chart Row -->
@@ -1441,6 +1442,7 @@
 
     <!-- TAB 5: Top 50 SKUs & 45 Frontliners -->
     <section id="tab-skustaff" class="tab-panel hidden space-y-4">
+      <div id="menu1FeedEro"></div>
       <div class="print-only border-b border-slate-300 pb-1.5 mb-2 font-bold text-sm text-slate-900">Slide 8 — Top 50 Artikel / SKU &amp; Top 45 Frontliners</div>
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div id="skuCard" class="card table-card p-4 space-y-3">
@@ -2592,10 +2594,28 @@
             <h2 class="text-sm font-bold text-slate-900">Komunitas ERO iBox — Status, Sharing &amp; Diskusi</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">Bagikan update closing, tips penjualan, info stok/promo, dan saling balas antar ERO &amp; Store Leader</p>
           </div>
-          <span id="eroFeedSyncBadge" class="pill text-[10px] bg-amber-50 text-amber-700 border border-amber-200/70">Mode Lokal (Perangkat Ini)</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="eroNotifPermBtn" type="button" class="hidden px-2.5 py-1 rounded-full border border-orange-300 bg-orange-50 text-[10px] font-bold text-orange-700 hover:bg-orange-100 cursor-pointer">&#128276; Aktifkan Notif HP</button>
+            <button id="eroFeedRefreshBtn" type="button" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] text-[10px] font-semibold text-slate-700 hover:bg-slate-200/70 cursor-pointer">&#8635; Refresh</button>
+            <span id="eroFeedSyncBadge" class="pill text-[10px] bg-amber-50 text-amber-700 border border-amber-200/70">Mode Lokal (Perangkat Ini)</span>
+          </div>
         </div>
         <div class="space-y-2">
-          <textarea id="eroFeedInput" rows="2" placeholder="Tulis status atau sharing hari ini (misal: Tips closing Bolttech 24m atau update stok promo)..." class="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-400/50"></textarea>
+          <div class="relative">
+            <textarea id="eroFeedInput" rows="2" placeholder="Tulis status, sharing, atau ketik @ untuk tag ERO/SL/TSH (bisa lampirkan foto jualan)..." class="w-full rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-400/50"></textarea>
+            <div id="eroMentionBox" class="hidden absolute left-0 right-0 top-full mt-1 z-30 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl max-h-52 overflow-y-auto divide-y divide-[var(--border)]"></div>
+          </div>
+          <input type="file" id="eroFeedImgInput" accept="image/*" class="hidden" />
+          <div id="eroFeedImgPreviewWrap" class="hidden flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img id="eroFeedImgPreview" src="" alt="Preview Foto" class="w-14 h-14 rounded-lg object-cover border border-[var(--border)] shrink-0" />
+              <div class="min-w-0">
+                <div class="text-[11px] font-bold text-slate-900 truncate">Foto Jualan Siap Diupload</div>
+                <div id="eroFeedImgMeta" class="text-[10px] text-[var(--muted-foreground)]"></div>
+              </div>
+            </div>
+            <button id="eroFeedImgClear" type="button" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50 text-[10px] font-bold text-rose-700 cursor-pointer shrink-0">Hapus</button>
+          </div>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <select id="eroFeedTag" class="ctrl">
@@ -2604,8 +2624,11 @@
                 <option value="Promo &amp; Stok">Promo &amp; Stok</option>
                 <option value="Semangat">Semangat</option>
               </select>
+              <button id="eroFeedTagUserBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-white text-[11px] font-semibold text-slate-700 hover:bg-[var(--secondary)] cursor-pointer">@ Tag</button>
+              <button id="eroFeedImgBtn" type="button" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-white text-[11px] font-semibold text-slate-700 hover:bg-[var(--secondary)] cursor-pointer">&#128247; Foto Jualan</button>
               <div class="flex flex-wrap items-center gap-1" id="eroFeedFilter">
                 <button type="button" class="nav-pill active" data-efilt="ALL">Semua</button>
+                <button type="button" class="nav-pill" data-efilt="MENTION">@ Tag Saya</button>
                 <button type="button" class="nav-pill" data-efilt="STORE">Store Saya</button>
                 <button type="button" class="nav-pill" data-efilt="Closing">Closing</button>
                 <button type="button" class="nav-pill" data-efilt="Tips &amp; Sharing">Tips</button>
@@ -2868,6 +2891,26 @@
       <div id="promoTncFoot" class="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]"></div>
     </div>
   </div>
+
+  <!-- Mention Pop-up Notification Toast -->
+  <div id="eroTagToast" class="hidden fixed top-4 right-4 left-4 sm:left-auto sm:w-96 rounded-2xl border-2 border-orange-400 bg-[var(--card)] p-3.5 shadow-2xl space-y-2" style="z-index:250">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-7 h-7 rounded-full bg-orange-500/15 text-orange-600 flex items-center justify-center text-sm shrink-0">&#128276;</span>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold text-slate-900">Anda Di-tag di Komunitas ERO</div>
+          <div id="eroTagToastMeta" class="text-[10px] text-[var(--muted-foreground)] truncate"></div>
+        </div>
+      </div>
+      <button id="eroTagToastClose" type="button" class="px-2 py-0.5 rounded-lg text-xs font-bold text-slate-500 hover:bg-[var(--secondary)] cursor-pointer">&#10005;</button>
+    </div>
+    <div id="eroTagToastMsg" class="text-[11px] text-slate-700 bg-[var(--secondary)] rounded-xl px-2.5 py-2 line-clamp-3"></div>
+    <div class="flex items-center justify-end gap-2">
+      <button id="eroTagToastDismiss" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-white text-[10.5px] font-semibold text-slate-600 hover:bg-[var(--secondary)] cursor-pointer">Tandai Dibaca</button>
+      <button id="eroTagToastGo" type="button" class="btn-sorvo-primary px-3 py-1 rounded-lg text-[10.5px] font-bold cursor-pointer">Lihat di Feed</button>
+    </div>
+  </div>
+  <div id="eroFloatingMentionBox" class="hidden fixed rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-2xl max-h-56 overflow-y-auto divide-y divide-[var(--border)]" style="z-index:260"></div>
 
 <script>
 const RAW_DATA = 
@@ -10023,6 +10066,7 @@ const RAW_DATA =
     $("tabHint").textContent = `${filtered.length} toko · ${pLabel()} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}`;
     renderRecon(filtered);
     renderKpis(filtered);
+    if (typeof renderMenu1FeedWidgets === "function") renderMenu1FeedWidgets();
     replayVisible(["kpiCards"]);
     if (STATE.tab === "overview") {
       if (ANIM.reduced) {
@@ -10076,6 +10120,65 @@ const RAW_DATA =
     }
   ];
   let ERO_FEED_CACHE = null;
+  let ERO_FEED_IMG_DRAFT = "";
+  let ERO_ACTIVE_MENTION_INPUT = null;
+  function getEroMentionCandidates() {
+    const stores = (typeof RAW_DATA !== "undefined" && RAW_DATA.stores) || [];
+    let scopeStores = [];
+    if (AUTH_SESSION && AUTH_SESSION.sap) {
+      const myStore = stores.find((s) => s.sap === AUTH_SESSION.sap);
+      if (myStore && myStore.tsh) {
+        scopeStores = stores.filter((s) => s.tsh === myStore.tsh);
+      } else if (myStore) {
+        scopeStores = [myStore];
+      }
+    } else if (typeof getFilteredStores === "function") {
+      scopeStores = getFilteredStores().map((m) => m.raw || m);
+    }
+    if (!scopeStores.length) scopeStores = stores;
+    const sapSet = new Set(scopeStores.map((s) => s.sap).filter(Boolean));
+    const tshSet = new Set(scopeStores.map((s) => s.tsh).filter(Boolean));
+    const seen = new Set();
+    const out = [];
+    const add = (name, role, sap) => {
+      const clean = String(name || "").replace(/\s+/g, " ").trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ name: clean, role: role || "ERO", sap: sap || "" });
+    };
+    tshSet.forEach((tshName) => add(tshName, "TSH", "AREA"));
+    if (typeof AUTH_USERS !== "undefined") {
+      Object.values(AUTH_USERS).forEach((u) => {
+        if (!u || !u.name) return;
+        if (u.role === "ADMIN") add(u.name, "TSH", u.sap || "AREA");
+        else if (u.sap && sapSet.has(u.sap)) add(u.name, u.role || "SL", u.sap);
+      });
+    }
+    ((typeof RAW_DATA !== "undefined" && RAW_DATA.allStaff) || []).forEach((r) => {
+      if (r && r[1] && r[2] && sapSet.has(r[2])) add(r[1], "ERO", r[2]);
+    });
+    out.sort((a, b) => a.name.localeCompare(b.name));
+    return out;
+  }
+  function formatEroFeedText(txt) {
+    const safe = esc(txt || "");
+    const cands = getEroMentionCandidates();
+    if (!cands.length) return safe.replace(/@([A-Za-z0-9._-]+)/g, '<span class="inline-block px-1 rounded bg-orange-500/15 text-orange-700 font-bold">@$1</span>');
+    let out = safe;
+    const names = cands.map((c) => esc(c.name)).sort((a, b) => b.length - a.length);
+    const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const knownRe = new RegExp("@(" + names.map(escRe).join("|") + ")(?=\\s|$|[.,!?;:])", "gi");
+    out = out.replace(knownRe, (m) => `<span class="inline-block px-1 rounded bg-orange-500/15 text-orange-700 font-bold">${m}</span>`);
+    return out;
+  }
+  function isMentionedInPost(post, myName) {
+    if (!myName) return false;
+    const needle = ("@" + String(myName).trim()).toLowerCase();
+    if (String((post && post.text) || "").toLowerCase().includes(needle)) return true;
+    return ((post && post.replies) || []).some((rp) => String(rp.text || "").toLowerCase().includes(needle));
+  }
   function loadEroFeedLocal() {
     try {
       const raw = JSON.parse(localStorage.getItem("ibox_erofeed_v1") || "null");
@@ -10089,17 +10192,140 @@ const RAW_DATA =
     if (ERO_FEED_URL) {
       fetch(ERO_FEED_URL, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(posts) }).catch(() => {});
     }
+    if (typeof renderMenu1FeedWidgets === "function") renderMenu1FeedWidgets();
+  }
+  let ERO_PENDING_MENTION_KEYS = [];
+  function getSeenMentionSet(meUser) {
+    try {
+      const arr = JSON.parse(localStorage.getItem(`ibox_erofeed_seen_${meUser}`) || "[]");
+      return new Set(Array.isArray(arr) ? arr : []);
+    } catch (_) { return new Set(); }
+  }
+  function markSeenMentions(keys) {
+    const meUser = (AUTH_SESSION && AUTH_SESSION.user) || "";
+    if (!meUser || !keys || !keys.length) return;
+    const seen = getSeenMentionSet(meUser);
+    keys.forEach((k) => seen.add(k));
+    try { localStorage.setItem(`ibox_erofeed_seen_${meUser}`, JSON.stringify([...seen].slice(-200))); } catch (_) {}
+  }
+  function checkEroMentionAlerts(posts) {
+    const meUser = (AUTH_SESSION && AUTH_SESSION.user) || "";
+    const myName = (AUTH_SESSION && AUTH_SESSION.name) || "";
+    if (!meUser || !myName || !Array.isArray(posts)) return;
+    const needle = ("@" + String(myName).trim()).toLowerCase();
+    const seen = getSeenMentionSet(meUser);
+    const hits = [];
+    posts.forEach((p) => {
+      const pKey = "p:" + p.id;
+      if (String(p.author || "").trim().toLowerCase() !== myName.trim().toLowerCase() && String(p.text || "").toLowerCase().includes(needle) && !seen.has(pKey)) {
+        hits.push({ key: pKey, author: p.author, role: p.role, sap: p.sap, text: p.text, ts: p.ts });
+      }
+      (p.replies || []).forEach((rp) => {
+        const rKey = "r:" + p.id + ":" + rp.id;
+        if (String(rp.author || "").trim().toLowerCase() !== myName.trim().toLowerCase() && String(rp.text || "").toLowerCase().includes(needle) && !seen.has(rKey)) {
+          hits.push({ key: rKey, author: rp.author, role: rp.role, sap: rp.sap, text: rp.text, ts: rp.ts });
+        }
+      });
+    });
+    if (!hits.length) return;
+    ERO_PENDING_MENTION_KEYS = hits.map((h) => h.key);
+    const latest = hits[0];
+    if ($("eroTagToast") && $("eroTagToastMeta") && $("eroTagToastMsg")) {
+      $("eroTagToastMeta").textContent = `${latest.author} (${latest.role}${latest.sap ? " · " + latest.sap : ""}) · ${hits.length} tag baru`;
+      $("eroTagToastMsg").textContent = latest.text || "Menyebut Anda di status";
+      $("eroTagToast").classList.remove("hidden");
+    }
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        const n = new Notification("Komunitas ERO iBox · Anda Di-tag!", {
+          body: `${latest.author} (${latest.sap || latest.role}): ${String(latest.text || "").slice(0, 120)}`,
+          tag: latest.key
+        });
+        n.onclick = () => { try { window.focus(); } catch (_) {} if ($("eroTagToastGo")) $("eroTagToastGo").click(); n.close(); };
+      } catch (_) {}
+    }
+  }
+  function updateEroNotifPermBtn() {
+    if (!$("eroNotifPermBtn")) return;
+    if (typeof Notification === "undefined" || Notification.permission === "granted" || Notification.permission === "denied") {
+      $("eroNotifPermBtn").classList.add("hidden");
+    } else {
+      $("eroNotifPermBtn").classList.remove("hidden");
+    }
   }
   async function syncEroFeedRemote() {
     if (!ERO_FEED_URL) return;
     try {
       const r = await fetch(ERO_FEED_URL);
       const d = await r.json();
-      if (Array.isArray(d)) { ERO_FEED_CACHE = d; renderEroFeed(true); }
+      if (Array.isArray(d)) {
+        ERO_FEED_CACHE = d;
+        checkEroMentionAlerts(d);
+        renderEroFeed(true);
+        renderMenu1FeedWidgets();
+      }
     } catch (_) {}
+  }
+  if (ERO_FEED_URL) {
+    setTimeout(() => { if (AUTH_SESSION) syncEroFeedRemote(); }, 1800);
+    setInterval(() => { if (AUTH_SESSION) syncEroFeedRemote(); }, 30000);
+  }
+  function renderMenu1FeedWidgets() {
+    const targets = [$("menu1FeedOverview"), $("menu1FeedEro")].filter(Boolean);
+    if (!targets.length) return;
+    const posts = ERO_FEED_CACHE || loadEroFeedLocal();
+    const myName = (AUTH_SESSION && AUTH_SESSION.name) || "";
+    const mentionPosts = myName ? posts.filter((p) => isMentionedInPost(p, myName)) : [];
+    const latest = posts.slice(0, 2);
+    const mentionBanner = mentionPosts.length ? `
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-300 bg-orange-50/90 px-3 py-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-sm shrink-0">&#128276;</span>
+          <div class="text-[11px] text-slate-800 truncate">
+            <strong class="text-orange-700">Pemberitahuan: ${mentionPosts.length} status/balasan men-tag Anda</strong>
+            <span class="text-slate-600"> — terbaru dari <strong>${esc(mentionPosts[0].author)}</strong>: "${esc(String(mentionPosts[0].text || "Foto Jualan").slice(0, 70))}"</span>
+          </div>
+        </div>
+        <button type="button" data-m1feedgo="MENTION" class="px-2.5 py-1 rounded-lg bg-orange-500 text-white text-[10.5px] font-bold hover:bg-orange-600 cursor-pointer shrink-0">Lihat Tag</button>
+      </div>
+    ` : "";
+    const latestHtml = latest.length ? latest.map((p) => {
+      const initials = String(p.author || "ER").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+      return `
+        <div data-m1feedgo="ALL" class="flex items-start justify-between gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/60 px-3 py-2 hover:bg-[var(--secondary)] cursor-pointer transition">
+          <div class="flex items-start gap-2 min-w-0">
+            <div class="w-6 h-6 rounded-full bg-orange-500/15 border border-orange-400/40 text-orange-600 font-extrabold text-[10px] flex items-center justify-center shrink-0 mt-0.5">${esc(initials)}</div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span class="font-bold text-slate-900">${esc(p.author)}</span>
+                <span class="text-[9.5px] text-[var(--muted-foreground)]">${esc(p.role)}${p.sap ? " · " + esc(p.sap) : ""} · ${esc(p.ts)}</span>
+                ${p.img ? `<span class="pill text-[9px] bg-sky-50 text-sky-700 border border-sky-200">&#128247; Foto</span>` : ""}
+              </div>
+              <div class="text-[11px] text-slate-700 line-clamp-1">${p.text ? formatEroFeedText(p.text) : "Membagikan foto jualan"}</div>
+            </div>
+          </div>
+          <div class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap shrink-0 pt-0.5">&#9829; ${(p.likes || []).length} &middot; &#128172; ${(p.replies || []).length}</div>
+        </div>
+      `;
+    }).join("") : `<div class="text-[11px] text-[var(--muted-foreground)]">Belum ada status terbaru.</div>`;
+    const html = `
+      <div class="card p-3 sm:p-3.5 space-y-2">
+        ${mentionBanner}
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold text-slate-900">&#128172; Update Komunitas ERO</span>
+            <span class="pill text-[9.5px] ${ERO_FEED_URL ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-amber-50 text-amber-700 border border-amber-200"}">${ERO_FEED_URL ? "Live" : "Lokal"}</span>
+          </div>
+          <button type="button" data-m1feedgo="ALL" class="text-[11px] font-bold text-orange-600 hover:underline cursor-pointer">Buka Feed / Buat Status &rarr;</button>
+        </div>
+        <div class="grid grid-cols-1 ${latest.length > 1 ? "lg:grid-cols-2" : ""} gap-2">${latestHtml}</div>
+      </div>
+    `;
+    targets.forEach((el) => { el.innerHTML = html; });
   }
   function renderEroFeed(skipRemote) {
     if (!$("eroFeedList")) return;
+    updateEroNotifPermBtn();
     if (ERO_FEED_URL && !skipRemote && !ERO_FEED_CACHE) syncEroFeedRemote();
     if ($("eroFeedSyncBadge")) {
       $("eroFeedSyncBadge").textContent = ERO_FEED_URL ? "Live Cloud Sync Aktif" : "Mode Lokal (Perangkat Ini · Siap Sambung Firebase)";
@@ -10109,8 +10335,13 @@ const RAW_DATA =
     const filt = STATE.eroFeedFilt || "ALL";
     const mySap = (AUTH_SESSION && AUTH_SESSION.sap) || "";
     const meUser = (AUTH_SESSION && AUTH_SESSION.user) || "guest";
+    const myName = (AUTH_SESSION && AUTH_SESSION.name) || "";
+    const mentionCount = posts.filter((p) => isMentionedInPost(p, myName)).length;
+    const mBtn = $("eroFeedFilter") ? $("eroFeedFilter").querySelector('[data-efilt="MENTION"]') : null;
+    if (mBtn) mBtn.textContent = mentionCount > 0 ? `@ Tag Saya (${mentionCount})` : "@ Tag Saya";
     const shown = posts.filter((p) => {
       if (filt === "ALL") return true;
+      if (filt === "MENTION") return isMentionedInPost(p, myName);
       if (filt === "STORE") return mySap ? p.sap === mySap : true;
       return p.tag === filt;
     });
@@ -10133,7 +10364,8 @@ const RAW_DATA =
             </div>
             <span class="pill text-[9.5px] border ${tagCls(p.tag)} shrink-0">${esc(p.tag)}</span>
           </div>
-          <div class="text-xs text-slate-800 leading-relaxed whitespace-pre-line">${esc(p.text)}</div>
+          ${p.text ? `<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-line">${formatEroFeedText(p.text)}</div>` : ""}
+          ${p.img ? `<div><img src="${esc(p.img)}" alt="Foto Jualan ${esc(p.author)}" data-efimg="${esc(p.id)}" class="rounded-xl border border-[var(--border)] max-h-80 w-auto object-cover cursor-pointer hover:opacity-95 transition" /></div>` : ""}
           <div class="flex items-center gap-3 pt-1 border-t border-[var(--border)]">
             <button type="button" data-eflike="${esc(p.id)}" class="text-[11px] font-semibold cursor-pointer ${liked ? "text-rose-600" : "text-[var(--muted-foreground)] hover:text-slate-900"}">&#9829; Suka (${(p.likes || []).length})</button>
             <span class="text-[11px] text-[var(--muted-foreground)]">&#128172; ${(p.replies || []).length} Balasan</span>
@@ -10146,14 +10378,15 @@ const RAW_DATA =
                     <span class="text-[11px] font-bold text-slate-900">${esc(rp.author)} <span class="font-normal text-[10px] text-[var(--muted-foreground)]">(${esc(rp.role)}${rp.sap ? " · " + esc(rp.sap) : ""})</span></span>
                     <span class="text-[9.5px] text-[var(--muted-foreground)]">${esc(rp.ts)}</span>
                   </div>
-                  <div class="text-[11px] text-slate-700">${esc(rp.text)}</div>
+                  <div class="text-[11px] text-slate-700">${formatEroFeedText(rp.text)}</div>
                 </div>
               `).join("")}
             </div>
           ` : ""}
-          <div class="flex items-center gap-1.5">
-            <input type="text" data-efreplyinput="${esc(p.id)}" placeholder="Tulis balasan..." class="ctrl flex-1" />
+          <div class="relative flex items-center gap-1.5">
+            <input type="text" data-efreplyinput="${esc(p.id)}" placeholder="Tulis balasan (ketik @ untuk tag)..." class="ctrl flex-1" />
             <button type="button" data-efreplybtn="${esc(p.id)}" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-white text-[11px] font-semibold text-slate-700 hover:bg-[var(--secondary)] cursor-pointer">Balas</button>
+            <div data-efreplymention="${esc(p.id)}" class="hidden absolute left-0 right-16 top-full mt-1 z-30 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-xl max-h-44 overflow-y-auto divide-y divide-[var(--border)]"></div>
           </div>
         </div>
       `;
@@ -11379,7 +11612,10 @@ const RAW_DATA =
       if (!c && !customTitle) return;
       $("compEvTitle").textContent = customTitle || `${c.name} (${c.ig})`;
       $("compEvSub").textContent = customSub || `${c.status} · ${c.upd || ""}`;
-      $("compEvIgLink").href = customUrl || (c ? c.url : "https://ibox.co.id/");
+      if ($("compEvIgLink")) {
+        $("compEvIgLink").classList.remove("hidden");
+        $("compEvIgLink").href = customUrl || (c ? c.url : "https://ibox.co.id/");
+      }
       $("compEvImg").src = (typeof COMP_EVIDENCE !== "undefined" && COMP_EVIDENCE[imgKey]) ? COMP_EVIDENCE[imgKey] : `competitor_evidence/${imgKey}`;
       $("compEvModal").classList.add("open");
     };
@@ -11475,10 +11711,180 @@ const RAW_DATA =
     if ($("rankOpSearch")) {
       $("rankOpSearch").addEventListener("input", (e) => { STATE.rankOpSearch = e.target.value; renderRankOp(getFilteredStores()); });
     }
+    const closeEroMentionPortal = () => {
+      if ($("eroFloatingMentionBox")) {
+        $("eroFloatingMentionBox").classList.add("hidden");
+        $("eroFloatingMentionBox").innerHTML = "";
+      }
+      ERO_ACTIVE_MENTION_INPUT = null;
+    };
+    const openEroMentionPortal = (inputEl) => {
+      const boxEl = $("eroFloatingMentionBox");
+      if (!inputEl || !boxEl) return;
+      const val = inputEl.value || "";
+      const pos = inputEl.selectionStart != null ? inputEl.selectionStart : val.length;
+      const before = val.slice(0, pos);
+      const m = before.match(/(?:^|\s)@([^\s@]*)$/);
+      if (!m) { closeEroMentionPortal(); return; }
+      const q = m[1].toLowerCase();
+      const list = getEroMentionCandidates().filter((c) => !q || `${c.name} ${c.sap} ${c.role}`.toLowerCase().includes(q)).slice(0, 10);
+      if (!list.length) { closeEroMentionPortal(); return; }
+      ERO_ACTIVE_MENTION_INPUT = inputEl;
+      boxEl.innerHTML = list.map((c) => `
+        <button type="button" data-fmname="${esc(c.name)}" class="w-full px-3 py-2 text-left hover:bg-[var(--secondary)] flex items-center justify-between gap-2 cursor-pointer">
+          <span class="text-xs font-bold text-slate-900 truncate">@${esc(c.name)}</span>
+          <span class="pill text-[9.5px] bg-[var(--secondary)] text-slate-600 border border-[var(--border)] shrink-0">${esc(c.role)}${c.sap ? " · " + esc(c.sap) : ""}</span>
+        </button>
+      `).join("");
+      const r = inputEl.getBoundingClientRect();
+      const w = Math.min(Math.max(r.width, 260), window.innerWidth - 24);
+      const left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
+      boxEl.style.left = left + "px";
+      boxEl.style.width = w + "px";
+      if (window.innerHeight - r.bottom < 220 && r.top > 220) {
+        boxEl.style.top = "auto";
+        boxEl.style.bottom = (window.innerHeight - r.top + 4) + "px";
+      } else {
+        boxEl.style.bottom = "auto";
+        boxEl.style.top = (r.bottom + 4) + "px";
+      }
+      boxEl.classList.remove("hidden");
+    };
+    if ($("eroFloatingMentionBox")) {
+      $("eroFloatingMentionBox").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-fmname]");
+        if (!btn || !ERO_ACTIVE_MENTION_INPUT) return;
+        const name = btn.getAttribute("data-fmname");
+        const inp = ERO_ACTIVE_MENTION_INPUT;
+        const val = inp.value || "";
+        const pos = inp.selectionStart != null ? inp.selectionStart : val.length;
+        const before = val.slice(0, pos);
+        const after = val.slice(pos);
+        const replaced = before.replace(/(^|\s)@([^\s@]*)$/, `$1@${name} `);
+        inp.value = replaced + after;
+        closeEroMentionPortal();
+        inp.focus();
+        const npos = replaced.length;
+        try { inp.setSelectionRange(npos, npos); } catch (_) {}
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("#eroFloatingMentionBox") && !e.target.closest("#eroFeedInput") && !e.target.closest("[data-efreplyinput]") && !e.target.closest("#eroFeedTagUserBtn")) {
+        closeEroMentionPortal();
+      }
+    });
+    if ($("eroFeedInput")) {
+      $("eroFeedInput").addEventListener("input", () => openEroMentionPortal($("eroFeedInput")));
+      $("eroFeedInput").addEventListener("click", () => openEroMentionPortal($("eroFeedInput")));
+    }
+    if ($("eroFeedTagUserBtn") && $("eroFeedInput")) {
+      $("eroFeedTagUserBtn").addEventListener("click", () => {
+        const inp = $("eroFeedInput");
+        const v = inp.value || "";
+        inp.value = v + (v && !/\s$/.test(v) ? " @" : "@");
+        inp.focus();
+        inp.dispatchEvent(new Event("input"));
+      });
+    }
+    const clearEroImgDraft = () => {
+      ERO_FEED_IMG_DRAFT = "";
+      if ($("eroFeedImgInput")) $("eroFeedImgInput").value = "";
+      if ($("eroFeedImgPreview")) $("eroFeedImgPreview").src = "";
+      if ($("eroFeedImgMeta")) $("eroFeedImgMeta").textContent = "";
+      if ($("eroFeedImgPreviewWrap")) $("eroFeedImgPreviewWrap").classList.add("hidden");
+    };
+    if ($("eroFeedImgBtn") && $("eroFeedImgInput")) {
+      $("eroFeedImgBtn").addEventListener("click", () => $("eroFeedImgInput").click());
+    }
+    if ($("eroFeedImgClear")) {
+      $("eroFeedImgClear").addEventListener("click", clearEroImgDraft);
+    }
+    if ($("eroFeedImgInput")) {
+      $("eroFeedImgInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 960;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              const sc = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * sc); h = Math.round(h * sc);
+            }
+            const cvs = document.createElement("canvas");
+            cvs.width = w; cvs.height = h;
+            const ctx = cvs.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = cvs.toDataURL("image/jpeg", 0.72);
+            ERO_FEED_IMG_DRAFT = dataUrl;
+            const kb = Math.round((dataUrl.length * 3 / 4) / 1024);
+            if ($("eroFeedImgPreview")) $("eroFeedImgPreview").src = dataUrl;
+            if ($("eroFeedImgMeta")) $("eroFeedImgMeta").textContent = `${w}×${h}px · ~${kb} KB (terkompresi otomatis)`;
+            if ($("eroFeedImgPreviewWrap")) $("eroFeedImgPreviewWrap").classList.remove("hidden");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if ($("eroFeedRefreshBtn")) {
+      $("eroFeedRefreshBtn").addEventListener("click", () => syncEroFeedRemote());
+    }
+    if ($("eroNotifPermBtn")) {
+      $("eroNotifPermBtn").addEventListener("click", async () => {
+        if (typeof Notification === "undefined") return;
+        try {
+          const perm = await Notification.requestPermission();
+          updateEroNotifPermBtn();
+          if (perm === "granted") {
+            new Notification("Notifikasi Komunitas ERO Aktif", { body: "Anda akan menerima pop-up jika ada rekan yang men-tag Anda." });
+          }
+        } catch (_) {}
+      });
+    }
+    const dismissEroTagToast = () => {
+      markSeenMentions(ERO_PENDING_MENTION_KEYS);
+      ERO_PENDING_MENTION_KEYS = [];
+      if ($("eroTagToast")) $("eroTagToast").classList.add("hidden");
+    };
+    if ($("eroTagToastClose")) $("eroTagToastClose").addEventListener("click", dismissEroTagToast);
+    if ($("eroTagToastDismiss")) $("eroTagToastDismiss").addEventListener("click", dismissEroTagToast);
+    if ($("eroTagToastGo")) {
+      $("eroTagToastGo").addEventListener("click", () => {
+        dismissEroTagToast();
+        STATE.eroFeedFilt = "MENTION";
+        if ($("eroFeedFilter")) {
+          $("eroFeedFilter").querySelectorAll("[data-efilt]").forEach((x) => x.classList.toggle("active", x.dataset.efilt === "MENTION"));
+        }
+        if (typeof setActiveTab === "function") setActiveTab("erofeed");
+        else {
+          const b = document.querySelector('[data-tab="erofeed"]');
+          if (b) b.click();
+        }
+        renderEroFeed(true);
+      });
+    }
+    document.addEventListener("click", (e) => {
+      const go = e.target.closest("[data-m1feedgo]");
+      if (!go) return;
+      const mode = go.getAttribute("data-m1feedgo") || "ALL";
+      STATE.eroFeedFilt = mode;
+      if ($("eroFeedFilter")) {
+        $("eroFeedFilter").querySelectorAll("[data-efilt]").forEach((x) => x.classList.toggle("active", x.dataset.efilt === mode));
+      }
+      if (typeof setActiveTab === "function") setActiveTab("erofeed");
+      else {
+        const b = document.querySelector('[data-tab="erofeed"]');
+        if (b) b.click();
+      }
+      renderEroFeed(true);
+    });
     if ($("eroFeedPostBtn")) {
       $("eroFeedPostBtn").addEventListener("click", () => {
         const txt = ($("eroFeedInput").value || "").trim();
-        if (!txt) return;
+        if (!txt && !ERO_FEED_IMG_DRAFT) return;
         const posts = ERO_FEED_CACHE || loadEroFeedLocal();
         const ts = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " WITA";
         posts.unshift({
@@ -11488,11 +11894,14 @@ const RAW_DATA =
           sap: (AUTH_SESSION && AUTH_SESSION.sap) || "BALI",
           tag: ($("eroFeedTag") && $("eroFeedTag").value) || "Closing",
           text: txt,
+          img: ERO_FEED_IMG_DRAFT || "",
           ts,
           likes: [],
           replies: []
         });
         $("eroFeedInput").value = "";
+        if ($("eroMentionBox")) $("eroMentionBox").classList.add("hidden");
+        clearEroImgDraft();
         saveEroFeedLocal(posts);
         renderEroFeed(true);
       });
@@ -11507,7 +11916,27 @@ const RAW_DATA =
       });
     }
     if ($("eroFeedList")) {
+      $("eroFeedList").addEventListener("input", (e) => {
+        const inp = e.target.closest("[data-efreplyinput]");
+        if (inp) openEroMentionPortal(inp);
+      });
       $("eroFeedList").addEventListener("click", (e) => {
+        const repInp = e.target.closest("[data-efreplyinput]");
+        if (repInp) { openEroMentionPortal(repInp); return; }
+        const imgEl = e.target.closest("[data-efimg]");
+        if (imgEl && $("compEvModal")) {
+          const pid = imgEl.getAttribute("data-efimg");
+          const posts = ERO_FEED_CACHE || loadEroFeedLocal();
+          const p = posts.find((x) => x.id === pid);
+          if (p && p.img) {
+            $("compEvTitle").textContent = `${p.author} (${p.role}${p.sap ? " · " + p.sap : ""})`;
+            $("compEvSub").textContent = `${p.tag} · ${p.ts}`;
+            if ($("compEvIgLink")) $("compEvIgLink").classList.add("hidden");
+            $("compEvImg").src = p.img;
+            $("compEvModal").classList.add("open");
+          }
+          return;
+        }
         const likeBtn = e.target.closest("[data-eflike]");
         if (likeBtn) {
           const pid = likeBtn.dataset.eflike;
