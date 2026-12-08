@@ -770,7 +770,21 @@
       </g>
 
       <!-- Glowing iBox Store Presence Nodes (Region 1 - Region 6) -->
-      <g filter="url(#nodeGlow)">
+      <style>
+        @keyframes mapNodePulse {
+          0%, 100% { opacity: 1; transform: scale(1); }
+          50% { opacity: 0.22; transform: scale(0.78); }
+        }
+        .map-pulse-nodes circle {
+          transform-box: fill-box;
+          transform-origin: center;
+          animation: mapNodePulse 2.8s ease-in-out infinite;
+        }
+        .map-pulse-nodes circle:nth-child(2n) { animation-delay: 0.6s; animation-duration: 3.2s; }
+        .map-pulse-nodes circle:nth-child(3n) { animation-delay: 1.3s; animation-duration: 2.5s; }
+        .map-pulse-nodes circle:nth-child(5n) { animation-delay: 1.9s; animation-duration: 3.5s; }
+      </style>
+      <g filter="url(#nodeGlow)" class="map-pulse-nodes">
         <!-- Medan, Pekanbaru, Batam, Palembang -->
         <circle cx="210" cy="305" r="5" fill="#fb923c"/>
         <circle cx="295" cy="395" r="4.5" fill="#f97316"/>
@@ -3062,8 +3076,8 @@
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
                 <th class="py-2 px-2 sticky-col-2 min-w-[180px]">Nama ERO</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Value Sales All</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Value Bolttech</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">Value Sales All (Exc VAT)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">Value Bolttech (Inc VAT)</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Qty</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">12m</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">24m</th>
@@ -3071,6 +3085,9 @@
                 <th class="py-2 px-2 text-right whitespace-nowrap">AR%</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">ASP</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Kontribusi Store %</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">Target Bolttech</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">Est. Achv%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">Tier</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Insentif MTD</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif</th>
               </tr>
@@ -3818,6 +3835,7 @@ const RAW_DATA =
     return ALL_COMPUTED().filter((m) => {
       const s = m.raw;
       if (AUTH_SESSION && (AUTH_SESSION.role === "SL" || AUTH_SESSION.role === "ERO") && s.sap !== AUTH_SESSION.sap) return false;
+      if (AUTH_SESSION && AUTH_SESSION.role === "BOLTTECH_PIC" && s.tsh !== "Ade Fajri") return false;
       if (STATE.region !== "ALL" && s.r !== STATE.region) return false;
       if (STATE.lob !== "ALL" && s.lob !== STATE.lob) return false;
       if (STATE.tsh !== "ALL" && s.tsh !== STATE.tsh) return false;
@@ -6052,7 +6070,7 @@ const RAW_DATA =
     const a = aggList(filtered);
     renderPillarKpis("boltKpis", [
       { label: "Bolttech AR% (vs iP+iPad+Mac+AW>1jt)", val: fPct(a.tecAr), pill: `${fNum(a.tq)} / ${fNum(a.dev4)}`, pillClass: "bg-indigo-50 text-indigo-700 border border-indigo-200/70", sub: `Base Device: ${fNum(a.dev)} + Watch >1jt: ${fNum(a.wtc)}` },
-      { label: "Total Value Bolttech (INC VAT)", val: fCur(a.tv), pill: `SOB ${fPct(a.tecSob)}`, pillClass: "bg-emerald-50 text-emerald-700 border border-emerald-200/70", sub: `Omset Sales (Exc VAT): ${fCur(a.net)}` },
+      { label: "Total Value Bolttech (INC VAT)", val: fCur(a.tv), pill: `SOB ${fPct(a.tecSob)}`, pillClass: "bg-emerald-50 text-emerald-700 border border-emerald-200/70", sub: `Omset Sales (${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}): ${fCur(a.net)}` },
       { label: "Paket 24 Bulan Mix%", val: fPct(a.p24), pill: `${fNum(a.t24)} pcs 24m`, pillClass: "bg-sky-50 text-sky-700 border border-sky-200/70", sub: `12 Bulan: ${fNum(a.t12)} pcs (${fPct(a.tq > 0 ? a.t12 / a.tq : 0)})` },
       { label: "Kontribusi Store Aktif Bolttech", val: `${filtered.filter((m) => m.tq > 0).length} / ${a.nos}`, pill: `ASP ${fCur(a.tq > 0 ? a.tv / a.tq : 0)}`, pillClass: "bg-slate-100 text-slate-700", sub: `Toko tanpa penjualan Bolttech: ${filtered.filter((m) => m.net > 0 && m.tq <= 0).length} toko` }
     ]);
@@ -10882,6 +10900,15 @@ const RAW_DATA =
       tabId = "bolttech";
     }
     STATE.tab = tabId;
+    const isBoltTab = tabId === "bolttech" || tabId === "ranktec";
+    const exVatBtn = document.querySelector('#taxSwitch [data-tax="ex"]');
+    const wtVatBtn = document.querySelector('#taxSwitch [data-tax="wt"]');
+    if (exVatBtn) exVatBtn.classList.toggle("hidden", isBoltTab);
+    if (isBoltTab) {
+      STATE.tax = "wt";
+      if (exVatBtn) exVatBtn.classList.remove("active");
+      if (wtVatBtn) wtVatBtn.classList.add("active");
+    }
     document.querySelectorAll(".nav-pill[data-tab], .nav-pill-sync[data-tab]").forEach((x) => {
       x.classList.toggle("active", x.dataset.tab === tabId);
     });
@@ -12620,15 +12647,20 @@ const RAW_DATA =
           if (!lbl.dataset.origLbl) lbl.dataset.origLbl = lbl.textContent;
           const eroDesk = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO" };
           const eroMob = { skustaff: "1. Saya", promoibox: "2. Promo", rankacc: "3. Acc", ranktec: "4. Bolttech", rankop: "5. Operator", erofeed: "6. Feed" };
+          const boltDesk = { bolttech: "1. Bolttech", ranktec: "2. Ranking Bolttech" };
+          const boltMob = { bolttech: "1. Bolttech", ranktec: "2. Rank Bolttech" };
           if (isEro && eroDesk[t]) {
             lbl.textContent = el.classList.contains("mob-dock-btn") ? eroMob[t] : eroDesk[t];
+          } else if (isBoltPic && boltDesk[t]) {
+            lbl.textContent = el.classList.contains("mob-dock-btn") ? boltMob[t] : boltDesk[t];
           } else {
             lbl.textContent = lbl.dataset.origLbl;
           }
         });
         ["fRegion","fLob","fTsh","fStore","fSales","fSearch","btnReset","btnExport","btnExportPdf","reconBar"].forEach((id) => {
-          if ($(id)) $(id).classList.toggle("hidden", isEro);
+          if ($(id)) $(id).classList.toggle("hidden", isEro || isBoltPic);
         });
+        if (isBoltPic) switchTab("bolttech");
         if (sess.role === "SL" || isEro) {
           const stObj = RAW_DATA.stores.find((s) => s.sap === sess.sap);
           if (stObj) { STATE.region = stObj.r; STATE.lob = stObj.lob; STATE.tsh = stObj.tsh; STATE.store = stObj.sap; }
