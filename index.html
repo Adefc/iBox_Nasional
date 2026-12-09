@@ -1523,8 +1523,9 @@
     <!-- TAB 5: Top 50 SKUs & 45 Frontliners -->
     <section id="tab-skustaff" class="tab-panel hidden space-y-4">
       <div id="menu1FeedEro"></div>
+      <div id="eroSummaryBox"></div>
       <div class="print-only border-b border-slate-300 pb-1.5 mb-2 font-bold text-sm text-slate-900">Slide 8 — Top 50 Artikel / SKU &amp; Top 45 Frontliners</div>
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+      <div id="skuStaffNatGrid" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div id="skuCard" class="card table-card p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -1709,6 +1710,9 @@
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="achv">Rev Achv%</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tecEstAchv">Est. Achv%</th>
                 <th class="py-2 px-2.5 text-right">Daily Need (100%)</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">Insentif MTD</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">Estimasi Insentif</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">More Insentif AR</th>
               </tr>
             </thead>
             <tbody id="boltBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -1984,6 +1988,9 @@
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="achv">Rev Achv%</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tecEstAchv">Est. Achv%</th>
                 <th class="py-2 px-2.5 text-right">Daily Need (100%)</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">Insentif MTD</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">Estimasi Insentif</th>
+                <th class="py-2 px-2.5 text-right whitespace-nowrap">More Insentif AR</th>
               </tr>
             </thead>
             <tbody id="medBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -5672,6 +5679,60 @@ const RAW_DATA =
 
   function renderSkuStaff(filtered = getFilteredStores()) {
     const isWt = STATE.tax === "wt";
+    const isEroUser = !!(AUTH_SESSION && AUTH_SESSION.role === "ERO");
+    if ($("skuStaffNatGrid")) $("skuStaffNatGrid").classList.toggle("hidden", isEroUser);
+    if ($("eroSummaryBox")) {
+      if (!isEroUser) {
+        $("eroSummaryBox").innerHTML = "";
+      } else {
+        const myRow = getEroRankingRows(filtered).find((r) => r.code === AUTH_SESSION.code || r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase());
+        if (myRow) {
+          $("eroSummaryBox").innerHTML = `
+            <div class="card p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">Pencapaian Saya — ${esc(myRow.name)}</h2>
+                  <p class="text-[11px] text-[var(--muted-foreground)]">${esc(myRow.sap)} · ${esc(myRow.sName)} · Periode ${pLabel()}</p>
+                </div>
+                <span class="pill bg-orange-500/15 text-orange-500 font-bold text-xs">NIK ${esc(myRow.code)}</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Total Sales (Exc VAT)</div>
+                  <div class="text-base font-extrabold text-slate-900 mt-0.5">${fCur(myRow.salesAll)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">iPhone: ${fNum(myRow.ip)} · Dev4: ${fNum(myRow.dev4)}</div>
+                </div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Accessories</div>
+                  <div class="text-base font-extrabold text-emerald-600 mt-0.5">${fCur(myRow.av)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">${fNum(myRow.accQ)} pcs · AR ${fPct(myRow.accAr)} · SOB ${fPct(myRow.accSob)}</div>
+                </div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Bolttech (Inc VAT)</div>
+                  <div class="text-base font-extrabold text-orange-500 mt-0.5">${fCur(myRow.tv)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">${fNum(myRow.tecQ)} unit (12m: ${fNum(myRow.t12)} · 24m: ${fNum(myRow.t24)}) · AR ${fPct(myRow.tecAr)}</div>
+                </div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Est. Insentif Bolttech</div>
+                  <div class="text-base font-extrabold text-indigo-600 mt-0.5">${fCur(myRow.tecIncEst || 0)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">MTD: ${fCur(myRow.tecIncMtd || 0)} (${((myRow.tecRate || 0.015) * 100).toFixed(1).replace(".0", "")}%)</div>
+                </div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Operator (TSel/ISAT/XL)</div>
+                  <div class="text-base font-extrabold text-sky-600 mt-0.5">${fCur(myRow.telV)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">${fNum(myRow.telQ)} SIM · AR ${fPct(myRow.telAr)}</div>
+                </div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
+                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Est. Insentif Operator</div>
+                  <div class="text-base font-extrabold text-emerald-600 mt-0.5">${fCur(myRow.opIncEst || 0)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">MTD: ${fCur(myRow.opIncMtd || 0)}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
     const sq = STATE.skuSearch.trim().toLowerCase();
     const catKey = STATE.skuCat || "ALL";
     const hasFilter = STATE.region !== "ALL" || STATE.lob !== "ALL" || STATE.tsh !== "ALL" ||
@@ -6237,9 +6298,9 @@ const RAW_DATA =
       const uRole = AUTH_SESSION && AUTH_SESSION.role;
       const uName = AUTH_SESSION && AUTH_SESSION.user;
       const showTsh = uName === "adefajri";
-      const showSl = uName === "adefajri" || uRole === "SL";
-      $("boltIncSection").classList.toggle("hidden", !showSl);
-      if (showSl) {
+      const showSl = uRole === "SL";
+      $("boltIncSection").classList.toggle("hidden", !(showSl || showTsh));
+      if (showSl || showTsh) {
         const M_b = RAW_DATA.meta || {};
         const bEstScale = (STATE.period === "DEC" && (M_b.decDaysElapsed || 0) > 0) ? (31 / M_b.decDaysElapsed)
           : ((STATE.period === "NOV" && (M_b.novDaysElapsed || 0) > 0 && M_b.novDaysElapsed < 30) ? (30 / M_b.novDaysElapsed) : 1);
@@ -6248,19 +6309,36 @@ const RAW_DATA =
         const slAddAr = (ar) => ar >= 0.35 ? 1500000 : (ar >= 0.30 ? 1250000 : (ar >= 0.25 ? 1000000 : (ar >= 0.20 ? 750000 : 0)));
         const tshAddAr = (ar) => ar >= 0.35 ? 3000000 : (ar >= 0.30 ? 2200000 : (ar >= 0.25 ? 1500000 : (ar >= 0.20 ? 1200000 : (ar > 0.15 ? 1000000 : 0))));
 
-        if ($("boltIncBadge")) $("boltIncBadge").textContent = showTsh ? "Akses TSH (adefajri) · SL + TSH" : `Store Leader · ${AUTH_SESSION.sap || ""}`;
+        if ($("boltIncBadge")) $("boltIncBadge").textContent = showTsh ? "Akses TSH (adefajri) · Semua TSH Region 4" : `Store Leader · ${AUTH_SESSION.sap || ""}`;
         if ($("boltTshIncBox")) {
           $("boltTshIncBox").classList.toggle("hidden", !showTsh);
           if (showTsh) {
             const tshAchv = a.tgt > 0 ? (a.net / a.tgt) : 0;
             const tshEstAchv = a.tgt > 0 ? ((a.net * bEstScale) / a.tgt) : 0;
-            const [r12m, r24m] = tshRates(tshAchv);
+            const [r12m, r24m] = tshRates(tshEstAchv);
             const [r12e, r24e] = tshRates(tshEstAchv);
             const tUnitMtd = (a.t12 * r12m) + (a.t24 * r24m);
             const tAddMtd = tshAddAr(a.tecAr);
             const tTotMtd = tUnitMtd + tAddMtd;
             const tUnitEst = ((a.t12 * bEstScale) * r12e) + ((a.t24 * bEstScale) * r24e);
             const tTotEst = tUnitEst + tAddMtd;
+            const reg4ByTsh = new Map();
+            ALL_COMPUTED().filter((m) => m.raw.r === "Region 4").forEach((m) => {
+              const tn = m.raw.tsh || "Unknown";
+              if (!reg4ByTsh.has(tn)) reg4ByTsh.set(tn, []);
+              reg4ByTsh.get(tn).push(m);
+            });
+            const reg4Rows = Array.from(reg4ByTsh.entries()).map(([tn, list]) => {
+              const ta = aggList(list);
+              const ach = ta.tgt > 0 ? (ta.net / ta.tgt) : 0;
+              const eAch = ta.tgt > 0 ? ((ta.net * bEstScale) / ta.tgt) : 0;
+              const [m12, m24] = tshRates(eAch);
+              const [e12, e24] = tshRates(eAch);
+              const addAr = tshAddAr(ta.tecAr);
+              const mtd = (ta.t12 * m12) + (ta.t24 * m24) + addAr;
+              const est = ((ta.t12 * bEstScale) * e12) + ((ta.t24 * bEstScale) * e24) + addAr;
+              return { tn, cnt: list.length, ta, ach, eAch, mtd, est };
+            }).sort((x, y) => y.est - x.est);
             $("boltTshIncBox").innerHTML = `
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-xl border border-orange-200 bg-orange-50/50 p-3">
                 <div><div class="text-[10px] font-bold text-slate-600">TSH Rev Achv% &amp; AR%</div><div class="text-sm font-extrabold text-slate-900">${fPct(tshAchv)} · AR ${fPct(a.tecAr)}</div><div class="text-[10px] text-[var(--muted-foreground)]">12m: ${fNum(a.t12)} · 24m: ${fNum(a.t24)} (${filtered.length} toko)</div></div>
@@ -6268,10 +6346,20 @@ const RAW_DATA =
                 <div><div class="text-[10px] font-bold text-emerald-700">Total Insentif TSH MTD</div><div class="text-base font-extrabold text-emerald-700">${fCur(tTotMtd)}</div><div class="text-[10px] text-[var(--muted-foreground)]">Periode ${pLabel()}</div></div>
                 <div><div class="text-[10px] font-bold text-indigo-700">Estimasi Insentif TSH</div><div class="text-base font-extrabold text-indigo-700">${fCur(tTotEst)}</div><div class="text-[10px] text-[var(--muted-foreground)]">Proyeksi Achv ${fPct(tshEstAchv)}</div></div>
               </div>
+              <div class="mt-3 scroll-x">
+                <div class="text-xs font-bold text-slate-800 mb-1.5">Estimasi Insentif TSH — Semua TSH Region 4</div>
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead><tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]"><th class="py-1.5 px-2">Nama TSH</th><th class="py-1.5 px-2 text-right">Store</th><th class="py-1.5 px-2 text-right">12m / 24m</th><th class="py-1.5 px-2 text-right">AR%</th><th class="py-1.5 px-2 text-right">Est. Achv%</th><th class="py-1.5 px-2 text-right">Insentif MTD</th><th class="py-1.5 px-2 text-right">Estimasi Insentif</th></tr></thead>
+                  <tbody class="divide-y divide-[var(--border)] tabular-nums">${reg4Rows.map((r) => `<tr class="${r.tn === "Ade Fajri" ? "bg-orange-500/10 font-semibold" : ""}"><td class="py-1.5 px-2 font-bold">${esc(r.tn)}</td><td class="py-1.5 px-2 text-right">${r.cnt}</td><td class="py-1.5 px-2 text-right">${fNum(r.ta.t12)} / ${fNum(r.ta.t24)}</td><td class="py-1.5 px-2 text-right">${fPct(r.ta.tecAr)}</td><td class="py-1.5 px-2 text-right">${fPct(r.eAch)}</td><td class="py-1.5 px-2 text-right font-bold text-emerald-700">${fCur(r.mtd)}</td><td class="py-1.5 px-2 text-right font-bold text-indigo-700">${fCur(r.est)}</td></tr>`).join("")}</tbody>
+                </table>
+              </div>
             `;
           }
         }
-        if ($("boltIncBody")) {
+        if ($("boltIncBody") && $("boltIncBody").closest(".scroll-x")) {
+          $("boltIncBody").closest(".scroll-x").classList.toggle("hidden", !showSl);
+        }
+        if ($("boltIncBody") && showSl) {
           $("boltIncBody").innerHTML = sorted.map((m, idx) => {
             const achv = m.achv || 0;
             const estAchv = m.estAchv || achv;
@@ -6346,6 +6434,9 @@ const RAW_DATA =
         <td class="py-2 px-2.5 text-right">${(() => { const tt = sorted.reduce((x, r) => x + Number(r.raw.tec_tgt || 0), 0); return tt > 0 ? fPct(a.tv / tt) : "—"; })()}</td>
         <td class="py-2 px-2.5 text-right">${(() => { const tt = sorted.reduce((x, r) => x + Number(r.raw.tec_tgt || 0), 0); const tve = sorted.reduce((x, r) => x + (r.tvEst || 0), 0); return tt > 0 ? fPct(tve / tt) : "—"; })()}</td>
         <td class="py-2 px-2.5 text-right font-bold bg-amber-500/15 text-amber-400">${(() => { const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8)); const totDn = sorted.reduce((x, r) => { const tt = Number(r.raw.tec_tgt || 0); return x + (tt > 0 ? Math.max(0, tt - r.tv) / remD : 0); }, 0); return totDn > 0 ? fCur(totDn) : "—"; })()}</td>
+        <td class="py-2 px-2.5 text-right font-bold text-emerald-600">${(() => { if (AUTH_SESSION && AUTH_SESSION.role === "SL") return "—"; const tt = sorted.reduce((x, r) => x + Number(r.raw.tec_tgt || 0), 0); const tve = sorted.reduce((x, r) => x + (r.tvEst || 0), 0); const eAc = tt > 0 ? (tve / tt) : 1.01; const tshR = (ac) => ac > 1 ? [7700,30800] : (ac > 0.85 ? [5700,23000] : (ac > 0.6 ? [4800,15400] : [2700,11500])); const tshA = (ar) => ar >= 0.35 ? 3000000 : (ar >= 0.3 ? 2200000 : (ar >= 0.25 ? 1500000 : (ar >= 0.2 ? 1200000 : (ar > 0.15 ? 1000000 : 0)))); const [r1, r2] = tshR(eAc); return fCur((a.t12 * r1) + (a.t24 * r2) + tshA(a.tecAr || 0)); })()}</td>
+        <td class="py-2 px-2.5 text-right font-bold text-indigo-600">${(() => { if (AUTH_SESSION && AUTH_SESSION.role === "SL") return "—"; const Mb = RAW_DATA.meta || {}; const sc = (STATE.period === "DEC" && (Mb.decDaysElapsed || 0) > 0) ? (31 / Mb.decDaysElapsed) : 1; const tt = sorted.reduce((x, r) => x + Number(r.raw.tec_tgt || 0), 0); const tve = sorted.reduce((x, r) => x + (r.tvEst || 0), 0); const eAc = tt > 0 ? (tve / tt) : 1.01; const tshR = (ac) => ac > 1 ? [7700,30800] : (ac > 0.85 ? [5700,23000] : (ac > 0.6 ? [4800,15400] : [2700,11500])); const tshA = (ar) => ar >= 0.35 ? 3000000 : (ar >= 0.3 ? 2200000 : (ar >= 0.25 ? 1500000 : (ar >= 0.2 ? 1200000 : (ar > 0.15 ? 1000000 : 0)))); const [r1, r2] = tshR(eAc); return fCur(((a.t12 * sc) * r1) + ((a.t24 * sc) * r2) + tshA(a.tecAr || 0)); })()}</td>
+        <td class="py-2 px-2.5 text-right whitespace-nowrap">${(() => { if (AUTH_SESSION && AUTH_SESSION.role === "SL") return "—"; const ar = a.tecAr || 0; if (ar >= 0.35) return '<span class="text-emerald-600 font-bold">Max Tier (+3 Jt)</span>'; const [tgt, lbl] = ar <= 0.15 ? [0.151, "+1 Jt"] : (ar < 0.2 ? [0.2, "+1,2 Jt"] : (ar < 0.25 ? [0.25, "+1,5 Jt"] : (ar < 0.3 ? [0.3, "+2,2 Jt"] : [0.35, "+3 Jt"]))); return `<span class="text-amber-500 font-semibold">+${((tgt - ar) * 100).toFixed(1)}pp → ${lbl}</span>`; })()}</td>
       </tr>
     `;
     $("boltBody").innerHTML = boltTotRow + sorted.map((m, idx) => {
@@ -6382,6 +6473,9 @@ const RAW_DATA =
           <td class="py-2 px-2.5 text-right font-bold" style="color:${Number(s.tec_tgt || 0) > 0 ? (m.tv / s.tec_tgt >= 1 ? "var(--success)" : "var(--warning)") : "var(--muted-foreground)"}">${Number(s.tec_tgt || 0) > 0 ? fPct(m.tv / s.tec_tgt) : "—"}</td>
           <td class="py-2 px-2.5 text-right font-bold" style="color:${Number(s.tec_tgt || 0) > 0 ? (m.tvEst / s.tec_tgt >= 1 ? "var(--success)" : (m.tvEst / s.tec_tgt >= 0.8 ? "var(--warning)" : "var(--error)")) : "var(--muted-foreground)"}">${Number(s.tec_tgt || 0) > 0 ? fPct(m.tvEst / s.tec_tgt) : "—"}</td>
           <td class="py-2 px-2.5 text-right font-bold ${Number(s.tec_tgt || 0) > 0 && s.tec_tgt > m.tv ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${(() => { const tt = Number(s.tec_tgt || 0); if (tt <= 0) return "—"; const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8)); const g = Math.max(0, tt - m.tv); return g > 0 ? fCur(g / remD) : "—"; })()}</td>
+          <td class="py-2 px-2.5 text-right font-bold text-emerald-600">${(() => { const tt = Number(s.tec_tgt || 0); const a = tt > 0 ? (m.tvEst / tt) : 1.01; const [r1, r2] = a > 1 ? [9000,35900] : (a > 0.85 ? [6700,26900] : (a > 0.6 ? [5600,17900] : [3150,13000])); const add = m.tecAr >= 0.35 ? 1500000 : (m.tecAr >= 0.3 ? 1250000 : (m.tecAr >= 0.25 ? 1000000 : (m.tecAr >= 0.2 ? 750000 : 0))); return fCur((m.t12 * r1) + (m.t24 * r2) + add); })()}</td>
+          <td class="py-2 px-2.5 text-right font-bold text-indigo-600">${(() => { const Mb = RAW_DATA.meta || {}; const sc = (STATE.period === "DEC" && (Mb.decDaysElapsed || 0) > 0) ? (31 / Mb.decDaysElapsed) : 1; const tt = Number(s.tec_tgt || 0); const a = tt > 0 ? (m.tvEst / tt) : 1.01; const [r1, r2] = a > 1 ? [9000,35900] : (a > 0.85 ? [6700,26900] : (a > 0.6 ? [5600,17900] : [3150,13000])); const add = m.tecAr >= 0.35 ? 1500000 : (m.tecAr >= 0.3 ? 1250000 : (m.tecAr >= 0.25 ? 1000000 : (m.tecAr >= 0.2 ? 750000 : 0))); return fCur(((m.t12 * sc) * r1) + ((m.t24 * sc) * r2) + add); })()}</td>
+          <td class="py-2 px-2.5 text-right whitespace-nowrap">${(() => { const ar = m.tecAr || 0; if (ar >= 0.35) return '<span class="text-emerald-600 font-bold">Max Tier (+1,5 Jt)</span>'; const [tgt, lbl] = ar < 0.2 ? [0.2, "+750rb"] : (ar < 0.25 ? [0.25, "+1 Jt"] : (ar < 0.3 ? [0.3, "+1,25 Jt"] : [0.35, "+1,5 Jt"])); return `<span class="text-amber-500 font-semibold">+${((tgt - ar) * 100).toFixed(1)}pp → ${lbl}</span>`; })()}</td>
         </tr>
       `;
     }).join("");
