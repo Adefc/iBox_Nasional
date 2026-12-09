@@ -1707,6 +1707,7 @@
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tec_tgt">Target Bolttech</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="achv">Rev Achv%</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tecEstAchv">Est. Achv%</th>
+                <th class="py-2 px-2.5 text-right">Daily Need (100%)</th>
               </tr>
             </thead>
             <tbody id="boltBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -1981,6 +1982,7 @@
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tgt">Target Store</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="achv">Rev Achv%</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tecEstAchv">Est. Achv%</th>
+                <th class="py-2 px-2.5 text-right">Daily Need (100%)</th>
               </tr>
             </thead>
             <tbody id="medBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -3109,6 +3111,7 @@
                 <th class="py-2 px-2 text-right whitespace-nowrap">Kontribusi Store %</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Target Bolttech</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Est. Achv%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">Daily Need (120%)</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Tier</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Insentif MTD</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif</th>
@@ -6338,6 +6341,7 @@ const RAW_DATA =
         <td class="py-2 px-2.5 text-right">${(() => { const tt = sorted.reduce((x, r) => x + Number(r.raw.tec_tgt || 0), 0); return tt > 0 ? fCur(tt) : "—"; })()}</td>
         <td class="py-2 px-2.5 text-right">${(() => { const tt = sorted.reduce((x, r) => x + Number(r.raw.tec_tgt || 0), 0); return tt > 0 ? fPct(a.tv / tt) : "—"; })()}</td>
         <td class="py-2 px-2.5 text-right">${(() => { const tt = sorted.reduce((x, r) => x + Number(r.raw.tec_tgt || 0), 0); const tve = sorted.reduce((x, r) => x + (r.tvEst || 0), 0); return tt > 0 ? fPct(tve / tt) : "—"; })()}</td>
+        <td class="py-2 px-2.5 text-right font-bold bg-amber-500/15 text-amber-400">${(() => { const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8)); const totDn = sorted.reduce((x, r) => { const tt = Number(r.raw.tec_tgt || 0); return x + (tt > 0 ? Math.max(0, tt - r.tv) / remD : 0); }, 0); return totDn > 0 ? fCur(totDn) : "—"; })()}</td>
       </tr>
     `;
     $("boltBody").innerHTML = boltTotRow + sorted.map((m, idx) => {
@@ -6372,6 +6376,7 @@ const RAW_DATA =
           <td class="py-2 px-2.5 text-right text-[var(--muted-foreground)]">${Number(s.tec_tgt || 0) > 0 ? fCur(s.tec_tgt) : "—"}</td>
           <td class="py-2 px-2.5 text-right font-bold" style="color:${Number(s.tec_tgt || 0) > 0 ? (m.tv / s.tec_tgt >= 1 ? "var(--success)" : "var(--warning)") : "var(--muted-foreground)"}">${Number(s.tec_tgt || 0) > 0 ? fPct(m.tv / s.tec_tgt) : "—"}</td>
           <td class="py-2 px-2.5 text-right font-bold" style="color:${Number(s.tec_tgt || 0) > 0 ? (m.tvEst / s.tec_tgt >= 1 ? "var(--success)" : (m.tvEst / s.tec_tgt >= 0.8 ? "var(--warning)" : "var(--error)")) : "var(--muted-foreground)"}">${Number(s.tec_tgt || 0) > 0 ? fPct(m.tvEst / s.tec_tgt) : "—"}</td>
+          <td class="py-2 px-2.5 text-right font-bold ${Number(s.tec_tgt || 0) > 0 && s.tec_tgt > m.tv ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${(() => { const tt = Number(s.tec_tgt || 0); if (tt <= 0) return "—"; const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8)); const g = Math.max(0, tt - m.tv); return g > 0 ? fCur(g / remD) : "—"; })()}</td>
         </tr>
       `;
     }).join("");
@@ -11900,6 +11905,7 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap">${fPct(r.tecContrib)}</td>
         <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${r.stTgt > 0 ? fCur(r.stTgt) : "—"}</td>
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${r.stTgt > 0 ? (r.stEstAchv >= 1 ? "var(--success)" : (r.stEstAchv >= 0.8 ? "var(--warning)" : "var(--error)")) : "var(--muted-foreground)"}">${r.stTgt > 0 ? fPct(r.stEstAchv) : "—"}</td>
+        <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap ${r.stTgt > 0 && (r.stTgt * 1.2) > r.tv ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${(() => { if (r.stTgt <= 0) return "—"; const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8)); const g = Math.max(0, (r.stTgt * 1.2) - r.tv); return g > 0 ? fCur(g / remD) : "—"; })()}</td>
         <td class="py-1.5 px-2 text-right font-bold text-slate-700 whitespace-nowrap">${((r.tecRate || 0.015) * 100).toFixed(1).replace(".0", "")}%</td>
         <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${fCur(r.tecIncMtd || 0)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fCur(r.tecIncEst || 0)}</td>
