@@ -1706,7 +1706,7 @@
                 <th class="py-2 px-2.5 text-center">Status</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tec_tgt">Target Bolttech</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="achv">Rev Achv%</th>
-                <th class="py-2 px-2.5 text-right sortable" data-bsort="estAchv">Est. Achv%</th>
+                <th class="py-2 px-2.5 text-right sortable" data-bsort="tecEstAchv">Est. Achv%</th>
               </tr>
             </thead>
             <tbody id="boltBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -1806,14 +1806,14 @@
                 <th class="py-2 px-2.5 text-right sortable" data-osort="telv">Total Value</th>
                 <th class="py-2 px-2.5 text-right sortable" data-osort="telAr">Operator AR%</th>
                 <th class="py-2 px-2.5 text-right sortable" data-osort="telSob">Operator SOB%</th>
-                <th id="opPrevArHdr" class="py-2 px-2.5 text-right">Nov AR%</th>
-                <th class="py-2 px-2.5 text-center">Status</th>
-                <th class="py-2 px-2.5 text-right">Tgt Telkomsel</th>
-                <th class="py-2 px-2.5 text-right">Est. TSEL%</th>
-                <th class="py-2 px-2.5 text-right">Tgt Indosat</th>
-                <th class="py-2 px-2.5 text-right">Est. ISAT%</th>
-                <th class="py-2 px-2.5 text-right">Tgt XL</th>
-                <th class="py-2 px-2.5 text-right">Est. XL%</th>
+                <th id="opPrevArHdr" class="py-2 px-2.5 text-right sortable" data-osort="prevTelAr">Nov AR%</th>
+                <th class="py-2 px-2.5 text-center sortable" data-osort="telStatus">Status</th>
+                <th class="py-2 px-2.5 text-right sortable" data-osort="tsTgt">Tgt Telkomsel</th>
+                <th class="py-2 px-2.5 text-right sortable" data-osort="tsEstPct">Est. TSEL%</th>
+                <th class="py-2 px-2.5 text-right sortable" data-osort="isTgt">Tgt Indosat</th>
+                <th class="py-2 px-2.5 text-right sortable" data-osort="isEstPct">Est. ISAT%</th>
+                <th class="py-2 px-2.5 text-right sortable" data-osort="xlTgt">Tgt XL</th>
+                <th class="py-2 px-2.5 text-right sortable" data-osort="xlEstPct">Est. XL%</th>
               </tr>
             </thead>
             <tbody id="opBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -1848,6 +1848,28 @@
               </tr>
             </thead>
             <tbody id="opTenorBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+        <div class="scroll-x">
+          <table class="w-full text-left border-collapse text-xs" id="opProvStoreTable">
+            <thead class="sticky top-0 bg-[var(--card)] z-10">
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 px-2 sticky-col-idx">#</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[200px]">Store (<span id="opProvStoreLbl">Semua</span>)</th>
+                <th class="py-2 px-2 text-right">Target</th>
+                <th class="py-2 px-2 text-right">MTD</th>
+                <th class="py-2 px-2 text-right">MTD %</th>
+                <th class="py-2 px-2 text-right">Est.</th>
+                <th class="py-2 px-2 text-right">Est. %</th>
+                <th class="py-2 px-2 text-right">Gap (<span id="opProvGapLbl">Thr</span>)</th>
+                <th class="py-2 px-2 text-right">Daily (<span id="opProvDailyLbl">W50</span>)</th>
+                <th class="py-2 px-2 text-right">6m</th>
+                <th class="py-2 px-2 text-right">12m</th>
+                <th class="py-2 px-2 text-right">24m</th>
+                <th class="py-2 px-2 text-right">Total Qty</th>
+              </tr>
+            </thead>
+            <tbody id="opProvStoreBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
           </table>
         </div>
         <div class="scroll-x max-h-[380px]">
@@ -1958,7 +1980,7 @@
                 <th class="py-2 px-2.5 text-center">Status</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="tgt">Target Store</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="achv">Rev Achv%</th>
-                <th class="py-2 px-2.5 text-right sortable" data-bsort="estAchv">Est. Achv%</th>
+                <th class="py-2 px-2.5 text-right sortable" data-bsort="tecEstAchv">Est. Achv%</th>
               </tr>
             </thead>
             <tbody id="medBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -2732,7 +2754,7 @@
             <h2 class="text-sm font-bold text-slate-900">Ringkasan Promo &amp; Cashback iBox by Category</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">Klik promo mana saja untuk melihat Syarat &amp; Ketentuan (TnC) lengkap · Sumber: PL iBox, ibox.co.id &amp; @iboxindonesia</p>
           </div>
-          <button id="openPlPdfBtn" type="button" class="btn-sorvo-primary px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0">&#128196; Lihat Isi PDF PL</button>
+          <button id="openPlPdfBtn" type="button" class="px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/35 ring-2 ring-orange-300/80 hover:scale-[1.02] active:scale-[0.99] transition-all flex items-center gap-2 cursor-pointer shrink-0">&#128196; Lihat PL Terupdate (PDF)</button>
         </div>
         <div id="promoCatGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
       </div>
@@ -5694,6 +5716,88 @@ const RAW_DATA =
     if (RAW_DATA.artCat && RAW_DATA.storeSkus) {
       const catNames = RAW_DATA.skuCats || [];
       const artCat = RAW_DATA.artCat;
+      if ($("opProvStoreBody")) {
+        const pv = STATE.opProv || "ALL";
+        if ($("opProvStoreLbl")) $("opProvStoreLbl").textContent = pv === "TSEL" ? "Telkomsel" : (pv === "ISAT" ? "Indosat" : (pv === "XL" ? "XL" : "Semua"));
+        const storeTen = new Map();
+        (RAW_DATA.opSkus || []).forEach((r) => {
+          const [mo, sap, prov, ten, , , q] = r;
+          if (mo !== perKey || !scopeSaps.has(sap)) return;
+          const pKey = prov === "ISAT" ? "ISAT" : (prov === "XL" ? "XL" : "TSEL");
+          if (pv !== "ALL" && pKey !== pv) return;
+          if (!storeTen.has(sap)) storeTen.set(sap, { m6: 0, m12: 0, m24: 0, q: 0 });
+          const st = storeTen.get(sap);
+          const qty = Number(q || 0);
+          if (ten === "6M") st.m6 += qty;
+          else if (ten === "12M") st.m12 += qty;
+          else if (ten === "24M") st.m24 += qty;
+          st.q += qty;
+        });
+        const activeDays = Math.max(1, (RAW_DATA.meta && RAW_DATA.meta.decDays) || 8);
+        const w50Elapsed = Math.min(7, Math.max(1, activeDays - 6));
+        const remWeekDays = Math.max(1, 7 - w50Elapsed);
+        const threshRatio = pv === "TSEL" ? 0.7 : 0.8;
+        if ($("opProvGapLbl")) $("opProvGapLbl").textContent = pv === "ALL" ? "Thr 70/80%" : `Thr ${Math.round(threshRatio * 100)}%`;
+        if ($("opProvDailyLbl")) $("opProvDailyLbl").textContent = `W50 · ${remWeekDays}h`;
+        const psRows = filtered.map((m) => {
+          const s = m.raw;
+          const tgt = pv === "TSEL" ? Number(s.ts_tgt || 0) : (pv === "ISAT" ? Number(s.is_tgt || 0) : (pv === "XL" ? Number(s.xl_tgt || 0) : (Number(s.ts_tgt || 0) + Number(s.is_tgt || 0) + Number(s.xl_tgt || 0))));
+          const tgtThr = pv === "ALL"
+            ? (Number(s.ts_tgt || 0) * 0.7 + Number(s.is_tgt || 0) * 0.8 + Number(s.xl_tgt || 0) * 0.8)
+            : (tgt * threshRatio);
+          const mtd = pv === "TSEL" ? m.tsv : (pv === "ISAT" ? m.isv : (pv === "XL" ? m.xlv : m.telv));
+          const est = m.net > 0 ? mtd * (m.est / m.net) : mtd;
+          const pct = tgt > 0 ? mtd / tgt : 0;
+          const estPct = tgt > 0 ? est / tgt : 0;
+          const gap = tgtThr - mtd;
+          const daily = gap > 0 ? gap / remWeekDays : 0;
+          const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0 };
+          return { s, tgt, tgtThr, mtd, est, pct, estPct, gap, daily, ten };
+        }).sort((a, b) => b.estPct - a.estPct || b.mtd - a.mtd);
+        const psTot = psRows.reduce((a, r) => {
+          a.tgt += r.tgt; a.tgtThr += r.tgtThr; a.mtd += r.mtd; a.est += r.est; a.m6 += r.ten.m6; a.m12 += r.ten.m12; a.m24 += r.ten.m24; a.q += r.ten.q;
+          return a;
+        }, { tgt: 0, tgtThr: 0, mtd: 0, est: 0, m6: 0, m12: 0, m24: 0, q: 0 });
+        const totGap = psTot.tgtThr - psTot.mtd;
+        const totDaily = totGap > 0 ? totGap / remWeekDays : 0;
+        const totPct = psTot.tgt > 0 ? psTot.mtd / psTot.tgt : 0;
+        const totEstPct = psTot.tgt > 0 ? psTot.est / psTot.tgt : 0;
+        const bodyHtml = psRows.map((r, i) => `
+          <tr class="hover:bg-[var(--secondary)]">
+            <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
+            <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="font-semibold text-[var(--foreground)]">${esc(r.s.n)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.s.sap)}</div></td>
+            <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${r.tgt > 0 ? fCur(r.tgt) : "—"}</td>
+            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fCur(r.mtd)}</td>
+            <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${r.tgt > 0 ? (r.pct >= 1 ? "var(--success)" : (r.pct >= 0.7 ? "var(--warning)" : "var(--error)")) : "var(--muted-foreground)"}">${r.tgt > 0 ? fPct(r.pct) : "—"}</td>
+            <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.est)}</td>
+            <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${r.tgt > 0 ? (r.estPct >= 1 ? "var(--success)" : "var(--error)") : "var(--muted-foreground)"}">${r.tgt > 0 ? fPct(r.estPct) : "—"}</td>
+            <td class="py-1.5 px-2 text-right whitespace-nowrap" style="color:${r.gap <= 0 ? "var(--success)" : "var(--error)"}">${r.tgt > 0 ? (r.gap <= 0 ? `(${fCur(Math.abs(r.gap))})` : fCur(r.gap)) : "—"}</td>
+            <td class="py-1.5 px-2 text-right whitespace-nowrap font-bold ${r.daily > 0 ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${r.daily > 0 ? fCur(r.daily) : "—"}</td>
+            <td class="py-1.5 px-2 text-right ${r.ten.m6 === 0 ? "bg-rose-500/15 text-rose-500 font-bold" : ""}">${fNum(r.ten.m6)}</td>
+            <td class="py-1.5 px-2 text-right ${r.ten.m12 === 0 ? "bg-rose-500/15 text-rose-500 font-bold" : ""}">${fNum(r.ten.m12)}</td>
+            <td class="py-1.5 px-2 text-right font-bold ${r.ten.m24 === 0 ? "bg-rose-500/25 text-rose-500 ring-1 ring-inset ring-rose-500/40" : "text-emerald-600"}">${fNum(r.ten.m24)}</td>
+            <td class="py-1.5 px-2 text-right font-bold">${fNum(r.ten.q)}</td>
+          </tr>
+        `).join("");
+        const grandRow = `
+          <tr class="bg-slate-500/10 font-bold border-t-2 border-[var(--border)]">
+            <td class="py-2 px-2 sticky-col-idx">Σ</td>
+            <td class="py-2 px-2 sticky-col-2">GRAND TOTAL (${psRows.length} toko)</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${psTot.tgt > 0 ? fCur(psTot.tgt) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${fCur(psTot.mtd)}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${psTot.tgt > 0 ? fPct(totPct) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${fCur(psTot.est)}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap" style="color:${psTot.tgt > 0 ? (totEstPct >= 1 ? "var(--success)" : "var(--error)") : "var(--muted-foreground)"}">${psTot.tgt > 0 ? fPct(totEstPct) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap" style="color:${totGap <= 0 ? "var(--success)" : "var(--error)"}">${psTot.tgt > 0 ? (totGap <= 0 ? `(${fCur(Math.abs(totGap))})` : fCur(totGap)) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap ${totDaily > 0 ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${totDaily > 0 ? fCur(totDaily) : "—"}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.m6)}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.m12)}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.m24)}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.q)}</td>
+          </tr>
+        `;
+        $("opProvStoreBody").innerHTML = bodyHtml + grandRow;
+      }
       const skuMap = new Map();
       const addPeriodMap = (pMap, includePeriod) => {
         if (!pMap) return;
@@ -6001,9 +6105,24 @@ const RAW_DATA =
 
   function sortStoresBy(list, sortObj) {
     const { key, dir } = sortObj;
+    const getSortVal = (m) => {
+      if (key === "n") return m.raw.n;
+      if (key === "tsh") return m.raw.tsh;
+      if (key === "prevTelAr") return octBaselines(m.raw).telAr;
+      if (key === "telStatus") return m.telAr - octBaselines(m.raw).telAr;
+      if (key === "tsTgt") return Number(m.raw.ts_tgt || 0);
+      if (key === "tsEstPct") { const t = Number(m.raw.ts_tgt || 0); return t > 0 ? ((m.net > 0 ? m.tsv * (m.est / m.net) : m.tsv) / t) : -1; }
+      if (key === "isTgt") return Number(m.raw.is_tgt || 0);
+      if (key === "isEstPct") { const t = Number(m.raw.is_tgt || 0); return t > 0 ? ((m.net > 0 ? m.isv * (m.est / m.net) : m.isv) / t) : -1; }
+      if (key === "xlTgt") return Number(m.raw.xl_tgt || 0);
+      if (key === "xlEstPct") { const t = Number(m.raw.xl_tgt || 0); return t > 0 ? ((m.net > 0 ? m.xlv * (m.est / m.net) : m.xlv) / t) : -1; }
+      if (key === "tec_tgt") return Number(m.raw.tec_tgt || 0);
+      if (key === "tecEstAchv") { const t = Number(m.raw.tec_tgt || 0); const estTv = m.tvEst || (m.net > 0 ? m.tv * (m.est / m.net) : m.tv); return t > 0 ? (estTv / t) : -1; }
+      return m[key];
+    };
     return [...list].sort((a, b) => {
-      const av = key === "n" ? a.raw.n : (key === "tsh" ? a.raw.tsh : a[key]);
-      const bv = key === "n" ? b.raw.n : (key === "tsh" ? b.raw.tsh : b[key]);
+      const av = getSortVal(a);
+      const bv = getSortVal(b);
       if (typeof av === "string") return av.localeCompare(bv) * dir;
       return ((av || 0) - (bv || 0)) * dir;
     });
@@ -6431,12 +6550,94 @@ const RAW_DATA =
         b.addEventListener("click", () => {
           STATE.opProv = b.dataset.opprov;
           document.querySelectorAll("#opProvSwitch .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.opprov === STATE.opProv));
-          renderPillarTables(filtered);
+          renderOperator(filtered);
         });
       });
       const scopeSaps = new Set(filtered.map((m) => m.raw.sap));
       const perKey = STATE.period === "OCT" ? "oct" : (STATE.period === "NOV" ? "nov" : "dec");
       const provAgg = { TSEL: { "6M": 0, "12M": 0, "24M": 0, other: 0, q: 0, v: 0 }, ISAT: { "6M": 0, "12M": 0, "24M": 0, other: 0, q: 0, v: 0 }, XL: { "6M": 0, "12M": 0, "24M": 0, other: 0, q: 0, v: 0 } };
+      if ($("opProvStoreBody")) {
+        const pv = STATE.opProv || "ALL";
+        if ($("opProvStoreLbl")) $("opProvStoreLbl").textContent = pv === "TSEL" ? "Telkomsel" : (pv === "ISAT" ? "Indosat" : (pv === "XL" ? "XL" : "Semua"));
+        const storeTen = new Map();
+        (RAW_DATA.opSkus || []).forEach((r) => {
+          const [mo, sap, prov, ten, , , q] = r;
+          if (mo !== perKey || !scopeSaps.has(sap)) return;
+          const pKey = prov === "ISAT" ? "ISAT" : (prov === "XL" ? "XL" : "TSEL");
+          if (pv !== "ALL" && pKey !== pv) return;
+          if (!storeTen.has(sap)) storeTen.set(sap, { m6: 0, m12: 0, m24: 0, q: 0 });
+          const st = storeTen.get(sap);
+          const qty = Number(q || 0);
+          if (ten === "6M") st.m6 += qty;
+          else if (ten === "12M") st.m12 += qty;
+          else if (ten === "24M") st.m24 += qty;
+          st.q += qty;
+        });
+        const activeDays = Math.max(1, (RAW_DATA.meta && RAW_DATA.meta.decDays) || 8);
+        const w50Elapsed = Math.min(7, Math.max(1, activeDays - 6));
+        const remWeekDays = Math.max(1, 7 - w50Elapsed);
+        const threshRatio = pv === "TSEL" ? 0.7 : 0.8;
+        if ($("opProvGapLbl")) $("opProvGapLbl").textContent = pv === "ALL" ? "Thr 70/80%" : `Thr ${Math.round(threshRatio * 100)}%`;
+        if ($("opProvDailyLbl")) $("opProvDailyLbl").textContent = `W50 · ${remWeekDays}h`;
+        const psRows = filtered.map((m) => {
+          const s = m.raw;
+          const tgt = pv === "TSEL" ? Number(s.ts_tgt || 0) : (pv === "ISAT" ? Number(s.is_tgt || 0) : (pv === "XL" ? Number(s.xl_tgt || 0) : (Number(s.ts_tgt || 0) + Number(s.is_tgt || 0) + Number(s.xl_tgt || 0))));
+          const tgtThr = pv === "ALL"
+            ? (Number(s.ts_tgt || 0) * 0.7 + Number(s.is_tgt || 0) * 0.8 + Number(s.xl_tgt || 0) * 0.8)
+            : (tgt * threshRatio);
+          const mtd = pv === "TSEL" ? m.tsv : (pv === "ISAT" ? m.isv : (pv === "XL" ? m.xlv : m.telv));
+          const est = m.net > 0 ? mtd * (m.est / m.net) : mtd;
+          const pct = tgt > 0 ? mtd / tgt : 0;
+          const estPct = tgt > 0 ? est / tgt : 0;
+          const gap = tgtThr - mtd;
+          const daily = gap > 0 ? gap / remWeekDays : 0;
+          const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0 };
+          return { s, tgt, tgtThr, mtd, est, pct, estPct, gap, daily, ten };
+        }).sort((a, b) => b.estPct - a.estPct || b.mtd - a.mtd);
+        const psTot = psRows.reduce((a, r) => {
+          a.tgt += r.tgt; a.tgtThr += r.tgtThr; a.mtd += r.mtd; a.est += r.est; a.m6 += r.ten.m6; a.m12 += r.ten.m12; a.m24 += r.ten.m24; a.q += r.ten.q;
+          return a;
+        }, { tgt: 0, tgtThr: 0, mtd: 0, est: 0, m6: 0, m12: 0, m24: 0, q: 0 });
+        const totGap = psTot.tgtThr - psTot.mtd;
+        const totDaily = totGap > 0 ? totGap / remWeekDays : 0;
+        const totPct = psTot.tgt > 0 ? psTot.mtd / psTot.tgt : 0;
+        const totEstPct = psTot.tgt > 0 ? psTot.est / psTot.tgt : 0;
+        const bodyHtml = psRows.map((r, i) => `
+          <tr class="hover:bg-[var(--secondary)]">
+            <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
+            <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="font-semibold text-[var(--foreground)]">${esc(r.s.n)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.s.sap)}</div></td>
+            <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${r.tgt > 0 ? fCur(r.tgt) : "—"}</td>
+            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fCur(r.mtd)}</td>
+            <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${r.tgt > 0 ? (r.pct >= 1 ? "var(--success)" : (r.pct >= 0.7 ? "var(--warning)" : "var(--error)")) : "var(--muted-foreground)"}">${r.tgt > 0 ? fPct(r.pct) : "—"}</td>
+            <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.est)}</td>
+            <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${r.tgt > 0 ? (r.estPct >= 1 ? "var(--success)" : "var(--error)") : "var(--muted-foreground)"}">${r.tgt > 0 ? fPct(r.estPct) : "—"}</td>
+            <td class="py-1.5 px-2 text-right whitespace-nowrap" style="color:${r.gap <= 0 ? "var(--success)" : "var(--error)"}">${r.tgt > 0 ? (r.gap <= 0 ? `(${fCur(Math.abs(r.gap))})` : fCur(r.gap)) : "—"}</td>
+            <td class="py-1.5 px-2 text-right whitespace-nowrap font-bold ${r.daily > 0 ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${r.daily > 0 ? fCur(r.daily) : "—"}</td>
+            <td class="py-1.5 px-2 text-right ${r.ten.m6 === 0 ? "bg-rose-500/15 text-rose-500 font-bold" : ""}">${fNum(r.ten.m6)}</td>
+            <td class="py-1.5 px-2 text-right ${r.ten.m12 === 0 ? "bg-rose-500/15 text-rose-500 font-bold" : ""}">${fNum(r.ten.m12)}</td>
+            <td class="py-1.5 px-2 text-right font-bold ${r.ten.m24 === 0 ? "bg-rose-500/25 text-rose-500 ring-1 ring-inset ring-rose-500/40" : "text-emerald-600"}">${fNum(r.ten.m24)}</td>
+            <td class="py-1.5 px-2 text-right font-bold">${fNum(r.ten.q)}</td>
+          </tr>
+        `).join("");
+        const grandRow = `
+          <tr class="bg-slate-500/10 font-bold border-t-2 border-[var(--border)]">
+            <td class="py-2 px-2 sticky-col-idx">Σ</td>
+            <td class="py-2 px-2 sticky-col-2">GRAND TOTAL (${psRows.length} toko)</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${psTot.tgt > 0 ? fCur(psTot.tgt) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${fCur(psTot.mtd)}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${psTot.tgt > 0 ? fPct(totPct) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap">${fCur(psTot.est)}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap" style="color:${psTot.tgt > 0 ? (totEstPct >= 1 ? "var(--success)" : "var(--error)") : "var(--muted-foreground)"}">${psTot.tgt > 0 ? fPct(totEstPct) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap" style="color:${totGap <= 0 ? "var(--success)" : "var(--error)"}">${psTot.tgt > 0 ? (totGap <= 0 ? `(${fCur(Math.abs(totGap))})` : fCur(totGap)) : "—"}</td>
+            <td class="py-2 px-2 text-right whitespace-nowrap ${totDaily > 0 ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${totDaily > 0 ? fCur(totDaily) : "—"}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.m6)}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.m12)}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.m24)}</td>
+            <td class="py-2 px-2 text-right">${fNum(psTot.q)}</td>
+          </tr>
+        `;
+        $("opProvStoreBody").innerHTML = bodyHtml + grandRow;
+      }
       const skuMap = new Map();
       (RAW_DATA.opSkus || []).forEach((r) => {
         const [mo, sap, prov, ten, art, desc, q, v] = r;
@@ -8278,8 +8479,8 @@ const RAW_DATA =
 
   const COMP_STORES = [
     {
-      name: "iBox Indonesia (Benchmark)", ig: "@iboxindonesia", url: "https://www.instagram.com/iboxindonesia/", ch: "IBOX", status: "Public (Official)", upd: "PL 6 Des '26 · IG & Web 8 Des '26",
-      diff: "Acuan Resmi PL 6 Des '26 + Promo 5eason of Gifting & Year-End (6–8 Des '26): CNP iPhone 17 Rp 19,799 Jt (CNPDES700K), iPhone 15 Rp 15,499 Jt (CNPDES500K), iPhone 16 Trade-In 7–12 Des mulai Rp 11,799 Jt, AirPods Pro 3 Rp 3,849–3,899 Jt, MacBook Neo Rp 12,499 Jt, iPad Air M4 Rp 13,649 Jt.",
+      name: "iBox Indonesia (Benchmark)", ig: "@iboxindonesia", url: "https://www.instagram.com/iboxindonesia/", ch: "IBOX", status: "Public (Official)", upd: "PL 9–12 Des '26 · IG & Web 9 Des '26",
+      diff: "Acuan Resmi PL 9–12 Des '26: iPhone 18 Pro CB Rp 500rb (Black & Silver) + Voucher 500rb 2nd purchase Adapter 20/40W, iPhone 17 Pro mulai Rp 22,999 Jt (CB 2 Jt), iPhone 17 mulai Rp 19,999 Jt (CB 1 Jt), iPhone 15 128GB Rp 14,499 Jt, AirPods Pro 3 Rp 3,899 Jt, MacBook Neo Rp 12,749 Jt (+Free Sleeve & PWP AirTag Rp 99rb), iPad Air M4 Rp 13,999 Jt.",
       promo: "Year-End Bank Diskon s.d. Rp 2 Jt (BSI, BCA, BNI, BRI, CIMB, DBS, Mandiri, Maybank, Permata, UOB 4 Des–3 Jan), 12.12 Deals (SOGDEC1–5 s.d. 1,2 Jt), Flash Deals (FLS-SOGIP151 -5 Jt), GIFTFROMIBOX2026 (-500rb), Free TecPro 3.0 12 Bln, Watch S12/U4 Free 1 bln + Adapter Rp 99rb.",
       img: "iboxindonesia.png"
     },
@@ -8637,6 +8838,24 @@ const RAW_DATA =
   }
 
   const IBOX_PROMOS = [
+    {
+      id: "pl-9-12-des-26",
+      title: "Pricelist & Promo Resmi iBox (9–12 Des '26): Cashback, Membership Voucher & PWP",
+      ch: "OFFLINE",
+      chLabel: "Offline (iBox Store)",
+      cats: ["iPhone", "iPad", "Mac", "Watch", "AirPods"],
+      source: "PL Apple Device Tgl 9-12 Dec'26.pdf",
+      url: "https://ibox.co.id/",
+      img: "iboxindonesia.png",
+      benefit: "iPhone 18 Pro CB Rp 500rb (Black/Silver) + Voucher 500rb Adapter 20/40W; iPhone 17 Pro CB Rp 2 Jt; MacBook Neo CB Rp 750rb + Free STM Sleeve + PWP AirTag Rp 99rb; Watch SE 3 Voucher Rp 150rb (APPSE3IBO150K) + PWP Adapter 20W Rp 99rb",
+      voucher: "APPMEMMAC300K / APPMEMMAC500K / APPMEMIPAD300K / APPMEMIPAD500K / APPSE3IBO150K",
+      period: "9 – 12 Des '26",
+      tnc: [
+        "iPhone: 18 Pro CB Rp 500rb (Black & Silver), 17 Pro/Pro Max CB Rp 2 Jt, 17 CB Rp 1 Jt, Air CB up to Rp 4,25 Jt, 16 Pro CB up to Rp 10 Jt, 15 128GB Rp 14,499 Jt (+CB Bank 500rb).",
+        "Mac & iPad: MacBook Neo Rp 12,749 Jt (Free STM Origin Sleeve 14 + PWP AirTag 1 Pack Rp 99rb), MBA M5 CB up to Rp 1,75 Jt, MBP M5 CB Rp 3,5 Jt, Membership Voucher Rp 300rb–500rb.",
+        "Watch & AirPods: Watch SE 3 CB Rp 700rb + Voucher APPSE3IBO150K Rp 150rb + PWP Adapter 20W Rp 99rb, Watch S12 CB Rp 900rb, AirPods Pro 3 Rp 3,899 Jt."
+      ]
+    },
     {
       id: "sog-yearend-bank",
       title: "Year-End Bank Promo: Diskon Bank s.d. Rp 2.000.000 + Cicilan 0% 24 Bln",
