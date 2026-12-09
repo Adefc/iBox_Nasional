@@ -1685,6 +1685,7 @@
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2.5 sticky-col-idx">#</th>
                 <th class="py-2 px-2.5 sticky-col-2 sortable" data-bsort="n">Store / SAP</th>
+                <th class="py-2 px-2.5 text-center whitespace-nowrap">Status Jualan</th>
                 <th class="py-2 px-2.5 sortable" data-bsort="tsh">TSH / Region</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="dev4">Base (iP+iPad+MB+AW&gt;1jt)</th>
                 <th class="py-2 px-2.5 text-right sortable" data-bsort="t12">12m</th>
@@ -3100,6 +3101,7 @@
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
                 <th class="py-2 px-2 sticky-col-2 min-w-[180px]">Nama ERO</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">Status Jualan</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Value Sales All (Exc VAT)</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Value Bolttech (Inc VAT)</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Qty</th>
@@ -3180,6 +3182,7 @@
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
                 <th class="py-2 px-2 sticky-col-2 min-w-[180px]">Nama ERO</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">Status Jualan</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">iPhone Qty</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Value Operator</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Total Op AR%</th>
@@ -6319,6 +6322,7 @@ const RAW_DATA =
       <tr class="row-total tabular-nums whitespace-nowrap bg-[var(--secondary)] font-bold">
         <td class="py-2 px-2.5 sticky-col-idx">Σ</td>
         <td class="py-2 px-2.5 sticky-col-2 min-w-[220px] whitespace-normal">TOTAL AREA (${sorted.length} toko)<div class="text-[10px] font-normal text-[var(--muted-foreground)]">${esc(scopeInfo)}</div></td>
+        <td class="py-2 px-2.5 text-center text-[var(--muted-foreground)]">—</td>
         <td class="py-2 px-2.5 text-[11px] font-normal text-[var(--muted-foreground)]">${esc(scopeInfo)}</td>
         <td class="py-2 px-2.5 text-right">${fNum(a.dev4)}</td>
         <td class="py-2 px-2.5 text-right">${fNum(a.t12)}</td>
@@ -6354,6 +6358,7 @@ const RAW_DATA =
             <div class="font-semibold text-[var(--foreground)]">${esc(s.n)}</div>
             <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")}</div>
           </td>
+          <td class="py-2 px-2.5 text-center whitespace-nowrap">${(() => { const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const dates = (RAW_DATA.allStaff || []).filter((r) => r[2] === s.sap && r[27]).map((r) => r[27]).sort(); const lastD = dates[dates.length - 1]; if (!lastD) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = Math.max(0, Math.round((new Date(ref) - new Date(lastD)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
           <td class="py-2 px-2.5"><div class="font-medium">${esc(s.tsh || "-")}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.r)}</div></td>
           <td class="py-2 px-2.5 text-right">${fNum(m.dev4)}</td>
           <td class="py-2 px-2.5 text-right">${fNum(m.t12)}</td>
@@ -6523,6 +6528,7 @@ const RAW_DATA =
             <div class="font-semibold text-[var(--foreground)]">${esc(s.n)}</div>
             <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")}</div>
           </td>
+          <td class="py-2 px-2.5 text-center whitespace-nowrap">${(() => { const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const dates = (RAW_DATA.allStaff || []).filter((r) => r[2] === s.sap && r[27]).map((r) => r[27]).sort(); const lastD = dates[dates.length - 1]; if (!lastD) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = Math.max(0, Math.round((new Date(ref) - new Date(lastD)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
           <td class="py-2 px-2.5"><div class="font-medium">${esc(s.tsh || "-")}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.r)}</div></td>
           <td class="py-2 px-2.5 text-right font-semibold">${fNum(m.ip)}</td>
           <td class="py-2 px-2.5 text-right">${fNum(m.isq)} <span class="text-[10px] text-[var(--muted-foreground)]">(${fPct(m.ip > 0 ? m.isq / m.ip : 0, 0)})</span></td>
@@ -6792,6 +6798,7 @@ const RAW_DATA =
             <div class="font-semibold text-[var(--foreground)]">${esc(s.n)}</div>
             <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")}</div>
           </td>
+          <td class="py-2 px-2.5 text-center whitespace-nowrap">${(() => { const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const dates = (RAW_DATA.allStaff || []).filter((r) => r[2] === s.sap && r[27]).map((r) => r[27]).sort(); const lastD = dates[dates.length - 1]; if (!lastD) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = Math.max(0, Math.round((new Date(ref) - new Date(lastD)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
           <td class="py-2 px-2.5"><div class="font-medium">${esc(s.tsh || "-")}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.r)}</div></td>
           <td class="py-2 px-2.5 text-right font-semibold">${fNum(m.dev)}</td>
           <td class="py-2 px-2.5 text-right">${fNum(m.ms)}</td>
@@ -11753,7 +11760,7 @@ const RAW_DATA =
       if (!byEro.has(key)) {
         const si = storeMap.get(sap) || {};
         byEro.set(key, {
-          code, lastSale, name, sap, sName: si.n || sap,
+          code, lastSale, tecLast: r[27] || "", name, sap, sName: si.n || sap,
           salesAll: 0, ip: 0, dev3: 0, dev4: 0,
           accQ: 0, av: 0, dji: 0, audio: 0, p3: 0, life: 0, pl: 0,
           t12: 0, t24: 0, tecQ: 0, tv: 0,
@@ -11849,6 +11856,7 @@ const RAW_DATA =
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
+        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const g = Math.max(0, Math.round((new Date(ref) - new Date(r.tecLast)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fCur(r.av)}</td>
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${stdCol(r.accAr, STD.accAr)}">${fPct(r.accAr, 0)}</td>
@@ -11894,6 +11902,7 @@ const RAW_DATA =
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
+        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const g = Math.max(0, Math.round((new Date(ref) - new Date(r.tecLast)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-orange-600 whitespace-nowrap">${fCur(r.tv)}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.tecQ)}</td>
@@ -11945,6 +11954,7 @@ const RAW_DATA =
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
+        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const g = Math.max(0, Math.round((new Date(ref) - new Date(r.tecLast)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.ip)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-sky-700 whitespace-nowrap">${fCur(r.telV)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fPct(r.telAr)} (${fNum(r.telQ)})</td>
