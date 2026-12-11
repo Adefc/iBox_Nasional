@@ -477,13 +477,13 @@
       z-index: 25 !important;
       background-color: var(--card-solid) !important;
     }
-    tbody tr:nth-child(even):not(.row-total) > td { background-color: #f6f8fb; }
+    tbody tr:nth-child(even):not(.row-total) > td { background-color: #fffaf5; }
     tbody tr:nth-child(even):not(.row-total) .sticky-col,
     tbody tr:nth-child(even):not(.row-total) .sticky-col-idx,
-    tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #f6f8fb !important; }
-    tr:hover > td { background-color: var(--secondary); }
-    tr:hover .sticky-col, tr:hover .sticky-col-idx, tr:hover .sticky-col-2 { background-color: #f1f5f9 !important; }
-    tr.row-total .sticky-col, tr.row-total .sticky-col-idx, tr.row-total .sticky-col-2 { background-color: #f1f5f9 !important; }
+    tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #fffaf5 !important; }
+    tr:hover > td { background-color: rgba(249, 115, 22, 0.08); }
+    tr:hover .sticky-col, tr:hover .sticky-col-idx, tr:hover .sticky-col-2 { background-color: #ffedd5 !important; }
+    tr.row-total .sticky-col, tr.row-total .sticky-col-idx, tr.row-total .sticky-col-2 { background-color: #fff7ed !important; }
     [data-theme="dark"] tbody tr .sticky-col,
     [data-theme="dark"] tbody tr .sticky-col-idx,
     [data-theme="dark"] tbody tr .sticky-col-2 { background-color: #161b26 !important; }
@@ -721,6 +721,21 @@
     [data-theme="light"] #authForm p, [data-theme="light"] #authForm .text-slate-400 { color: #475569 !important; }
     [data-theme="light"] #authForm .border-slate-800 { border-color: rgba(203, 213, 225, 0.8) !important; }
     [data-theme="light"] #authGate input { background: rgba(248, 250, 252, 0.85) !important; border-color: #cbd5e1 !important; color: #0f172a !important; }
+    [data-theme="light"] #authGate svg g[fill="#0f172a"] { fill: #e2e8f0 !important; stroke: #cbd5e1 !important; }
+    [data-theme="light"] #authGate svg g[stroke="#1e293b"] { stroke: rgba(148, 163, 184, 0.25) !important; }
+    [data-theme="light"] #authGate svg rect[fill="#0f172a"],
+    [data-theme="light"] #authGate svg rect[fill="#1e293b"],
+    [data-theme="light"] #authGate svg rect[fill="#0b1120"],
+    [data-theme="light"] #authGate svg rect[fill="#111827"],
+    [data-theme="light"] #authGate svg rect[fill="#334155"],
+    [data-theme="light"] #authGate svg rect[fill="#050814"],
+    [data-theme="light"] #authGate svg rect[fill="url(#storeFloor)"],
+    [data-theme="light"] #authGate svg g[fill="#1e293b"] { fill: #e2e8f0 !important; stroke: #cbd5e1 !important; }
+    [data-theme="light"] #authGate svg line[stroke="#475569"],
+    [data-theme="light"] #authGate svg line[stroke="#334155"],
+    [data-theme="light"] #authGate svg g[stroke="#334155"] { stroke: #94a3b8 !important; }
+    [data-theme="light"] #authGate svg text[fill="#f8fafc"] { fill: #1e293b !important; }
+    [data-theme="light"] #authGate svg text[fill="#94a3b8"] { fill: #64748b !important; }
   </style>
   <div id="authGate" class="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-hidden" style="background:radial-gradient(ellipse at 65% 38%, rgba(249,115,22,0.14) 0%, rgba(15,23,42,0.97) 52%, #050814 100%), #050814;">
     <!-- Ambient Map of Indonesia + iBox Store Architectural Backdrop -->
@@ -5497,6 +5512,14 @@ const RAW_DATA =
           </table>
         </div>
       `;
+      const fsBtn = $("ovCatStoreBox").querySelector(".btn-fs");
+      if (fsBtn) {
+        fsBtn.addEventListener("click", () => {
+          const isFs = $("ovCatStoreBox").classList.toggle("is-fullscreen");
+          fsBtn.textContent = isFs ? "✕ Tutup Fullscreen" : "⛶ Fullscreen";
+          document.body.style.overflow = isFs ? "hidden" : "";
+        });
+      }
       $("ovCatStoreBox").querySelectorAll("tr[data-cat-store]").forEach((tr) => {
         tr.addEventListener("click", () => {
           const sap = tr.dataset.catStore || "";
