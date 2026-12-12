@@ -3380,8 +3380,8 @@
         <span>Medpoin</span>
       </button>
       <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="skustaff">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-        <span>SKU/Staff</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+        <span>Penetrasi Acc</span>
       </button>
       <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="acc">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
@@ -6035,7 +6035,16 @@ const RAW_DATA =
       (STATE.tsh !== "ALL" ? `TSH ${STATE.tsh} (${filtered.length} toko)` :
       (STATE.lob !== "ALL" ? `LOB ${STATE.lob} (${filtered.length} toko)` :
       (STATE.region !== "ALL" ? `${STATE.region} (${filtered.length} toko)` : `${filtered.length} Toko Filter`)));
-    if ($("accPenBox")) {
+    const _isEroAcc = typeof AUTH_SESSION !== "undefined" && AUTH_SESSION && AUTH_SESSION.role === "ERO";
+    ["accPenBox", "accPenEroBox", "accPenCaseTgBox", "accTopBrandBox"].forEach((id) => {
+      if ($(id)) $(id).style.display = _isEroAcc ? "none" : "";
+    });
+    if ($("skuStaffNatGrid")) $("skuStaffNatGrid").style.display = _isEroAcc ? "grid" : "none";
+    if (_isEroAcc) {
+      if ($("skuCard")) $("skuCard").style.display = "none";
+      if ($("staffCard")) $("staffCard").style.display = "block";
+    }
+    if (!_isEroAcc && $("accPenBox")) {
       const mk = STATE.period === "OCT" ? "oct" : (STATE.period === "NOV" ? "nov" : "dec");
       const penMap = (RAW_DATA.accPen && RAW_DATA.accPen[mk]) || {};
       const apDevMap = new Map();
@@ -6481,6 +6490,7 @@ const RAW_DATA =
         });
       }
     }
+    if (!_isEroAcc) {
     $("skuHdr").textContent = `Top 50 Artikel / SKU — ${scopeLbl} (${pLabel()})`;
     $("staffHdr").textContent = `Top 45 Frontliners — ${scopeLbl} (${pLabel()})`;
 
@@ -6752,6 +6762,7 @@ const RAW_DATA =
       </tr>
     `).join("") || `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada SKU pada filter aktif</td></tr>`;
 
+    }
     const isEro = AUTH_SESSION && AUTH_SESSION.role === "ERO";
     if ($("skuCard")) $("skuCard").classList.toggle("hidden", !!isEro);
     if ($("staffCard")) $("staffCard").classList.toggle("xl:col-span-2", !!isEro);
@@ -12433,7 +12444,7 @@ const RAW_DATA =
     bolttech: "Bolttech (Protection)",
     operator: "Operator (Bundling)",
     medpoin: "Medpoin",
-    skustaff: "Top 50 SKUs & Staff",
+    skustaff: "Penetrasi Acc",
     acc: "ACC Weekly (AR & SOB)",
     dos: "Stock & DOS (Device)",
     racing: "Racing Apple '27",
