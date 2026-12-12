@@ -8540,11 +8540,25 @@ const RAW_DATA =
     }
     const modelKeyFn = (desc) => {
       const s = String(desc || "").toUpperCase()
-        .replace(/\b(BLACK|WHITE|SILVER|BLUE|PINK|PURPLE|STARLIGHT|MIDNIGHT|ULTRAMARINE|BURGUNDY|CITRUS|TEAL|GREEN|YELLOW|RED|ORANGE|GOLD|GRAPHITE|SPACE\s*GRAY|SPACE\s*GREY|SPACE\s*BLACK|NATURAL\s*TITANIUM|DESERT\s*TITANIUM|BLACK\s*TITANIUM|WHITE\s*TITANIUM|SKY\s*BLUE|DEEP\s*BLUE|SAGE|MIST\s*BLUE|LAVENDER|BLUSH|BLS|SG|LG|DB|BK|ST|NB|SB|OL|SAN|SIL|GRY|BLK|WHT|PNK|BLU|PUR)\b/g, "")
+        .replace(/\b(BLACK|WHITE|SILVER|BLUE|PINK|PURPLE|STARLIGHT|MIDNIGHT|ULTRAMARINE|BURGUNDY|CITRUS|TEAL|GREEN|YELLOW|RED|ORANGE|GOLD|GRAPHITE|GLACIER|COSMIC|OBSIDIAN|SPACE\s*GRAY|SPACE\s*GREY|SPACE\s*BLACK|NATURAL\s*TITANIUM|DESERT\s*TITANIUM|BLACK\s*TITANIUM|WHITE\s*TITANIUM|SKY\s*BLUE|DEEP\s*BLUE|SAGE|MIST\s*BLUE|LAVENDER|BLUSH|CORAL|MINT|BLS|SG|LG|DB|BK|ST|NB|SB|OL|SAN|SIL|GRY|BLK|WHT|PNK|BLU|PUR)\b/g, "")
         .replace(/\s+/g, " ").trim();
       return s || String(desc || "");
     };
     let displayMats = topMatsSliced;
+    document.querySelectorAll("#dosMatTable th[data-dmsort]").forEach((th) => {
+      if (!th.dataset.dmBound) {
+        th.dataset.dmBound = "1";
+        th.addEventListener("click", () => {
+          const k = th.dataset.dmsort;
+          const prev = STATE.dosMatColSort;
+          const dir = (prev && prev.key === k) ? -prev.dir : -1;
+          STATE.dosMatColSort = { key: k, dir };
+          document.querySelectorAll("#dosMatTable th[data-dmsort]").forEach((h) => h.classList.remove("sort-asc", "sort-desc"));
+          th.classList.add(dir < 0 ? "sort-desc" : "sort-asc");
+          renderDos(getFilteredStores());
+        });
+      }
+    });
     if (STATE.dosModelMode) {
       const gMap = new Map();
       topMats.forEach((r) => {
@@ -8567,7 +8581,15 @@ const RAW_DATA =
         ...g,
         dos: g.s60 > 0 ? (g.stk / g.s60) * 60 : (g.stk > 0 ? 9999 : null),
       }));
-      if (STATE.dosSort === "dosDesc") displayMats.sort((a, b) => (b.dos ?? -1) - (a.dos ?? -1));
+      if (STATE.dosMatColSort && STATE.dosMatColSort.key) {
+        const { key, dir } = STATE.dosMatColSort;
+        displayMats.sort((a, b) => {
+          if (key === "desc" || key === "cat") return dir * String(a[key] || "").localeCompare(String(b[key] || ""));
+          const va = key === "dos" ? (a.dos ?? (dir > 0 ? 999999 : -1)) : Number(a[key] || 0);
+          const vb = key === "dos" ? (b.dos ?? (dir > 0 ? 999999 : -1)) : Number(b[key] || 0);
+          return dir * (va - vb);
+        });
+      } else if (STATE.dosSort === "dosDesc") displayMats.sort((a, b) => (b.dos ?? -1) - (a.dos ?? -1));
       else if (STATE.dosSort === "stkDesc") displayMats.sort((a, b) => b.stk - a.stk);
       else if (STATE.dosSort === "slsDesc") displayMats.sort((a, b) => b.s60 - a.s60);
       else displayMats.sort((a, b) => (a.dos ?? 999999) - (b.dos ?? 999999) || b.s60 - a.s60);
@@ -8642,6 +8664,20 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${dosBadge(r.dos)}</td>
       </tr>
     `; }).join("")) || `<tr><td colspan="13" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada material pada filter aktif</td></tr>`;
+    document.querySelectorAll("#dosMatTable th[data-dmsort]").forEach((th) => {
+      if (!th.dataset.dmBound) {
+        th.dataset.dmBound = "1";
+        th.addEventListener("click", () => {
+          const k = th.dataset.dmsort;
+          const prev = STATE.dosMatColSort;
+          const dir = (prev && prev.key === k) ? -prev.dir : -1;
+          STATE.dosMatColSort = { key: k, dir };
+          document.querySelectorAll("#dosMatTable th[data-dmsort]").forEach((h) => h.classList.remove("sort-asc", "sort-desc"));
+          th.classList.add(dir < 0 ? "sort-desc" : "sort-asc");
+          renderDos(getFilteredStores());
+        });
+      }
+    });
     if (STATE.dosModelMode) {
       $("dosMatBody").querySelectorAll("tr[data-model-drill]").forEach((tr) => {
         tr.addEventListener("click", () => {
@@ -10035,6 +10071,41 @@ const RAW_DATA =
       { label: "Periode Acuan Promo", val: "29 Nov – 31 Des", pill: "PL 29 Nov–5 Des", pillClass: "bg-emerald-50 text-emerald-700 border border-emerald-200/70", sub: "NPI Watch/AirPods s/d 6 Des · PayLater & Accs 20% s/d 31 Des" }
     ]);
 
+    const promoEndDt = (periodStr) => {
+      const s = String(periodStr || "").toLowerCase();
+      if (!s || s.includes("reguler")) return null;
+      const mMap = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, ags:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
+      const ms = [...s.matchAll(/(\d{1,2})\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|ags|aug|sep|okt|oct|nov|des|dec)(?:\s*[\x27\u2019]?(\d{2,4}))?/g)];
+      if (!ms.length) return null;
+      const last = ms[ms.length - 1];
+      const day = parseInt(last[1], 10);
+      const mon = mMap[last[2]] || 12;
+      let yr = last[3] ? parseInt(last[3], 10) : 2026;
+      if (yr < 100) yr += 2000;
+      return new Date(yr, mon - 1, day, 23, 59, 59);
+    };
+    const isPromoClosed = (periodStr) => {
+      const endDt = promoEndDt(periodStr);
+      return endDt ? endDt < new Date() : false;
+    };
+    const isPromoEndingSoon = (periodStr) => {
+      const endDt = promoEndDt(periodStr);
+      if (!endDt) return false;
+      const diffMs = endDt - new Date();
+      return diffMs >= 0 && (diffMs / 86400000) < 3;
+    };
+    const promoStartTs = (periodStr) => {
+      const s = String(periodStr || "").toLowerCase();
+      if (!s || s.includes("reguler")) return 0;
+      const mMap = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, ags:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
+      const m = s.match(/(\d{1,2})\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|ags|aug|sep|okt|oct|nov|des|dec)(?:\s*[\x27\u2019]?(\d{2,4}))?/);
+      if (!m) return 0;
+      const day = parseInt(m[1], 10);
+      const mon = mMap[m[2]] || 12;
+      let yr = m[3] ? parseInt(m[3], 10) : 2026;
+      if (yr < 100) yr += 2000;
+      return new Date(yr, mon - 1, day).getTime();
+    };
     if ($("promoChannelGrid")) {
       const chCards = [
         {
@@ -10054,47 +10125,76 @@ const RAW_DATA =
           note: "Keunggulan Store: Voucher Membership (APPMEM*), Grand Opening Bank Rp 1 Jt (4–6 Des), Program Upgrade iPhone s.d. Rp 1,5 Jt, Neo AirTag Rp 99rb, dan stok EOL."
         }
       ];
-      const isPromoClosed = (periodStr) => {
+      const promoEndDt = (periodStr) => {
         const s = String(periodStr || "").toLowerCase();
-        if (!s || s.includes("reguler")) return false;
+        if (!s || s.includes("reguler")) return null;
         const mMap = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, ags:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
         const ms = [...s.matchAll(/(\d{1,2})\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|ags|aug|sep|okt|oct|nov|des|dec)(?:\s*[\x27\u2019]?(\d{2,4}))?/g)];
-        if (!ms.length) return false;
+        if (!ms.length) return null;
         const last = ms[ms.length - 1];
         const day = parseInt(last[1], 10);
         const mon = mMap[last[2]] || 12;
         let yr = last[3] ? parseInt(last[3], 10) : 2026;
         if (yr < 100) yr += 2000;
-        const endDt = new Date(yr, mon - 1, day, 23, 59, 59);
-        const now = new Date();
-        return endDt < now;
+        return new Date(yr, mon - 1, day, 23, 59, 59);
       };
-      $("promoChannelGrid").innerHTML = chCards.map((card) => `
+      const isPromoClosed = (periodStr) => {
+        const endDt = promoEndDt(periodStr);
+        return endDt ? endDt < new Date() : false;
+      };
+      const isPromoEndingSoon = (periodStr) => {
+        const endDt = promoEndDt(periodStr);
+        if (!endDt) return false;
+        const diffMs = endDt - new Date();
+        return diffMs >= 0 && (diffMs / 86400000) < 3;
+      };
+      const promoStartTs = (periodStr) => {
+        const s = String(periodStr || "").toLowerCase();
+        if (!s || s.includes("reguler")) return 0;
+        const mMap = { jan:1, feb:2, mar:3, apr:4, mei:5, may:5, jun:6, jul:7, agu:8, ags:8, aug:8, sep:9, okt:10, oct:10, nov:11, des:12, dec:12 };
+        const m = s.match(/(\d{1,2})\s+(jan|feb|mar|apr|mei|may|jun|jul|agu|ags|aug|sep|okt|oct|nov|des|dec)(?:\s*[\x27\u2019]?(\d{2,4}))?/);
+        if (!m) return 0;
+        const day = parseInt(m[1], 10);
+        const mon = mMap[m[2]] || 12;
+        let yr = m[3] ? parseInt(m[3], 10) : 2026;
+        if (yr < 100) yr += 2000;
+        return new Date(yr, mon - 1, day).getTime();
+      };
+      $("promoChannelGrid").innerHTML = chCards.map((card) => {
+        const sortedItems = [...card.items].sort((a, b) => {
+          const ca = isPromoClosed(a.period) ? 1 : 0;
+          const cb = isPromoClosed(b.period) ? 1 : 0;
+          if (ca !== cb) return ca - cb;
+          return promoStartTs(b.period) - promoStartTs(a.period);
+        });
+        return `
         <div class="card p-4 space-y-2.5 border ${card.cls}">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-bold text-slate-900">${card.title}</h3>
             <span class="pill text-[10px] font-bold ${card.pillCls}">${card.badge}</span>
           </div>
           <div class="space-y-1.5 max-h-[260px] overflow-y-auto pr-1">
-            ${card.items.map((p) => {
+            ${sortedItems.map((p) => {
               const closed = isPromoClosed(p.period);
+              const soon = !closed && isPromoEndingSoon(p.period);
+              const boxCls = closed ? "border-rose-300 bg-rose-50/75 hover:bg-rose-100/70" : (soon ? "border-orange-300 bg-orange-50/75 hover:bg-orange-100/70" : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]");
               return `
-              <button type="button" data-tncid="${esc(p.id)}" class="w-full text-left rounded-xl border ${closed ? "border-rose-300 bg-rose-50/75 hover:bg-rose-100/70" : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]"} p-2.5 transition-colors cursor-pointer">
+              <button type="button" data-tncid="${esc(p.id)}" class="w-full text-left rounded-xl border ${boxCls} p-2.5 transition-colors cursor-pointer">
                 <div class="flex items-start justify-between gap-2">
-                  <div class="font-bold text-xs ${closed ? "text-rose-800" : "text-slate-900"}">${esc(p.title)}</div>
+                  <div class="font-bold text-xs ${closed ? "text-rose-800" : (soon ? "text-orange-800" : "text-slate-900")}">${esc(p.title)}</div>
                   <div class="flex items-center gap-1 shrink-0">
-                    ${closed ? `<span class="pill bg-rose-600 text-white text-[9.5px] font-bold">CLOSED</span>` : ""}
+                    ${closed ? `<span class="pill bg-rose-600 text-white text-[9.5px] font-bold">CLOSED</span>` : (soon ? `<span class="pill bg-orange-500 text-white text-[9.5px] font-bold">SEGERA BERAKHIR</span>` : "")}
                     <span class="pill bg-indigo-50 text-indigo-700 text-[9.5px]">TnC →</span>
                   </div>
                 </div>
-                <div class="text-[11px] ${closed ? "text-rose-700" : "text-slate-600"} mt-0.5">${esc(p.benefit)}</div>
-                <div class="text-[10px] ${closed ? "text-rose-600 font-semibold" : "text-[var(--muted-foreground)]"} mt-0.5">${esc(p.period)} · ${esc(p.voucher)}</div>
+                <div class="text-[11px] ${closed ? "text-rose-700" : (soon ? "text-orange-700" : "text-slate-600")} mt-0.5">${esc(p.benefit)}</div>
+                <div class="text-[10px] ${closed ? "text-rose-600 font-semibold" : (soon ? "text-orange-600 font-semibold" : "text-[var(--muted-foreground)]")} mt-0.5">${esc(p.period)} · ${esc(p.voucher)}</div>
               </button>
             `; }).join("")}
           </div>
           <div class="text-[10.5px] text-slate-600 bg-white/70 rounded-lg border border-[var(--border)] px-2.5 py-1.5">${esc(card.note)}</div>
         </div>
-      `).join("");
+      `; }).join("");
     }
 
     if ($("promoCatGrid")) {
@@ -10117,15 +10217,23 @@ const RAW_DATA =
               <div class="text-[10px] text-[var(--muted-foreground)] mt-0.5">${cm.sub}</div>
             </div>
             <div class="space-y-1">
-              ${list.map((p) => `
-                <button type="button" data-tncid="${esc(p.id)}" class="w-full text-left rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] px-2 py-1.5 cursor-pointer">
+              ${[...list].sort((a, b) => {
+                const ca = isPromoClosed(a.period) ? 1 : 0, cb = isPromoClosed(b.period) ? 1 : 0;
+                if (ca !== cb) return ca - cb;
+                return promoStartTs(b.period) - promoStartTs(a.period);
+              }).map((p) => {
+                const closed = isPromoClosed(p.period);
+                const soon = !closed && isPromoEndingSoon(p.period);
+                const cls = closed ? "border-rose-300 bg-rose-50/75 hover:bg-rose-100/70" : (soon ? "border-orange-300 bg-orange-50/75 hover:bg-orange-100/70" : "border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]");
+                return `
+                <button type="button" data-tncid="${esc(p.id)}" class="w-full text-left rounded-lg border ${cls} px-2 py-1.5 cursor-pointer">
                   <div class="flex items-center justify-between gap-1">
-                    <span class="text-[10.5px] font-bold text-slate-800 truncate">${esc(p.title)}</span>
-                    <span class="text-[9px] font-bold text-indigo-600 shrink-0">TnC</span>
+                    <span class="text-[10.5px] font-bold ${closed ? "text-rose-800" : (soon ? "text-orange-800" : "text-slate-800")} truncate">${esc(p.title)}</span>
+                    <span class="text-[9px] font-bold ${closed ? "text-rose-600" : (soon ? "text-orange-600" : "text-indigo-600")} shrink-0">${closed ? "CLOSED" : (soon ? "SEGERA" : "TnC")}</span>
                   </div>
-                  <div class="text-[9.5px] text-[var(--muted-foreground)] truncate">${esc(p.chLabel)} · ${esc(p.period)}</div>
+                  <div class="text-[9.5px] ${closed ? "text-rose-600 font-semibold" : (soon ? "text-orange-600 font-semibold" : "text-[var(--muted-foreground)]")} truncate">${esc(p.chLabel)} · ${esc(p.period)}</div>
                 </button>
-              `).join("")}
+              `; }).join("")}
             </div>
           </div>
         `;
@@ -10149,11 +10257,23 @@ const RAW_DATA =
       return `<span class="pill text-[10px] border ${cls}">${esc(p.chLabel)}</span>`;
     };
 
-    $("promoIboxBody").innerHTML = rows.map((p, idx) => `
-      <tr class="hover:bg-[var(--secondary)] align-top cursor-pointer" data-tncid="${esc(p.id)}">
+    const sortedRows = [...rows].sort((a, b) => {
+      const ca = isPromoClosed(a.period) ? 1 : 0, cb = isPromoClosed(b.period) ? 1 : 0;
+      if (ca !== cb) return ca - cb;
+      return promoStartTs(b.period) - promoStartTs(a.period);
+    });
+    $("promoIboxBody").innerHTML = sortedRows.map((p, idx) => {
+      const closed = isPromoClosed(p.period);
+      const soon = !closed && isPromoEndingSoon(p.period);
+      const rowCls = closed ? "bg-rose-50/75 hover:bg-rose-100/70" : (soon ? "bg-orange-50/75 hover:bg-orange-100/70" : "hover:bg-[var(--secondary)]");
+      return `
+      <tr class="${rowCls} align-top cursor-pointer" data-tncid="${esc(p.id)}">
         <td class="py-2 px-2 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
-        <td class="py-2 px-2 sticky-col-2 font-bold text-slate-900 min-w-[200px]">
-          <div>${esc(p.title)}</div>
+        <td class="py-2 px-2 sticky-col-2 font-bold ${closed ? "text-rose-800" : (soon ? "text-orange-800" : "text-slate-900")} min-w-[200px]">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span>${esc(p.title)}</span>
+            ${closed ? `<span class="pill bg-rose-600 text-white text-[9px] font-bold">CLOSED</span>` : (soon ? `<span class="pill bg-orange-500 text-white text-[9px] font-bold">SEGERA BERAKHIR</span>` : "")}
+          </div>
           <div class="text-[10px] font-normal text-indigo-600 mt-0.5">Klik untuk detail TnC →</div>
         </td>
         <td class="py-2 px-2 whitespace-nowrap">${chBadge(p)}</td>
@@ -10171,7 +10291,7 @@ const RAW_DATA =
           </div>
         </td>
       </tr>
-    `).join("") || `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada promo cocok</td></tr>`;
+    `; }).join("") || `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada promo cocok</td></tr>`;
 
     renderMobilePaged("promoIboxMobileWrap", rows, (p, i) => mCardRow(
       `${i + 1}.`, p.title, `${p.chLabel} · ${p.period}`,
