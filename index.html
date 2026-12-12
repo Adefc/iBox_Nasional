@@ -3640,6 +3640,7 @@ const RAW_DATA =
   const AUTH_USERS = {
     adefajri: { pass: "tshbali2026", role: "ADMIN", name: "Ade Fajri", sap: null },
     yusqi: { pass: "bolttechbali2026", role: "BOLTTECH_PIC", name: "Pak Yusqi", sap: null },
+    vera: { pass: "iboxvera", role: "SOSMED", name: "Vera (Social Media)", sap: null },
     x162: { pass: "ibox162", role: "SL", name: "Andi Hidayatullah", sap: "X162" },
     x130: { pass: "ibox130", role: "SL", name: "Muh Alifyandy Zulmi", sap: "X130" },
     x061: { pass: "ibox061", role: "SL", name: "Ahmad Reza Irwansyah", sap: "X061" },
@@ -11902,6 +11903,10 @@ const RAW_DATA =
     if (AUTH_SESSION && AUTH_SESSION.role === "ERO" && !ERO_ALLOWED_TABS.has(tabId)) {
       tabId = "skustaff";
     }
+    const SOSMED_ALLOWED_TABS = new Set(["competitor", "promoibox"]);
+    if (AUTH_SESSION && AUTH_SESSION.role === "SOSMED" && !SOSMED_ALLOWED_TABS.has(tabId)) {
+      tabId = "competitor";
+    }
     if (AUTH_SESSION && AUTH_SESSION.role === "BOLTTECH_PIC" && !BOLT_PIC_ALLOWED_TABS.has(tabId)) {
       tabId = "bolttech";
     }
@@ -13636,7 +13641,7 @@ const RAW_DATA =
         if ($("authGate")) $("authGate").classList.add("hidden");
         document.body.style.overflow = "";
         if ($("authUserPill")) {
-          $("authUserPill").textContent = sess.role === "ADMIN" ? `TSH · ${sess.name}` : (sess.role === "BOLTTECH_PIC" ? `PIC Bolttech · ${sess.name}` : (sess.role === "ERO" ? `ERO · ${sess.name} (${sess.sap})` : `SL · ${sess.name} (${sess.sap})`));
+          $("authUserPill").textContent = sess.role === "ADMIN" ? `TSH · ${sess.name}` : (sess.role === "SOSMED" ? `Social Media · ${sess.name}` : (sess.role === "BOLTTECH_PIC" ? `PIC Bolttech · ${sess.name}` : (sess.role === "ERO" ? `ERO · ${sess.name} (${sess.sap})` : `SL · ${sess.name} (${sess.sap})`)));
           $("authUserPill").classList.remove("hidden");
         }
         if ($("btnLogout")) $("btnLogout").classList.remove("hidden");
@@ -13649,9 +13654,11 @@ const RAW_DATA =
         }
         const isEro = sess.role === "ERO";
         const isBoltPic = sess.role === "BOLTTECH_PIC";
+        const isSosmed = sess.role === "SOSMED";
+        const SOSMED_ALLOWED_TABS = new Set(["promoibox", "competitor"]);
         document.querySelectorAll("[data-tab]").forEach((el) => {
           const t = el.getAttribute("data-tab");
-          const hide = (isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t));
+          const hide = (isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t));
           el.classList.toggle("hidden", hide);
           el.style.display = hide ? "none" : "";
           const lbl = el.querySelector(".rail-label") || el.querySelector("span") || el;
@@ -13660,8 +13667,12 @@ const RAW_DATA =
           const eroMob = { skustaff: "1. Saya", promoibox: "2. Promo", rankacc: "3. Acc", ranktec: "4. Bolttech", rankop: "5. Operator", erofeed: "6. Feed" };
           const boltDesk = { bolttech: "1. Bolttech", ranktec: "2. Ranking Bolttech" };
           const boltMob = { bolttech: "1. Bolttech", ranktec: "2. Rank Bolttech" };
+          const sosmedDesk = { competitor: "1. Menu Kompetitor", promoibox: "2. Menu Promo iBox" };
+          const sosmedMob = { competitor: "1. Kompetitor", promoibox: "2. Promo iBox" };
           if (isEro && eroDesk[t]) {
             lbl.textContent = el.classList.contains("mob-dock-btn") ? eroMob[t] : eroDesk[t];
+          } else if (isSosmed && sosmedDesk[t]) {
+            lbl.textContent = el.classList.contains("mob-dock-btn") ? sosmedMob[t] : sosmedDesk[t];
           } else if (isBoltPic && boltDesk[t]) {
             lbl.textContent = el.classList.contains("mob-dock-btn") ? boltMob[t] : boltDesk[t];
           } else {
