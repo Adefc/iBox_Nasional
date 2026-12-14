@@ -14496,12 +14496,13 @@ const RAW_DATA =
           if (tshEl) tshEl.value = STATE.tsh;
         }
         const isEro = sess.role === "ERO";
+        const isSl = sess.role === "SL";
         const isBoltPic = sess.role === "BOLTTECH_PIC";
         const isSosmed = sess.role === "SOSMED";
         const SOSMED_ALLOWED_TABS = new Set(["promoibox", "competitor"]);
         document.querySelectorAll("[data-tab]").forEach((el) => {
           const t = el.getAttribute("data-tab");
-          const hide = (isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t));
+          const hide = (isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t)) || (isSl && (t === "rank" || t === "top10"));
           el.classList.toggle("hidden", hide);
           el.style.display = hide ? "none" : "";
           const lbl = el.querySelector(".rail-label") || el.querySelector("span") || el;
@@ -14518,6 +14519,8 @@ const RAW_DATA =
             lbl.textContent = el.classList.contains("mob-dock-btn") ? sosmedMob[t] : sosmedDesk[t];
           } else if (isBoltPic && boltDesk[t]) {
             lbl.textContent = el.classList.contains("mob-dock-btn") ? boltMob[t] : boltDesk[t];
+          } else if (isSl && !el.classList.contains("mob-dock-btn")) {
+            lbl.textContent = lbl.dataset.origLbl.replace(/^(\d+)\.\s*/, (_, n) => `${Number(n) >= 4 ? Number(n) - 2 : n}. `);
           } else {
             lbl.textContent = lbl.dataset.origLbl;
           }
