@@ -1879,11 +1879,14 @@
             <h2 class="text-sm font-bold text-slate-900">Bedah Provider Operator — Tenor 6 · 12 · 24 Bulan &amp; Ranking SKU</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">Kontribusi tenor (6/12/24 bulan) per provider &amp; urutan SKU operator terjual terbanyak (by Qty)</p>
           </div>
-          <div class="seg-wrap" id="opProvSwitch">
-            <button class="seg-btn active" data-opprov="ALL">Semua</button>
-            <button class="seg-btn" data-opprov="TSEL">Telkomsel</button>
-            <button class="seg-btn" data-opprov="ISAT">Indosat</button>
-            <button class="seg-btn" data-opprov="XL">XL</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="seg-wrap" id="opProvSwitch">
+              <button class="seg-btn active" data-opprov="ALL">Semua</button>
+              <button class="seg-btn" data-opprov="TSEL">Telkomsel</button>
+              <button class="seg-btn" data-opprov="ISAT">Indosat</button>
+              <button class="seg-btn" data-opprov="XL">XL</button>
+            </div>
+            <button type="button" id="btnCapOp2" class="ctrl px-3 py-1.5 font-semibold text-xs cursor-pointer">📸 Capture HD</button>
           </div>
         </div>
         <div class="scroll-x">
@@ -6705,12 +6708,14 @@ const RAW_DATA =
           else if (ten === "24M") st.m24 += qty;
           st.q += qty;
         });
-        const activeDays = Math.max(1, (RAW_DATA.meta && (RAW_DATA.meta.decDaysElapsed || RAW_DATA.meta.decDays)) || 9);
-        const w50Elapsed = Math.min(7, Math.max(1, activeDays - 6));
-        const remWeekDays = Math.max(1, 7 - w50Elapsed);
+        const _now = new Date();
+        const _dowMon = _now.getDay() === 0 ? 7 : _now.getDay();
+        const remWeekDays = Math.max(1, 8 - _dowMon);
+        const _jan1 = new Date(_now.getFullYear(), 0, 1);
+        const _wkNum = Math.floor((Math.floor((_now - _jan1) / 86400000) + ((_jan1.getDay() + 6) % 7)) / 7) + 1;
         const threshRatio = pv === "TSEL" ? 0.7 : 0.8;
         if ($("opProvGapLbl")) $("opProvGapLbl").textContent = pv === "ALL" ? "Thr 70/80%" : `Thr ${Math.round(threshRatio * 100)}%`;
-        if ($("opProvDailyLbl")) $("opProvDailyLbl").textContent = `W50 · ${remWeekDays}h`;
+        if ($("opProvDailyLbl")) $("opProvDailyLbl").textContent = `W${_wkNum} · ${remWeekDays}h`;
         const psRows = filtered.map((m) => {
           const s = m.raw;
           const tgt = pv === "TSEL" ? Number(s.ts_tgt || 0) : (pv === "ISAT" ? Number(s.is_tgt || 0) : (pv === "XL" ? Number(s.xl_tgt || 0) : (Number(s.ts_tgt || 0) + Number(s.is_tgt || 0) + Number(s.xl_tgt || 0))));
@@ -7826,6 +7831,51 @@ const RAW_DATA =
         b.addEventListener("click", () => {
           STATE.opProv = b.dataset.opprov;
           document.querySelectorAll("#opProvSwitch .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.opprov === STATE.opProv));
+        if ($("btnCapOp2") && !$("btnCapOp2").dataset.bound) {
+          $("btnCapOp2").dataset.bound = "1";
+          $("btnCapOp2").addEventListener("click", async () => {
+            const btn = $("btnCapOp2");
+            const orig = btn.textContent;
+            btn.textContent = "⏳ Capturing...";
+            try {
+              if (!window.html2canvas) {
+                await new Promise((res, rej) => {
+                  const sc = document.createElement("script");
+                  sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+                  sc.onload = res; sc.onerror = rej;
+                  document.head.appendChild(sc);
+                });
+              }
+              const card1 = $("opProvSwitch").closest(".card");
+              const card2 = card1.nextElementSibling;
+              const c1 = await window.html2canvas(card1, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+              const c2 = await window.html2canvas(card2, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+              const pad = 24, w = Math.max(c1.width, c2.width), h = c1.height + c2.height + pad;
+              const out = document.createElement("canvas");
+              out.width = w; out.height = h;
+              const ctx = out.getContext("2d");
+              ctx.fillStyle = "#f5f3ef"; ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(c1, 0, 0);
+              ctx.drawImage(c2, 0, c1.height + pad);
+              out.toBlob(async (blob) => {
+                try {
+                  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+                  btn.textContent = "✓ Tersalin (Paste ke WA)";
+                } catch (_) {
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(blob);
+                  a.download = `operator_${STATE.opProv || "all"}_hd.png`;
+                  a.click();
+                  btn.textContent = "✓ Downloaded PNG";
+                }
+                setTimeout(() => { btn.textContent = orig; }, 2500);
+              }, "image/png");
+            } catch (e) {
+              btn.textContent = "✕ Gagal Capture";
+              setTimeout(() => { btn.textContent = orig; }, 2500);
+            }
+          });
+        }
           renderOperator(filtered);
         });
       });
@@ -7850,12 +7900,14 @@ const RAW_DATA =
           else if (ten === "24M") st.m24 += qty;
           st.q += qty;
         });
-        const activeDays = Math.max(1, (RAW_DATA.meta && (RAW_DATA.meta.decDaysElapsed || RAW_DATA.meta.decDays)) || 9);
-        const w50Elapsed = Math.min(7, Math.max(1, activeDays - 6));
-        const remWeekDays = Math.max(1, 7 - w50Elapsed);
+        const _now = new Date();
+        const _dowMon = _now.getDay() === 0 ? 7 : _now.getDay();
+        const remWeekDays = Math.max(1, 8 - _dowMon);
+        const _jan1 = new Date(_now.getFullYear(), 0, 1);
+        const _wkNum = Math.floor((Math.floor((_now - _jan1) / 86400000) + ((_jan1.getDay() + 6) % 7)) / 7) + 1;
         const threshRatio = pv === "TSEL" ? 0.7 : 0.8;
         if ($("opProvGapLbl")) $("opProvGapLbl").textContent = pv === "ALL" ? "Thr 70/80%" : `Thr ${Math.round(threshRatio * 100)}%`;
-        if ($("opProvDailyLbl")) $("opProvDailyLbl").textContent = `W50 · ${remWeekDays}h`;
+        if ($("opProvDailyLbl")) $("opProvDailyLbl").textContent = `W${_wkNum} · ${remWeekDays}h`;
         const psRows = filtered.map((m) => {
           const s = m.raw;
           const tgt = pv === "TSEL" ? Number(s.ts_tgt || 0) : (pv === "ISAT" ? Number(s.is_tgt || 0) : (pv === "XL" ? Number(s.xl_tgt || 0) : (Number(s.ts_tgt || 0) + Number(s.is_tgt || 0) + Number(s.xl_tgt || 0))));
@@ -9322,7 +9374,7 @@ const RAW_DATA =
     $("dosMatBody").innerHTML = (STATE.dosModelMode ? displayMats.map((g, i) => {
       const isExp = STATE.dosExpandedModels.has(g.key);
       const childRows = isExp ? g.skus.map((r) => {
-        const nd = (natMat.get(r.ai) || {}).dos ?? null;
+        const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
         return `
           <tr class="bg-orange-50/40 hover:bg-orange-50/70 tabular-nums text-[11px]">
             <td class="py-1 px-2 sticky-col-idx text-orange-500">↳</td>
@@ -9365,7 +9417,7 @@ const RAW_DATA =
       </tr>
       ${childRows}
     `; }).join("") : topMatsSliced.map((r, i) => {
-      const nd = (natMat.get(r.ai) || {}).dos ?? null;
+      const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
       const stInQ = r.stoIn;
       return `
       <tr class="hover:bg-[var(--secondary)] tabular-nums">
@@ -9413,7 +9465,7 @@ const RAW_DATA =
     }
 
     renderMobilePaged("dosMatMobileWrap", topMats, (r, i) => {
-      const nd = (natMat.get(r.ai) || {}).dos ?? null;
+      const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
       return mCardRow(
         `${i + 1}.`, r.desc,
         `${r.art}${r.br ? " · " + r.br : ""} · ${r.cat}`,
@@ -9455,7 +9507,7 @@ const RAW_DATA =
     const capStoreRows = scopedStoreRows.slice(0, rowCap);
     $("dosStoreMeta").textContent = `${fNum(scopedStoreRows.length)} baris${scopedStoreRows.length > rowCap ? ` (tampil ${rowCap} teratas)` : ""}`;
     $("dosStoreMatBody").innerHTML = capStoreRows.map((r, i) => {
-      const nd = (natMat.get(r.ai) || {}).dos ?? null;
+      const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
       const wh = whMap.get(r.ai) || [0, 0];
       return `
       <tr data-sap="${esc(r.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums">
@@ -9484,7 +9536,7 @@ const RAW_DATA =
     bindTableModalClicks("dosStoreMatBody");
 
     renderMobilePaged("dosStoreMatMobileWrap", capStoreRows, (r, i) => {
-      const nd = (natMat.get(r.ai) || {}).dos ?? null;
+      const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
       const wh = whMap.get(r.ai) || [0, 0];
       return mCardRow(
         `${i + 1}.`, r.desc,
@@ -9622,7 +9674,7 @@ const RAW_DATA =
     const hdr = ["SAP", "Store", "Region", "TSH", "Material", "Deskripsi", "Brand", "Kategori", "Stok", "Stok_Area", "Stok_BI38_Bali", "Stok_BC38_TAM_Bali", "Stok_BIC1_Pusat", "Sales_60d", "DOS_Hari", "DOS_Nasional_Hari", "Delta_vs_Nas_Hari"];
     const rows = [hdr.join(",")];
     storeMatRows.forEach((r) => {
-      const nd = (natMat.get(r.ai) || {}).dos ?? null;
+      const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
       const wh = whMap.get(r.ai) || [0, 0];
       const diff = (r.dos !== null && r.dos !== Infinity && nd !== null && nd !== Infinity) ? (r.dos - nd).toFixed(1) : "";
       rows.push([
