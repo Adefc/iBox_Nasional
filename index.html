@@ -3986,7 +3986,8 @@ const RAW_DATA =
 
   function syncCascadeFilters() {
     const isSl = AUTH_SESSION && AUTH_SESSION.role === "SL";
-    const stores = isSl ? RAW_DATA.stores.filter((s) => s.sap === AUTH_SESSION.sap) : RAW_DATA.stores;
+    const isBoltPic = AUTH_SESSION && AUTH_SESSION.role === "BOLTTECH_PIC";
+    const stores = isSl ? RAW_DATA.stores.filter((s) => s.sap === AUTH_SESSION.sap) : (isBoltPic ? RAW_DATA.stores.filter((s) => /4/.test(String(s.r || ""))) : RAW_DATA.stores);
     const regs = [...new Set(stores.map((s) => s.r))].sort();
     STATE.region = populateSelect("fRegion", regs, STATE.region, "Semua Region (1–6)");
 
@@ -7848,9 +7849,19 @@ const RAW_DATA =
               }
               const card1 = $("opProvSwitch").closest(".card");
               const card2 = card1.nextElementSibling;
+              const fixEls = [];
+              [card1, card2].forEach((c) => {
+                fixEls.push({ el: c, w: c.style.width, mh: c.style.maxHeight, ov: c.style.overflow });
+                c.style.width = "1440px"; c.style.maxHeight = "none"; c.style.overflow = "visible";
+                c.querySelectorAll(".scroll-x").forEach((sx) => {
+                  fixEls.push({ el: sx, w: sx.style.width, mh: sx.style.maxHeight, ov: sx.style.overflow });
+                  sx.style.maxHeight = "none"; sx.style.overflow = "visible";
+                });
+              });
               const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
               const u1 = await window.htmlToImage.toPng(card1, { pixelRatio: 2, backgroundColor: "#ffffff" });
               const u2 = await window.htmlToImage.toPng(card2, { pixelRatio: 2, backgroundColor: "#ffffff" });
+              fixEls.forEach(({ el, w, mh, ov }) => { el.style.width = w; el.style.maxHeight = mh; el.style.overflow = ov; });
               const [c1, c2] = await Promise.all([loadImg(u1), loadImg(u2)]);
               const pad = 24, w = Math.max(c1.width, c2.width), h = c1.height + c2.height + pad;
               const out = document.createElement("canvas");
@@ -14580,7 +14591,8 @@ const RAW_DATA =
           }
         });
         ["fRegion","fLob","fTsh","fStore","fSales","fSearch","btnReset","btnExport","btnExportPdf","reconBar"].forEach((id) => {
-          if ($(id)) $(id).classList.toggle("hidden", isEro || isBoltPic);
+          const hideCtrl = isEro || (isBoltPic && id !== "fTsh" && id !== "fStore" && id !== "btnReset");
+          if ($(id)) $(id).classList.toggle("hidden", hideCtrl);
         });
         if (isBoltPic) switchTab("bolttech");
         if (sess.role === "SL" || isEro) {
