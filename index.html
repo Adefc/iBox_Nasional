@@ -7838,18 +7838,20 @@ const RAW_DATA =
             const orig = btn.textContent;
             btn.textContent = "⏳ Capturing...";
             try {
-              if (!window.html2canvas) {
+              if (!window.htmlToImage) {
                 await new Promise((res, rej) => {
                   const sc = document.createElement("script");
-                  sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+                  sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js";
                   sc.onload = res; sc.onerror = rej;
                   document.head.appendChild(sc);
                 });
               }
               const card1 = $("opProvSwitch").closest(".card");
               const card2 = card1.nextElementSibling;
-              const c1 = await window.html2canvas(card1, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
-              const c2 = await window.html2canvas(card2, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+              const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+              const u1 = await window.htmlToImage.toPng(card1, { pixelRatio: 2, backgroundColor: "#ffffff" });
+              const u2 = await window.htmlToImage.toPng(card2, { pixelRatio: 2, backgroundColor: "#ffffff" });
+              const [c1, c2] = await Promise.all([loadImg(u1), loadImg(u2)]);
               const pad = 24, w = Math.max(c1.width, c2.width), h = c1.height + c2.height + pad;
               const out = document.createElement("canvas");
               out.width = w; out.height = h;
