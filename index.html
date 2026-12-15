@@ -3088,7 +3088,7 @@
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
                 <th class="py-2 px-2 sticky-col-2 min-w-[180px] sortable" data-rasort="name">Nama ERO</th>
-                <th class="py-2 px-2 text-center whitespace-nowrap">Status Jualan</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap sortable cursor-pointer select-none" data-rasort="status">Status Jualan</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="salesAll">Value Sales All</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="av">Value Acc</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="accAr">AR%</th>
@@ -3163,23 +3163,23 @@
             <thead class="sticky top-0 bg-[var(--card)] z-10">
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[180px]">Nama ERO</th>
-                <th class="py-2 px-2 text-center whitespace-nowrap">Status Jualan</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Value Sales All (Exc VAT)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Value Bolttech (Inc VAT)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Qty</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">24m Mix%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">ASP</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Kontribusi Store %</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Target Bolttech</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Est. Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Daily Need (120%)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Tier</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[180px] cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="name">Nama ERO</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="status">Status Jualan</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="salesAll">Value Sales All (Exc VAT)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tv">Value Bolttech (Inc VAT)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecQ">Qty</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="t12">12m</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="t24">24m</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tec24Mix">24m Mix%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecAr">AR%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecAsp">ASP</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecContrib">Kontribusi Store %</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="stTgt">Target Bolttech</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="stEstAchv">Est. Achv%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="dailyNeed">Daily Need (120%)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecRate">Tier</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecIncMtd">Insentif MTD</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecIncEst">Estimasi Insentif</th>
               </tr>
             </thead>
             <tbody id="rankTecBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -3244,17 +3244,17 @@
             <thead class="sticky top-0 bg-[var(--card)] z-10">
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[180px]">Nama ERO</th>
-                <th class="py-2 px-2 text-center whitespace-nowrap">Status Jualan</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">iPhone Qty</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Value Operator</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Total Op AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Telkomsel (Val · AR%)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Indosat (Val · AR%)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">XL (Val · AR%)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Kontribusi Store %</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[180px] cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="name">Nama ERO</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="status">Status Jualan</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="ip">iPhone Qty</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="telV">Value Operator</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="telAr">Total Op AR%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="tsv">Telkomsel (Val · AR%)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="isv">Indosat (Val · AR%)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="xlv">XL (Val · AR%)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="telContrib">Kontribusi Store %</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="opIncMtd">Insentif MTD</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-op="opIncEst">Estimasi Insentif</th>
               </tr>
             </thead>
             <tbody id="rankOpBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -13448,7 +13448,7 @@ const RAW_DATA =
       if (!byEro.has(key)) {
         const si = storeMap.get(sap) || {};
         byEro.set(key, {
-          code, lastSale, tecLast: r[27] || "", name, sap, sName: si.n || sap,
+          code, lastSale, tecLast: r[27] || "", opLast: r[28] || "", name, sap, sName: si.n || sap,
           salesAll: 0, ip: 0, dev3: 0, dev4: 0,
           accQ: 0, av: 0, dji: 0, audio: 0, p3: 0, life: 0, pl: 0,
           t12: 0, t24: 0, tecQ: 0, tv: 0,
@@ -13526,6 +13526,7 @@ const RAW_DATA =
       .filter((r) => (r.av > 0 || r.salesAll > 0) && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q)))
       .sort((a, b) => {
         if (sortCfg.key === "name") return sortCfg.dir * String(a.name || "").localeCompare(String(b.name || ""));
+        if (sortCfg.key === "status") return sortCfg.dir * (getEroStatusGap(a.lastSale) - getEroStatusGap(b.lastSale));
         return sortCfg.dir * ((a[sortCfg.key] || 0) - (b[sortCfg.key] || 0));
       });
     const tot = rows.reduce((a, r) => {
@@ -13544,7 +13545,7 @@ const RAW_DATA =
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
-        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const g = Math.max(0, Math.round((new Date(ref) - new Date(r.tecLast)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
+        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.lastSale) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.lastSale); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fCur(r.av)}</td>
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${stdCol(r.accAr, STD.accAr)}">${fPct(r.accAr, 0)}</td>
@@ -13568,12 +13569,65 @@ const RAW_DATA =
     ), { limit: 40, clickSel: null, onClickFn: null });
   }
 
+  function getEroStatusGap(lastDate) {
+    if (!lastDate) return 99999;
+    const ref = (RAW_DATA.meta && (RAW_DATA.meta.maxDate || RAW_DATA.meta.latestDate)) || "2026-12-14";
+    return Math.max(0, Math.round((new Date(ref) - new Date(lastDate)) / 86400000));
+  }
+
+  function sortRankRows(rows, sortState, defaultKey, valFn) {
+    const key = (sortState && sortState.key) || defaultKey;
+    const dir = (sortState && sortState.dir) || "desc";
+    return rows.sort((a, b) => {
+      const va = valFn(a, key);
+      const vb = valFn(b, key);
+      if (typeof va === "string" || typeof vb === "string") {
+        return dir === "asc" ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+      }
+      return dir === "asc" ? (va - vb) : (vb - va);
+    });
+  }
+
+  function updateRankSortHeaders(tableSel, attrName, sortState, defaultKey) {
+    const key = (sortState && sortState.key) || defaultKey;
+    const dir = (sortState && sortState.dir) || "desc";
+    document.querySelectorAll(`${tableSel} th[${attrName}]`).forEach((th) => {
+      if (!th.dataset.baseLabel) th.dataset.baseLabel = th.textContent.replace(/[▾▴]\s*$/, "").trim();
+      const k = th.getAttribute(attrName);
+      th.textContent = k === key ? `${th.dataset.baseLabel} ${dir === "asc" ? "▴" : "▾"}` : th.dataset.baseLabel;
+    });
+  }
+
+  function bindRankSortHeaders(tableSel, attrName, stateProp, defaultKey, renderFn) {
+    document.querySelectorAll(`${tableSel} th[${attrName}]`).forEach((th) => {
+      if (th.dataset.boundSort) return;
+      th.dataset.boundSort = "1";
+      th.addEventListener("click", () => {
+        const k = th.getAttribute(attrName);
+        const cur = STATE[stateProp] || { key: defaultKey, dir: "desc" };
+        const nextDir = cur.key === k ? (cur.dir === "desc" ? "asc" : "desc") : (k === "name" ? "asc" : "desc");
+        STATE[stateProp] = { key: k, dir: nextDir };
+        renderFn(getFilteredStores());
+      });
+    });
+  }
+
   function renderRankTec(filtered) {
     if (!$("rankTecBody")) return;
+    bindRankSortHeaders("#rankTecTable", "data-sort-tec", "rankTecSort", "tv", renderRankTec);
+    updateRankSortHeaders("#rankTecTable", "data-sort-tec", STATE.rankTecSort, "tv");
     const q = (STATE.rankTecSearch || "").trim().toLowerCase();
-    const rows = getEroRankingRows(filtered)
-      .filter((r) => r.salesAll > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q)))
-      .sort((a, b) => b.tv - a.tv);
+    const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8));
+    const rows = sortRankRows(
+      getEroRankingRows(filtered).filter((r) => r.dev4 > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q))),
+      STATE.rankTecSort, "tv",
+      (r, k) => {
+        if (k === "name") return r.name || "";
+        if (k === "status") return getEroStatusGap(r.tecLast);
+        if (k === "dailyNeed") return r.stTgt > 0 ? Math.max(0, (r.stTgt * 1.2) - r.tv) / remD : -1;
+        return Number(r[k]) || 0;
+      }
+    );
     const tot = rows.reduce((a, r) => {
       a.tv += r.tv; a.tecQ += r.tecQ; a.t12 += r.t12; a.t24 += r.t24; a.dev4 += r.dev4;
       a.tecIncMtd += (r.tecIncMtd || 0); a.tecIncEst += (r.tecIncEst || 0);
@@ -13590,7 +13644,7 @@ const RAW_DATA =
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
-        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const g = Math.max(0, Math.round((new Date(ref) - new Date(r.tecLast)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
+        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.lastSale) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.lastSale); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-orange-600 whitespace-nowrap">${fCur(r.tv)}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.tecQ)}</td>
@@ -13621,10 +13675,18 @@ const RAW_DATA =
 
   function renderRankOp(filtered) {
     if (!$("rankOpBody")) return;
+    bindRankSortHeaders("#rankOpTable", "data-sort-op", "rankOpSort", "telV", renderRankOp);
+    updateRankSortHeaders("#rankOpTable", "data-sort-op", STATE.rankOpSort, "telV");
     const q = (STATE.rankOpSearch || "").trim().toLowerCase();
-    const rows = getEroRankingRows(filtered)
-      .filter((r) => r.salesAll > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q)))
-      .sort((a, b) => b.telV - a.telV);
+    const rows = sortRankRows(
+      getEroRankingRows(filtered).filter((r) => r.dev4 > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q))),
+      STATE.rankOpSort, "telV",
+      (r, k) => {
+        if (k === "name") return r.name || "";
+        if (k === "status") return getEroStatusGap(r.opLast);
+        return Number(r[k]) || 0;
+      }
+    );
     const tot = rows.reduce((a, r) => {
       a.telV += r.telV; a.telQ += r.telQ; a.ip += r.ip;
       a.tsv += r.tsv; a.tsq += r.tsq; a.isv += r.isv; a.isq += r.isq; a.xlv += r.xlv; a.xlq += r.xlq;
@@ -13642,7 +13704,7 @@ const RAW_DATA =
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
-        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const ref = (RAW_DATA.meta && RAW_DATA.meta.latestDate) || "2026-12-08"; const g = Math.max(0, Math.round((new Date(ref) - new Date(r.tecLast)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
+        <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.opLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.opLast); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.ip)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-sky-700 whitespace-nowrap">${fCur(r.telV)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fPct(r.telAr)} (${fNum(r.telQ)})</td>
