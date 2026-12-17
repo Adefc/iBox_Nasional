@@ -6698,17 +6698,19 @@ const RAW_DATA =
         const scopeSaps = new Set(filtered.map((m) => m.raw.sap));
         const storeTen = new Map();
         (RAW_DATA.opSkus || []).forEach((r) => {
-          const [mo, sap, prov, ten, , , q] = r;
+          const [mo, sap, prov, ten, , , q, v] = r;
           if (mo !== perKey || !scopeSaps.has(sap)) return;
           const pKey = prov === "ISAT" ? "ISAT" : (prov === "XL" ? "XL" : "TSEL");
           if (pv !== "ALL" && pKey !== pv) return;
-          if (!storeTen.has(sap)) storeTen.set(sap, { m6: 0, m12: 0, m24: 0, q: 0 });
+          if (!storeTen.has(sap)) storeTen.set(sap, { m6: 0, m12: 0, m24: 0, q: 0, v: 0 });
           const st = storeTen.get(sap);
           const qty = Number(q || 0);
+          const val = Number(v || 0) * (pKey === "TSEL" ? 1.11 : 1);
           if (ten === "6M") st.m6 += qty;
           else if (ten === "12M") st.m12 += qty;
           else if (ten === "24M") st.m24 += qty;
           st.q += qty;
+          st.v += val;
         });
         const _now = new Date();
         const _dowMon = _now.getDay() === 0 ? 7 : _now.getDay();
@@ -6724,13 +6726,13 @@ const RAW_DATA =
           const tgtThr = pv === "ALL"
             ? (Number(s.ts_tgt || 0) * 0.7 + Number(s.is_tgt || 0) * 0.8 + Number(s.xl_tgt || 0) * 0.8)
             : (tgt * threshRatio);
-          const mtd = pv === "TSEL" ? m.tsv : (pv === "ISAT" ? m.isv : (pv === "XL" ? m.xlv : m.telv));
+          const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0, v: 0 };
+          const mtd = ten.v;
           const est = m.net > 0 ? mtd * (m.est / m.net) : mtd;
           const pct = tgt > 0 ? mtd / tgt : 0;
           const estPct = tgt > 0 ? est / tgt : 0;
           const gap = tgtThr - mtd;
           const daily = gap > 0 ? gap / remWeekDays : 0;
-          const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0 };
           return { s, tgt, tgtThr, mtd, est, pct, estPct, gap, daily, ten };
         }).sort((a, b) => b.estPct - a.estPct || b.mtd - a.mtd);
         const psTot = psRows.reduce((a, r) => {
@@ -7903,17 +7905,19 @@ const RAW_DATA =
         const scopeSaps = new Set(filtered.map((m) => m.raw.sap));
         const storeTen = new Map();
         (RAW_DATA.opSkus || []).forEach((r) => {
-          const [mo, sap, prov, ten, , , q] = r;
+          const [mo, sap, prov, ten, , , q, v] = r;
           if (mo !== perKey || !scopeSaps.has(sap)) return;
           const pKey = prov === "ISAT" ? "ISAT" : (prov === "XL" ? "XL" : "TSEL");
           if (pv !== "ALL" && pKey !== pv) return;
-          if (!storeTen.has(sap)) storeTen.set(sap, { m6: 0, m12: 0, m24: 0, q: 0 });
+          if (!storeTen.has(sap)) storeTen.set(sap, { m6: 0, m12: 0, m24: 0, q: 0, v: 0 });
           const st = storeTen.get(sap);
           const qty = Number(q || 0);
+          const val = Number(v || 0) * (pKey === "TSEL" ? 1.11 : 1);
           if (ten === "6M") st.m6 += qty;
           else if (ten === "12M") st.m12 += qty;
           else if (ten === "24M") st.m24 += qty;
           st.q += qty;
+          st.v += val;
         });
         const _now = new Date();
         const _dowMon = _now.getDay() === 0 ? 7 : _now.getDay();
@@ -7929,13 +7933,13 @@ const RAW_DATA =
           const tgtThr = pv === "ALL"
             ? (Number(s.ts_tgt || 0) * 0.7 + Number(s.is_tgt || 0) * 0.8 + Number(s.xl_tgt || 0) * 0.8)
             : (tgt * threshRatio);
-          const mtd = pv === "TSEL" ? m.tsv : (pv === "ISAT" ? m.isv : (pv === "XL" ? m.xlv : m.telv));
+          const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0, v: 0 };
+          const mtd = ten.v;
           const est = m.net > 0 ? mtd * (m.est / m.net) : mtd;
           const pct = tgt > 0 ? mtd / tgt : 0;
           const estPct = tgt > 0 ? est / tgt : 0;
           const gap = tgtThr - mtd;
           const daily = gap > 0 ? gap / remWeekDays : 0;
-          const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0 };
           return { s, tgt, tgtThr, mtd, est, pct, estPct, gap, daily, ten };
         }).sort((a, b) => b.estPct - a.estPct || b.mtd - a.mtd);
         const psTot = psRows.reduce((a, r) => {
