@@ -12682,7 +12682,7 @@ const RAW_DATA =
             curTec, curTel, curAq, curDev3, curAv, accAr, accSob,
             lastTec: r[27] || "", lastOp: r[28] || ""
           };
-        }).filter((e) => e.curSales > 0 || e.prevSales > 0 || e.w48S > 0 || e.w49S > 0)
+        }).filter((e) => (e.curSales > 0 || e.prevSales > 0 || e.w48S > 0 || e.w49S > 0) && e.lastSale && Math.floor((new Date(maxDs) - new Date(e.lastSale)) / 86400000) < 7)
           .sort((a, b) => b.curSales - a.curSales || b.prevSales - a.prevSales);
 
         if (!eroList.length) return "";
