@@ -15521,9 +15521,9 @@ const RAW_DATA =
     }
   }
 
-  initInstallPrompt();
-  initNotifications();
   init();
+  try { initInstallPrompt(); } catch (e) { console.error(e); }
+  try { initNotifications(); } catch (e) { console.error(e); }
 })();
 </script>
 </body>
