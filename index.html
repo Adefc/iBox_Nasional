@@ -15413,6 +15413,9 @@ const RAW_DATA =
     };
 
     if (btnTest) {
+      const isAde = sess && (sess.role === "TSH" || /ade\s*fajri/i.test(sess.name || ""));
+      if (!isAde) btnTest.classList.add("hidden");
+      else btnTest.classList.remove("hidden");
       btnTest.addEventListener("click", () => {
         if ("Notification" in window && Notification.permission === "granted") {
           sendNotif("iBox Analytics", `Data update s/d ${maxDs} aktif. ${alerts.length} alert tersedia.`);
