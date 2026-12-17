@@ -14127,8 +14127,9 @@ const RAW_DATA =
     const closeAllFullscreen = () => {
       document.querySelectorAll(".table-card.is-fullscreen").forEach((c) => {
         c.classList.remove("is-fullscreen");
-        const b = c.querySelector(".btn-fs");
-        if (b) b.textContent = "⛶ Fullscreen";
+        c.querySelectorAll(".btn-fs:not(.btn-pdf-tbl)").forEach((b) => {
+          b.textContent = "⛶ Fullscreen";
+        });
       });
       $("fsBackdrop").classList.remove("open");
     };
