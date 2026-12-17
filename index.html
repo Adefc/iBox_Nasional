@@ -1056,6 +1056,19 @@
             <svg id="themeIconSun" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             <span id="themeBtnLabel">Light</span>
           </button>
+          <div class="relative">
+            <button id="btnNotifBell" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors relative" title="Notifikasi & Alert Dashboard">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="notifBadge" class="hidden -ml-1 px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[9.5px] font-bold leading-tight">0</span>
+            </button>
+            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-h-[420px] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xl z-50 p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                <span class="font-bold text-[var(--foreground)]">Notifikasi &amp; Alert</span>
+                <button id="btnNotifTest" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer">Test Notif</button>
+              </div>
+              <div id="notifList" class="space-y-1.5"></div>
+            </div>
+          </div>
           <span id="authUserPill" class="pill bg-orange-500/15 border border-orange-400/30 text-orange-400 px-2.5 py-1 sm:py-1.5 font-semibold hidden"></span>
           <button id="btnLogout" type="button" class="pill bg-rose-500/15 border border-rose-400/40 text-rose-400 hover:bg-rose-500/25 px-2.5 py-1 sm:py-1.5 font-semibold cursor-pointer transition-colors hidden" title="Log Out / Ganti Akun">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
@@ -1112,6 +1125,23 @@
           <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full flex-1 min-h-[104px] max-h-[155px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
         </div>
       </header>
+
+      <!-- Browser Notification Prompt Banner -->
+      <div id="notifPromptBanner" class="hidden card !rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-indigo-50/80 border border-indigo-200/80">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-blue-600/10 text-blue-600 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div class="text-xs leading-snug">
+            <span class="font-bold text-slate-900">Enable browser notifications</span>
+            <span class="text-slate-600"> — Dapatkan alert instan untuk update sales harian, ERO belum jualan Bolttech/Operator, &amp; stok kritis.</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <button id="btnNotifLater" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60 cursor-pointer">Not now</button>
+          <button id="btnNotifEnable" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm cursor-pointer">Enable</button>
+        </div>
+      </div>
 
       <!-- Horizontal Pill Tabs (Below Header/Recon/Map on Desktop/Tablet; Mobile uses Floating Bottom App Dock) -->
       <div id="tabBarCard" class="card !rounded-[18px] px-2.5 py-1.5 hidden md:flex flex-row items-center justify-between gap-2">
@@ -15273,6 +15303,98 @@ const RAW_DATA =
     applyAuthSession(AUTH_SESSION);
   }
 
+  function initNotifications() {
+    const bell = $("btnNotifBell");
+    const badge = $("notifBadge");
+    const dropdown = $("notifDropdown");
+    const listEl = $("notifList");
+    const banner = $("notifPromptBanner");
+    const btnEnable = $("btnNotifEnable");
+    const btnLater = $("btnNotifLater");
+    const btnTest = $("btnNotifTest");
+    if (!bell || !listEl) return;
+
+    const maxDs = (RAW_DATA.meta && RAW_DATA.meta.maxDate) || "2026-12-16";
+    const alerts = [
+      { title: "Data Sales Terupdate", msg: `Acuan data s/d ${maxDs} (${(RAW_DATA.meta && RAW_DATA.meta.decLabel) || "MTD"}) sudah aktif.`, type: "info" }
+    ];
+    const gapEros = (RAW_DATA.allStaff || []).filter((r) => {
+      const ls = r[29] || "";
+      const lt = r[27] || "";
+      if (!ls || Math.floor((new Date(maxDs) - new Date(ls)) / 86400000) >= 7) return false;
+      return lt && Math.floor((new Date(maxDs) - new Date(lt)) / 86400000) >= 3;
+    });
+    if (gapEros.length > 0) {
+      alerts.push({ title: `${gapEros.length} ERO Gap Bolttech ≥ 3 hari`, msg: "Cek menu Review ERO / Ranking Bolttech untuk follow up.", type: "warn" });
+    }
+    const zeroOpSto = (RAW_DATA.stores || []).filter((s) => Array.isArray(s.dec) && (s.dec[14] || 0) + (s.dec[16] || 0) + (s.dec[18] || 0) === 0);
+    if (zeroOpSto.length > 0) {
+      alerts.push({ title: `${zeroOpSto.length} Toko 0 Operator MTD`, msg: "Ada toko yang belum mencatat penjualan Operator di Desember.", type: "warn" });
+    }
+
+    if (badge) {
+      badge.textContent = String(alerts.length);
+      badge.classList.remove("hidden");
+    }
+    listEl.innerHTML = alerts.map((a) => `
+      <div class="p-2 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/50">
+        <div class="font-bold text-[var(--foreground)]">${esc(a.title)}</div>
+        <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${esc(a.msg)}</div>
+      </div>
+    `).join("");
+
+    bell.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (dropdown) dropdown.classList.toggle("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      if (dropdown && !dropdown.contains(e.target) && !bell.contains(e.target)) {
+        dropdown.classList.add("hidden");
+      }
+    });
+
+    const sendNotif = (title, body) => {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+    };
+
+    if (btnTest) {
+      btnTest.addEventListener("click", () => {
+        if ("Notification" in window && Notification.permission === "granted") {
+          sendNotif("iBox Analytics", `Data update s/d ${maxDs} aktif. ${alerts.length} alert tersedia.`);
+        } else if ("Notification" in window && Notification.permission !== "denied") {
+          Notification.requestPermission().then((p) => {
+            if (p === "granted") sendNotif("iBox Analytics", "Notifikasi browser berhasil diaktifkan!");
+          });
+        }
+      });
+    }
+
+    const dismissed = localStorage.getItem("ibox_notif_dismissed") === "1";
+    if (banner && "Notification" in window && Notification.permission === "default" && !dismissed) {
+      banner.classList.remove("hidden");
+    }
+    if (btnLater && banner) {
+      btnLater.addEventListener("click", () => {
+        banner.classList.add("hidden");
+        localStorage.setItem("ibox_notif_dismissed", "1");
+      });
+    }
+    if (btnEnable && banner) {
+      btnEnable.addEventListener("click", () => {
+        if (!("Notification" in window)) return banner.classList.add("hidden");
+        Notification.requestPermission().then((perm) => {
+          banner.classList.add("hidden");
+          if (perm === "granted") {
+            sendNotif("iBox Analytics", `Notifikasi aktif! Data terupdate s/d ${maxDs}.`);
+          }
+        });
+      });
+    }
+  }
+
+  initNotifications();
   init();
 })();
 </script>
