@@ -13515,7 +13515,7 @@ const RAW_DATA =
       : ((STATE.period === "NOV" && (M_op.novDaysElapsed || 0) > 0 && M_op.novDaysElapsed < 30) ? (30 / M_op.novDaysElapsed) : 1);
     const storeAchvMap = new Map(ALL_COMPUTED().map((m) => {
       const tt = Number(m.raw.tec_tgt || 0);
-      return [m.raw.sap, tt > 0 ? ((m.tvEst || m.tv || 0) / tt) : 0];
+      return [m.raw.sap, tt > 0 ? (((m.tv || 0) * opEstScale) / tt) : 0];
     }));
     const storeTgtMap = new Map(ALL_COMPUTED().map((m) => [m.raw.sap, Number(m.raw.tec_tgt || 0)]));
     const storeSalesMap = new Map(ALL_COMPUTED().map((m) => [m.raw.sap, m.net || 0]));
