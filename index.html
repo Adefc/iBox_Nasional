@@ -1073,7 +1073,7 @@
               <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
               <span id="notifBadge" class="hidden -ml-1 px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[9.5px] font-bold leading-tight">0</span>
             </button>
-            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-h-[420px] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--card)] shadow-xl z-50 p-3 space-y-2 text-xs">
+            <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-80 sm:w-96 max-h-[420px] overflow-y-auto rounded-2xl border border-[var(--border)] bg-white dark:bg-slate-900 shadow-2xl z-50 p-3 space-y-2 text-xs">
               <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
                 <span class="font-bold text-[var(--foreground)]">Notifikasi &amp; Alert</span>
                 <button id="btnNotifTest" type="button" class="text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer">Test Notif</button>
@@ -15344,21 +15344,45 @@ const RAW_DATA =
     if (!bell || !listEl) return;
 
     const maxDs = (RAW_DATA.meta && RAW_DATA.meta.maxDate) || "2026-12-16";
+    const sess = typeof AUTH_SESSION !== "undefined" ? AUTH_SESSION : null;
+    const role = sess ? sess.role : "ALL";
+    const scopeSaps = new Set(
+      (typeof getFilteredStores === "function" ? getFilteredStores() : [])
+        .map((m) => m.raw && m.raw.sap)
+        .filter(Boolean)
+    );
+    if (sess && sess.sap) scopeSaps.add(sess.sap);
+
     const alerts = [
       { title: "Data Sales Terupdate", msg: `Acuan data s/d ${maxDs} (${(RAW_DATA.meta && RAW_DATA.meta.decLabel) || "MTD"}) sudah aktif.`, type: "info" }
     ];
-    const gapEros = (RAW_DATA.allStaff || []).filter((r) => {
-      const ls = r[29] || "";
-      const lt = r[27] || "";
-      if (!ls || Math.floor((new Date(maxDs) - new Date(ls)) / 86400000) >= 7) return false;
-      return lt && Math.floor((new Date(maxDs) - new Date(lt)) / 86400000) >= 3;
-    });
-    if (gapEros.length > 0) {
-      alerts.push({ title: `${gapEros.length} ERO Gap Bolttech ≥ 3 hari`, msg: "Cek menu Review ERO / Ranking Bolttech untuk follow up.", type: "warn" });
-    }
-    const zeroOpSto = (RAW_DATA.stores || []).filter((s) => Array.isArray(s.dec) && (s.dec[14] || 0) + (s.dec[16] || 0) + (s.dec[18] || 0) === 0);
-    if (zeroOpSto.length > 0) {
-      alerts.push({ title: `${zeroOpSto.length} Toko 0 Operator MTD`, msg: "Ada toko yang belum mencatat penjualan Operator di Desember.", type: "warn" });
+
+    if (role === "ERO" && sess && sess.nik) {
+      const me = (RAW_DATA.allStaff || []).find((r) => String(r[0]) === String(sess.nik));
+      if (me) {
+        const gTec = me[27] ? Math.floor((new Date(maxDs) - new Date(me[27])) / 86400000) : 99;
+        const gOp = me[28] ? Math.floor((new Date(maxDs) - new Date(me[28])) / 86400000) : 99;
+        if (gTec >= 2) alerts.push({ title: `Belum jual Bolttech ${gTec} hari`, msg: `Terakhir jual Bolttech: ${me[27] || "-"}. Yuk kejar hari ini!`, type: "warn" });
+        if (gOp >= 2) alerts.push({ title: `Belum jual Operator ${gOp} hari`, msg: `Terakhir jual Operator: ${me[28] || "-"}. Yuk kejar hari ini!`, type: "warn" });
+      }
+    } else {
+      const gapEros = (RAW_DATA.allStaff || []).filter((r) => {
+        if (scopeSaps.size > 0 && !scopeSaps.has(r[2])) return false;
+        const ls = r[29] || "";
+        const lt = r[27] || "";
+        if (!ls || Math.floor((new Date(maxDs) - new Date(ls)) / 86400000) >= 7) return false;
+        return lt && Math.floor((new Date(maxDs) - new Date(lt)) / 86400000) >= 3;
+      });
+      if (gapEros.length > 0) {
+        alerts.push({ title: `${gapEros.length} ERO Gap Bolttech ≥ 3 hari`, msg: "Cek menu Review ERO / Ranking Bolttech untuk follow up.", type: "warn" });
+      }
+      const zeroOpSto = (RAW_DATA.stores || []).filter((s) => {
+        if (scopeSaps.size > 0 && !scopeSaps.has(s.sap)) return false;
+        return Array.isArray(s.dec) && (s.dec[14] || 0) + (s.dec[16] || 0) + (s.dec[18] || 0) === 0;
+      });
+      if (zeroOpSto.length > 0) {
+        alerts.push({ title: `${zeroOpSto.length} Toko 0 Operator MTD`, msg: "Ada toko di scope kamu yang belum mencatat penjualan Operator di Desember.", type: "warn" });
+      }
     }
 
     if (badge) {
