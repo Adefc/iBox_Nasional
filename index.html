@@ -12680,7 +12680,7 @@ const RAW_DATA =
             code: r[0], name: r[1], curSales, prevSales, cur5, prev5,
             w48S, w49S, w49EstS, wtw, w48, w49,
             curTec, curTel, curAq, curDev3, curAv, accAr, accSob,
-            lastTec: r[27] || "", lastOp: r[28] || ""
+            lastTec: r[27] || "", lastOp: r[28] || "", lastSale: r[29] || ""
           };
         }).filter((e) => (e.curSales > 0 || e.prevSales > 0 || e.w48S > 0 || e.w49S > 0) && e.lastSale && Math.floor((new Date(maxDs) - new Date(e.lastSale)) / 86400000) < 7)
           .sort((a, b) => b.curSales - a.curSales || b.prevSales - a.prevSales);
