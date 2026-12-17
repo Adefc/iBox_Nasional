@@ -6727,7 +6727,7 @@ const RAW_DATA =
             ? (Number(s.ts_tgt || 0) * 0.7 + Number(s.is_tgt || 0) * 0.8 + Number(s.xl_tgt || 0) * 0.8)
             : (tgt * threshRatio);
           const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0, v: 0 };
-          const mtd = ten.v;
+          const mtd = pv === "TSEL" ? Number(m.tsv || 0) : (pv === "ISAT" ? Number(m.isv || 0) : (pv === "XL" ? Number(m.xlv || 0) : (Number(m.tsv || 0) + Number(m.isv || 0) + Number(m.xlv || 0))));
           const est = m.net > 0 ? mtd * (m.est / m.net) : mtd;
           const pct = tgt > 0 ? mtd / tgt : 0;
           const estPct = tgt > 0 ? est / tgt : 0;
@@ -7934,7 +7934,7 @@ const RAW_DATA =
             ? (Number(s.ts_tgt || 0) * 0.7 + Number(s.is_tgt || 0) * 0.8 + Number(s.xl_tgt || 0) * 0.8)
             : (tgt * threshRatio);
           const ten = storeTen.get(s.sap) || { m6: 0, m12: 0, m24: 0, q: 0, v: 0 };
-          const mtd = ten.v;
+          const mtd = pv === "TSEL" ? Number(m.tsv || 0) : (pv === "ISAT" ? Number(m.isv || 0) : (pv === "XL" ? Number(m.xlv || 0) : (Number(m.tsv || 0) + Number(m.isv || 0) + Number(m.xlv || 0))));
           const est = m.net > 0 ? mtd * (m.est / m.net) : mtd;
           const pct = tgt > 0 ? mtd / tgt : 0;
           const estPct = tgt > 0 ? est / tgt : 0;
