@@ -20,6 +20,6 @@ jobs:
               "app_id": "1419a786-6c10-4270-a367-5dac1f554961",
               "included_segments": ["Total Subscriptions"],
               "headings": {"en": "iBox Analytics — Data Terupdate", "id": "iBox Analytics — Data Terupdate"},
-              "contents": {"en": "Data sales terbaru sudah live di dashboard. Silakan cek pencapaian toko & ERO.", "id": "Data sales terbaru sudah live di dashboard. Silakan cek pencapaian toko & ERO."},
+              "contents": {"en": "Data sales terbaru sudah live di dashboard - per 16 desember. Silakan cek pencapaian toko & ERO.", "id": "Data sales terbaru sudah live di dashboard - per 16 desember. Silakan cek pencapaian toko & ERO."},
               "url": "https://adefc.github.io/iBox_Nasional/"
             }'
