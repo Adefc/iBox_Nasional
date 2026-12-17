@@ -15361,6 +15361,18 @@ const RAW_DATA =
     if (role === "ERO" && sess && sess.nik) {
       const me = (RAW_DATA.allStaff || []).find((r) => String(r[0]) === String(sess.nik));
       if (me) {
+        const mySales = Number(me[15] || 0);
+        const tecArr = (me[31] && me[31][2]) || [0, 0, 0];
+        const myTecQ = (tecArr[0] || 0) + (tecArr[1] || 0);
+        const myTecV = Math.round((tecArr[2] || 0) * 1.11);
+        const telArr = (me[32] && me[32][2]) || [0, 0, 0, 0, 0, 0];
+        const myOpQ = (telArr[0] || 0) + (telArr[2] || 0) + (telArr[4] || 0);
+        const myOpV = Math.round(((telArr[1] || 0) + (telArr[3] || 0) + (telArr[5] || 0)) * 1.11);
+        alerts.push({
+          title: `Pencapaian Kamu s/d ${maxDs}`,
+          msg: `Sales: ${fCur(mySales)} · Bolttech: ${myTecQ} unit (${fCur(myTecV)}) · Operator: ${myOpQ} unit (${fCur(myOpV)})`,
+          type: "info"
+        });
         const gTec = me[27] ? Math.floor((new Date(maxDs) - new Date(me[27])) / 86400000) : 99;
         const gOp = me[28] ? Math.floor((new Date(maxDs) - new Date(me[28])) / 86400000) : 99;
         if (gTec >= 2) alerts.push({ title: `Belum jual Bolttech ${gTec} hari`, msg: `Terakhir jual Bolttech: ${me[27] || "-"}. Yuk kejar hari ini!`, type: "warn" });
@@ -15437,19 +15449,22 @@ const RAW_DATA =
       });
     }
     if (btnEnable && banner) {
-      btnEnable.addEventListener("click", () => {
-        if (window.OneSignalDeferred) {
-          window.OneSignalDeferred.push(async (OneSignal) => {
-            await OneSignal.Notifications.requestPermission();
-            banner.classList.add("hidden");
-          });
-        } else if ("Notification" in window) {
-          Notification.requestPermission().then((perm) => {
+      btnEnable.addEventListener("click", async () => {
+        try {
+          if ("Notification" in window) {
+            const perm = await Notification.requestPermission();
             banner.classList.add("hidden");
             if (perm === "granted") {
               sendNotif("iBox Analytics", `Notifikasi aktif! Data terupdate s/d ${maxDs}.`);
+              if (window.OneSignalDeferred) {
+                window.OneSignalDeferred.push((OneSignal) => OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optIn && OneSignal.User.PushSubscription.optIn());
+              }
             }
-          });
+          } else {
+            banner.classList.add("hidden");
+          }
+        } catch (e) {
+          banner.classList.add("hidden");
         }
       });
     }
