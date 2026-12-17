@@ -15383,25 +15383,29 @@ const RAW_DATA =
       });
     }
 
-    const dismissed = localStorage.getItem("ibox_notif_dismissed") === "1";
-    if (banner && "Notification" in window && Notification.permission === "default" && !dismissed) {
+    if (banner && "Notification" in window && Notification.permission === "default") {
       banner.classList.remove("hidden");
     }
     if (btnLater && banner) {
       btnLater.addEventListener("click", () => {
         banner.classList.add("hidden");
-        localStorage.setItem("ibox_notif_dismissed", "1");
       });
     }
     if (btnEnable && banner) {
       btnEnable.addEventListener("click", () => {
-        if (!("Notification" in window)) return banner.classList.add("hidden");
-        Notification.requestPermission().then((perm) => {
-          banner.classList.add("hidden");
-          if (perm === "granted") {
-            sendNotif("iBox Analytics", `Notifikasi aktif! Data terupdate s/d ${maxDs}.`);
-          }
-        });
+        if (window.OneSignalDeferred) {
+          window.OneSignalDeferred.push(async (OneSignal) => {
+            await OneSignal.Notifications.requestPermission();
+            banner.classList.add("hidden");
+          });
+        } else if ("Notification" in window) {
+          Notification.requestPermission().then((perm) => {
+            banner.classList.add("hidden");
+            if (perm === "granted") {
+              sendNotif("iBox Analytics", `Notifikasi aktif! Data terupdate s/d ${maxDs}.`);
+            }
+          });
+        }
       });
     }
   }
