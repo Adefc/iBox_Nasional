@@ -13151,6 +13151,7 @@ const RAW_DATA =
   }
 
   function renderAll() {
+    if (typeof window.refreshNotificationAlerts === "function") window.refreshNotificationAlerts();
     const filtered = getFilteredStores();
     ANIM.filtered = filtered;
     renderIdnMap(filtered);
@@ -15344,6 +15345,8 @@ const RAW_DATA =
     const btnTest = $("btnNotifTest");
     if (!bell || !listEl) return;
 
+    const refreshAlerts = () => {
+
     const maxDs = (RAW_DATA.meta && RAW_DATA.meta.maxDate) || "2026-12-16";
     const sess = typeof AUTH_SESSION !== "undefined" ? AUTH_SESSION : null;
     const role = sess ? sess.role : "ALL";
@@ -15408,6 +15411,14 @@ const RAW_DATA =
         <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${esc(a.msg)}</div>
       </div>
     `).join("");
+    if (btnTest) {
+      const isAde = sess && (sess.role === "TSH" || /ade\s*fajri/i.test(sess.name || ""));
+      if (!isAde) btnTest.classList.add("hidden");
+      else btnTest.classList.remove("hidden");
+    }
+    };
+    window.refreshNotificationAlerts = refreshAlerts;
+    refreshAlerts();
 
     bell.addEventListener("click", (e) => {
       e.stopPropagation();
