@@ -12708,7 +12708,7 @@ const RAW_DATA =
           <div class="card-soft p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
               <div class="font-bold whitespace-nowrap">Review Pencapaian ERO Toko Ini (${pLabel()} · ${eroList.length} ERO)</div>
-              <span class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums whitespace-nowrap">${taxStr} · Acuan data s/d ${fmtShortD(maxDs)} · Komparasi Month (${prevMoLbl}) &amp; Week (${RAW_DATA.meta.prevWeek || "W49"}→est ${RAW_DATA.meta.curWeek || "W50"})</span>
+              <span class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums whitespace-nowrap">${taxStr} · Acuan data s/d ${fmtShortD(maxDs)} · Komparasi Month (${prevMoLbl}) &amp; Week (${RAW_DATA.meta.wPrevLabel || RAW_DATA.meta.prevWeek || "W50"}→est ${RAW_DATA.meta.wCurLabel || RAW_DATA.meta.curWeek || "W51"})</span>
             </div>
             <div class="scroll-x">
               <table class="w-full text-left border-collapse text-[10.5px] tabular-nums">
@@ -12717,7 +12717,7 @@ const RAW_DATA =
                     <th class="py-1.5 px-1.5 sticky-col-idx">#</th>
                     <th class="py-1.5 px-1.5 sticky-col-2 min-w-[140px]">Nama ERO</th>
                     <th class="py-1.5 px-1.5 text-right whitespace-nowrap">${curMoHdr}</th>
-                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">WtW (${RAW_DATA.meta.prevWeek || "W49"}→est ${RAW_DATA.meta.curWeek || "W50"})</th>
+                    <th class="py-1.5 px-1.5 text-right whitespace-nowrap">WtW (${RAW_DATA.meta.wPrevLabel || RAW_DATA.meta.prevWeek || "W50"}→est ${RAW_DATA.meta.wCurLabel || RAW_DATA.meta.curWeek || "W51"})</th>
                     <th class="py-1.5 px-1.5 text-right">iPhone</th>
                     <th class="py-1.5 px-1.5 text-right">iPad</th>
                     <th class="py-1.5 px-1.5 text-right">Mac</th>
