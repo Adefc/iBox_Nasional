@@ -2314,7 +2314,7 @@
                 <th class="py-2 px-2 text-right sortable" data-dssort="bi38">BI38 (Bali)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="bc38">BC38 (TAM Bali)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="bic1">BIC1 (Pusat)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">STO IN</th>
+                <th class="py-2 px-2 text-right sortable whitespace-nowrap" data-dssort="stoIn">STO IN</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="s60">Sales 60d</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="dos">DOS (Scope)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="dosNas">DOS Nas</th>
@@ -8990,6 +8990,10 @@ const RAW_DATA =
       return (a.dos - b.dos) || (b.s60 - a.s60);
     };
     return rows.sort((a, b) => {
+      if (k === "stoIn") {
+        const getSto = (x) => (RAW_DATA.stoIn || []).reduce((s, r) => s + ((r[3] === x.sap && r[0] === x.art && r[6] !== "GR") ? (r[4] || 0) : 0), 0);
+        return ((getSto(a) - getSto(b)) * dir) || cmpDosAsc(a, b);
+      }
       if (k === "store" || k === "desc" || k === "cat") {
         const av = String(a[k] || ""), bv = String(b[k] || "");
         return av.localeCompare(bv) * dir || cmpDosAsc(a, b);
