@@ -15278,7 +15278,70 @@ const RAW_DATA =
     applyAuthSession(AUTH_SESSION);
   }
 
+  function initCaptureHD() {
+    const loadH2C = () => new Promise((res, rej) => {
+      if (window.html2canvas) return res(window.html2canvas);
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+      s.onload = () => res(window.html2canvas);
+      s.onerror = rej;
+      document.head.appendChild(s);
+    });
+    const injectButtons = () => {
+      document.querySelectorAll(".table-card .btn-fs:not(.btn-pdf-tbl):not(.btn-cap-hd)").forEach((fsBtn) => {
+        if (fsBtn.parentElement && fsBtn.parentElement.querySelector(".btn-cap-hd")) return;
+        const capBtn = document.createElement("button");
+        capBtn.type = "button";
+        capBtn.className = "btn-fs btn-cap-hd";
+        capBtn.textContent = "📷 Capture HD";
+        capBtn.title = "Capture tabel HD untuk paste ke WhatsApp";
+        capBtn.addEventListener("click", async () => {
+          const card = capBtn.closest(".table-card");
+          if (!card) return;
+          const orig = capBtn.textContent;
+          capBtn.textContent = "⏳ Capturing...";
+          capBtn.disabled = true;
+          const scrollers = [...card.querySelectorAll(".scroll-x")];
+          const prevStyles = scrollers.map((el) => [el.style.overflow, el.style.maxHeight]);
+          scrollers.forEach((el) => { el.style.overflow = "visible"; el.style.maxHeight = "none"; });
+          try {
+            const h2c = await loadH2C();
+            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            const canvas = await h2c(card, { scale: 3, useCORS: true, backgroundColor: isDark ? "#0f172a" : "#ffffff", logging: false });
+            const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+            let copied = false;
+            if (navigator.clipboard && window.ClipboardItem) {
+              try {
+                await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+                copied = true;
+              } catch (_) {}
+            }
+            if (!copied) {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(blob);
+              a.download = `ibox_capture_hd_${Date.now()}.png`;
+              a.click();
+            }
+            capBtn.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
+            setTimeout(() => { capBtn.textContent = orig; }, 2000);
+          } catch (e) {
+            capBtn.textContent = "✕ Gagal";
+            setTimeout(() => { capBtn.textContent = orig; }, 2000);
+          } finally {
+            scrollers.forEach((el, i) => { el.style.overflow = prevStyles[i][0]; el.style.maxHeight = prevStyles[i][1]; });
+            capBtn.disabled = false;
+          }
+        });
+        fsBtn.parentElement.insertBefore(capBtn, fsBtn);
+      });
+    };
+    injectButtons();
+    const obs = new MutationObserver(() => injectButtons());
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   init();
+  try { initCaptureHD(); } catch (e) { console.error(e); }
 })();
 </script>
 </body>
