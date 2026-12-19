@@ -15304,13 +15304,25 @@ const RAW_DATA =
           const orig = capBtn.textContent;
           capBtn.textContent = "⏳ Capturing...";
           capBtn.disabled = true;
-          const scrollers = [...card.querySelectorAll(".scroll-x")];
+          const isFs = card.classList.contains("is-fullscreen");
+          const scrollers = isFs ? [] : [...card.querySelectorAll(".scroll-x")];
           const prevStyles = scrollers.map((el) => [el.style.overflow, el.style.maxHeight]);
           scrollers.forEach((el) => { el.style.overflow = "visible"; el.style.maxHeight = "none"; });
           try {
             const h2c = await loadH2C();
             const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-            const canvas = await h2c(card, { scale: 3, useCORS: true, backgroundColor: isDark ? "#0f172a" : "#ffffff", logging: false });
+            const w = isFs ? card.clientWidth : card.scrollWidth;
+            const h = isFs ? card.clientHeight : card.scrollHeight;
+            const canvas = await h2c(card, {
+              scale: 3,
+              useCORS: true,
+              backgroundColor: isDark ? "#0f172a" : "#ffffff",
+              width: w,
+              height: h,
+              windowWidth: w,
+              windowHeight: h,
+              logging: false
+            });
             const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
             let copied = false;
             if (navigator.clipboard && window.ClipboardItem) {
