@@ -3853,7 +3853,7 @@ const RAW_DATA =
     const isq = v[14], isv = v[15]; // Indosat value: Price
     const xlq = v[16], xlv = v[17]; // XL value: Price
     const tsq = v[18], tsv = v[19]; // Telkomsel value: INC VAT
-    const telq = v[20], telv = v[21]; // Operator total value = ISAT(Price)+XL(Price)+TSel(INC VAT)
+    const telq = isq + xlq + tsq, telv = isv + xlv + tsv; // Operator total = ISAT(Price)+XL(Price)+TSel(INC VAT)
     const ms = v[22], mk = v[23], mb = v[24], mq = v[25], mv = v[26] * taxMul;
     const tx = v[27];
 
