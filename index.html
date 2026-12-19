@@ -2314,6 +2314,7 @@
                 <th class="py-2 px-2 text-right sortable" data-dssort="bi38">BI38 (Bali)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="bc38">BC38 (TAM Bali)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="bic1">BIC1 (Pusat)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">STO IN</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="s60">Sales 60d</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="dos">DOS (Scope)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="dosNas">DOS Nas</th>
@@ -9546,6 +9547,7 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-right whitespace-nowrap ${wh[0] > 0 ? "font-semibold text-indigo-700" : "text-slate-400"}">${fNum(wh[0])}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap ${wh[1] > 0 ? "font-semibold text-indigo-700" : "text-slate-400"}">${fNum(wh[1])}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap ${(wh[2] || 0) > 0 ? "font-semibold text-indigo-700" : "text-slate-400"}">${fNum(wh[2] || 0)}</td>
+        <td class="py-1.5 px-2 text-right whitespace-nowrap">${(() => { const q = (RAW_DATA.stoIn || []).reduce((a, x) => a + ((x[3] === r.sap && x[0] === r.art && x[6] !== "GR") ? (x[4] || 0) : 0), 0); return q > 0 ? `<span class="font-bold text-amber-600">${fNum(q)}</span>` : '<span class="text-slate-400">0</span>'; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.s60)}</td>
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${dosCol(r.dos)}">${fDos(r.dos)}</td>
         <td class="py-1.5 px-2 text-right font-medium text-slate-600 whitespace-nowrap">${fDos(nd)}</td>
