@@ -14708,6 +14708,11 @@ const RAW_DATA =
         } else {
           STATE.region = "ALL"; STATE.lob = "ALL"; STATE.tsh = "ALL"; STATE.store = "ALL"; STATE.sales = "ALL";
         }
+        if (sess.user === "adefajri") {
+          STATE.region = "ALL";
+          STATE.tsh = "Ade Fajri";
+          if ($("fTsh")) $("fTsh").value = "Ade Fajri";
+        }
         syncCascadeFilters();
         if (isEro) {
           switchTab("skustaff");
