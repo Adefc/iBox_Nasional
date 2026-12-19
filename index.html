@@ -9255,7 +9255,6 @@ const RAW_DATA =
     if (typeof AUTH_SESSION !== "undefined" && AUTH_SESSION && AUTH_SESSION.role === "SL") {
       filtered = ALL_COMPUTED().filter((m) => m.raw && m.raw.tsh === "Ade Fajri");
     }
-    if (AUTH_SESSION && AUTH_SESSION.role === "SL") filtered = getFilteredStores(true);
     const M = RAW_DATA.meta || {};
     const { natCat, natMat, whMap, whCat } = getNatDosBaseline();
     const isScoped = filtered.length < RAW_DATA.stores.length;
