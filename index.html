@@ -942,6 +942,58 @@
     .cap-hd-sandbox .btn-fs,
     .cap-hd-sandbox .btn-pdf-tbl,
     .cap-hd-sandbox .btn-cap-hd { display: none !important; }
+    /* Mobile Collapsible Header Filter & Map */
+    html[data-view="mobile"] #btnMobFilterToggle { display: inline-flex !important; }
+    html[data-view="mobile"]:not(.mob-filters-open) #filterStrip,
+    html[data-view="mobile"]:not(.mob-filters-open) #reconBar,
+    html[data-view="mobile"]:not(.mob-filters-open) #idnMapCard { display: none !important; }
+    /* Mobile All-Menu Sheet Buttons & Toast */
+    .mob-sheet-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--secondary);
+      color: var(--foreground);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mob-sheet-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    #appToast.show {
+      opacity: 1 !important;
+      transform: translate(-50%, 0) !important;
+    }
+    /* Comprehensive Dark Mode sweep for remaining bg-white header/button/calendar elements */
+    html[data-theme="dark"] header .bg-white,
+    html[data-theme="dark"] header .bg-white\/90,
+    html[data-theme="dark"] header .bg-white\/80,
+    html[data-theme="dark"] header .bg-white\/70,
+    html[data-theme="dark"] #calModal button.bg-white,
+    html[data-theme="dark"] button.bg-white,
+    html[data-theme="dark"] #btnMobFilterToggle {
+      background-color: #1e293b !important;
+      border-color: rgba(148, 163, 184, 0.28) !important;
+      color: #f1f5f9 !important;
+    }
+    html[data-theme="dark"] header .text-slate-900,
+    html[data-theme="dark"] header .text-slate-700,
+    html[data-theme="dark"] header .text-slate-600 {
+      color: #e2e8f0 !important;
+    }
+    html[data-theme="dark"] #mobMenuSheet > .card {
+      background-color: #0f172a !important;
+      border-color: rgba(148, 163, 184, 0.25) !important;
+    }
+    html[data-theme="dark"] #btnBackToTop {
+      background-color: rgba(249, 115, 22, 0.92) !important;
+      border-color: rgba(255, 255, 255, 0.25) !important;
+    }
   </style>
 </head>
 <body class="text-[var(--foreground)] min-h-screen">
@@ -1293,6 +1345,7 @@
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
             <span id="viewModeLabel">Mobile View</span>
           </button>
+          <button id="btnMobFilterToggle" type="button" class="pill bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200 shadow-sm px-2.5 py-1 cursor-pointer transition-colors font-semibold hidden" title="Buka/Tutup Filter & Peta di Mobile View">⚙️ Filter &amp; Peta ▾</button>
           <span id="dataFreshPill" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 sm:py-1.5 text-[10.5px] font-semibold whitespace-nowrap"></span>
           <div class="relative">
             <button id="btnNotifBell" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors relative" title="Notifikasi & Alert Dashboard">
@@ -3288,9 +3341,9 @@
     </div>
   </div>
 
-  <!-- Mobile Floating Bottom App Dock (Like Sales Review R4) -->
+  <!-- Mobile Floating Bottom App Dock (5 Pinned Shortcuts + All Menu Sheet) -->
   <nav id="mobileBottomDock" class="md:hidden fixed bottom-2.5 left-2.5 right-2.5 z-40 mob-dock px-1.5 py-1.5" aria-label="Mobile navigation">
-    <div class="flex flex-nowrap overflow-x-auto no-scrollbar items-center gap-1">
+    <div class="grid grid-cols-5 items-center gap-1 w-full">
       <button type="button" class="mob-dock-btn nav-pill-sync active" data-tab="overview">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
         <span>Overview</span>
@@ -3299,76 +3352,78 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         <span>Rank 230</span>
       </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="top10">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-        <span>Top 10</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="vas">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        <span>VAS</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="bolttech">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
-        <span>Bolttech</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="operator">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/></svg>
-        <span>Operator</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="medpoin">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="10" rx="2"/><path d="M8.5 10C8.5 6.5 10 4 12 4s2 1.8 3.5 1.8V10"/><path d="M7 14h10"/></svg>
-        <span>Medpoin</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="skustaff">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-        <span>Penetrasi Acc</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="acc">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-        <span>ACC</span>
-      </button>
       <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="dos">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>
-        <span>DOS</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="racing">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-        <span>Racing &apos;27</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="reg4hist">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
-        <span>Reg 4 Hist</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="competitor">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-        <span>Kompetitor</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="promoibox">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-        <span>Promo iBox</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="livereport">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span>Live 2 Jam</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="rankacc">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/></svg>
-        <span>Rank Acc</span>
+        <span>Stock DOS</span>
       </button>
       <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="ranktec">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
-        <span>Rank Tec</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Rank ERO</span>
       </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="rankop">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/></svg>
-        <span>Rank Op</span>
-      </button>
-      <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="erofeed">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        <span>Komunitas</span>
+      <button type="button" id="btnMobAllMenu" class="mob-dock-btn" aria-label="Semua Menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        <span>Menu (19)</span>
       </button>
     </div>
   </nav>
+
+  <!-- Mobile All-Menu 4-Category Bottom Sheet -->
+  <div id="mobMenuSheet" class="hidden fixed inset-0 z-[85] bg-slate-950/60 backdrop-blur-sm flex items-end justify-center p-2.5">
+    <div class="card w-full max-w-md max-h-[82vh] overflow-y-auto p-3.5 space-y-3 shadow-2xl !rounded-2xl">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+        <div>
+          <div class="text-sm font-bold text-slate-900">Semua Menu Dashboard (19)</div>
+          <div class="text-[10.5px] text-[var(--muted-foreground)]">Pilih kategori untuk berpindah cepat</div>
+        </div>
+        <button id="btnMobMenuClose" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-semibold cursor-pointer">Tutup</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-orange-600 mb-1.5">Core Sales</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="mob-sheet-btn" data-tab="overview">1. Overview</button>
+            <button type="button" class="mob-sheet-btn" data-tab="rank">2. Rank 230</button>
+            <button type="button" class="mob-sheet-btn" data-tab="top10">3. Top 10</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1.5">VAS &amp; Aksesoris</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="mob-sheet-btn" data-tab="vas">4. VAS &amp; Acc</button>
+            <button type="button" class="mob-sheet-btn" data-tab="bolttech">5. Bolttech</button>
+            <button type="button" class="mob-sheet-btn" data-tab="operator">6. Operator</button>
+            <button type="button" class="mob-sheet-btn" data-tab="medpoin">7. Medpoin</button>
+            <button type="button" class="mob-sheet-btn" data-tab="skustaff">8. Penetrasi</button>
+            <button type="button" class="mob-sheet-btn" data-tab="acc">9. ACC Week</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-1.5">Stock &amp; Market</div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" class="mob-sheet-btn" data-tab="dos">10. Stock DOS</button>
+            <button type="button" class="mob-sheet-btn" data-tab="racing">11. Racing &apos;27</button>
+            <button type="button" class="mob-sheet-btn" data-tab="reg4hist">12. Reg 4 Hist</button>
+            <button type="button" class="mob-sheet-btn" data-tab="competitor">13. Kompetitor</button>
+            <button type="button" class="mob-sheet-btn" data-tab="promoibox">14. Promo iBox</button>
+            <button type="button" class="mob-sheet-btn" data-tab="livereport">15. Live 2 Jam</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-rose-600 mb-1.5">Tim ERO &amp; Komunitas</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" class="mob-sheet-btn" data-tab="rankacc">16. Ranking Acc</button>
+            <button type="button" class="mob-sheet-btn" data-tab="ranktec">17. Ranking Bolttech</button>
+            <button type="button" class="mob-sheet-btn" data-tab="rankop">18. Ranking Operator</button>
+            <button type="button" class="mob-sheet-btn" data-tab="erofeed">19. Komunitas ERO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Back-to-Top Button & Global Toast -->
+  <button id="btnBackToTop" type="button" title="Kembali ke atas" aria-label="Kembali ke atas" class="hidden fixed right-3.5 bottom-20 md:bottom-6 z-40 w-10 h-10 rounded-full bg-slate-900/90 text-white shadow-xl border border-white/20 flex items-center justify-center text-base font-bold cursor-pointer hover:bg-orange-600 transition-all">↑</button>
+  <div id="appToast" role="status" aria-live="polite" class="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[99] opacity-0 translate-y-2 transition-all duration-200 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold shadow-2xl border border-white/15 whitespace-nowrap"></div>
 
   <div id="fsBackdrop" class="fs-backdrop"></div>
 
@@ -13297,7 +13352,10 @@ const RAW_DATA =
           <h2 class="text-sm font-bold text-slate-900">Prioritas Eksekusi Hari Ini</h2>
           <p class="text-[11px] text-[var(--muted-foreground)]">Sisa ${remDays} hari · ${filtered.length} toko · Achv MTD <strong>${fPct(totAchv)}</strong> (Est <strong>${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong>${fCur(totDailyNeed)}/hr</strong>` : ""}</p>
         </div>
-        <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Executive Action</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnCopyBriefWa" type="button" class="pill bg-emerald-600 text-white hover:bg-emerald-700 border border-emerald-700 text-[10.5px] font-bold px-2.5 py-1 cursor-pointer shadow-sm">📋 Copy Briefing WA</button>
+          <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Executive Action</span>
+        </div>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs tabular-nums">
         <div class="rounded-xl border border-rose-200/80 bg-rose-50/50 dark:bg-rose-950/20 p-3 flex flex-col gap-2">
@@ -13393,6 +13451,47 @@ const RAW_DATA =
       stkSel.addEventListener("change", () => {
         STATE.execStkStore = stkSel.value;
         renderExecPriority(getFilteredStores());
+      });
+    }
+    const btnWa = $("btnCopyBriefWa");
+    if (btnWa) {
+      btnWa.addEventListener("click", async () => {
+        const scopeTxt = ($("activeScopePill") && $("activeScopePill").textContent.trim()) || `${filtered.length} toko`;
+        const lines = [
+          `*📊 BRIEFING HARIAN iBOX (${M.decLabel || "1–19 Des"})*`,
+          `Scope: ${scopeTxt} | Sisa ${remDays} hari`,
+          `Achv MTD: *${fPct(totAchv)}* (Est *${fPct(totEstAchv)}*)${totDailyNeed > 0 ? ` | Need: *${fCur(totDailyNeed)}/hr*` : ""}`,
+          "",
+          `*🎯 Fokus Sales Overall (${salesSort === "WTW" ? "WtW% Terdalam" : "Est% vs Target Terjauh"}):*`
+        ];
+        salesList.slice(0, 5).forEach((x, i) => {
+          lines.push(`${i + 1}. ${x.n} — Est *${fPct(x.estAchv)}* | WtW ${fSignedPct(x.w2w, 0)} | Need ${fCur(x.gapDaily)}/hr`);
+        });
+        if (catStoreRows.length) {
+          lines.push("", `*📉 Fokus Kategori Device Minus (${catMode === "WTW" ? `${wCurLbl} vs ${wPrevLbl}` : "MTD vs Nov"}):*`);
+          catStoreRows.slice(0, 5).forEach((x, i) => {
+            lines.push(`${i + 1}. [${x.cat}] ${x.store}: *${fSignedPct(x.pct, 0)}* (${x.sub})`);
+          });
+        }
+        if (filteredStk.length) {
+          lines.push("", `*📦 Prioritas Rotasi Device Apple (Store 0):*`);
+          filteredStk.slice(0, 6).forEach((x, i) => {
+            lines.push(`${i + 1}. ${x.store}: *${x.desc}* → Ambil dari *${x.donorName}* (Stok ${x.donorStk}, Area ${x.areaQ})`);
+          });
+        }
+        const txt = lines.join("\n");
+        try {
+          await navigator.clipboard.writeText(txt);
+        } catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = txt; document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); } catch (__) {}
+          ta.remove();
+        }
+        if (typeof window.showToast === "function") window.showToast("✓ Briefing WA tersalin — siap paste ke grup!");
+        const old = btnWa.textContent;
+        btnWa.textContent = "✓ Tersalin!";
+        setTimeout(() => { btnWa.textContent = old; }, 2000);
       });
     }
     box.querySelectorAll("[data-exsap]").forEach((el) => el.addEventListener("click", () => {
@@ -15054,9 +15153,71 @@ const RAW_DATA =
     if (btnViewMode) {
       btnViewMode.addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-view") || "desktop";
-        applyViewMode(cur === "mobile" ? "desktop" : "mobile", true);
+        const next = cur === "mobile" ? "desktop" : "mobile";
+        applyViewMode(next, true);
+        if (typeof window.showToast === "function") {
+          window.showToast(next === "mobile" ? "📱 Tampilan diubah ke Mobile View" : "🖥️ Tampilan diubah ke Desktop View");
+        }
       });
     }
+    // Global Toast helper
+    (() => {
+      let toastTimer = null;
+      window.showToast = (msg) => {
+        const el = $("appToast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+      };
+    })();
+    // Collapsible Mobile Filter & Map Toggle
+    (() => {
+      const btn = $("btnMobFilterToggle");
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        const open = document.documentElement.classList.toggle("mob-filters-open");
+        btn.textContent = open ? "✕ Tutup Filter" : "⚙️ Filter & Peta ▾";
+        if (open) setTimeout(() => window.dispatchEvent(new Event("resize")), 100);
+      });
+    })();
+    // Mobile 4-Category All-Menu Sheet
+    (() => {
+      const btnAll = $("btnMobAllMenu");
+      const sheet = $("mobMenuSheet");
+      const btnClose = $("btnMobMenuClose");
+      if (!btnAll || !sheet) return;
+      const syncSheetActive = () => {
+        const curTab = (document.querySelector(".nav-pill.active") && document.querySelector(".nav-pill.active").dataset.tab) || "overview";
+        sheet.querySelectorAll(".mob-sheet-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === curTab));
+      };
+      const closeSheet = () => sheet.classList.add("hidden");
+      btnAll.addEventListener("click", () => { syncSheetActive(); sheet.classList.remove("hidden"); });
+      if (btnClose) btnClose.addEventListener("click", closeSheet);
+      sheet.addEventListener("click", (e) => { if (e.target === sheet) closeSheet(); });
+      sheet.querySelectorAll(".mob-sheet-btn[data-tab]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const tid = b.dataset.tab;
+          closeSheet();
+          if (typeof activateTab === "function") activateTab(tid);
+          else {
+            const pill = document.querySelector(`#tabBarCard .nav-pill[data-tab="${tid}"]`);
+            if (pill) pill.click();
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+    })();
+    // Floating Back-to-Top Button
+    (() => {
+      const btt = $("btnBackToTop");
+      if (!btt) return;
+      const toggleBtt = () => btt.classList.toggle("hidden", (window.scrollY || document.documentElement.scrollTop || 0) < 360);
+      window.addEventListener("scroll", toggleBtt, { passive: true });
+      toggleBtt();
+      btt.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+    })();
     const btnStorePdf = $("btnStoreExportPdf");
     if (btnStorePdf) {
       btnStorePdf.addEventListener("click", () => {
@@ -15797,6 +15958,9 @@ const RAW_DATA =
           a.click();
         }
         capBtn.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
+        if (typeof window.showToast === "function") {
+          window.showToast(copied ? "✓ Gambar HD tersalin — siap paste ke WhatsApp!" : "✓ Gambar HD tersimpan ke perangkat!");
+        }
         setTimeout(() => { capBtn.textContent = orig; }, 2000);
       } catch (e) {
         console.error("Capture HD error:", e);
