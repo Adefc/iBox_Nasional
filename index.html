@@ -13213,12 +13213,23 @@ const RAW_DATA =
           areaQ,
           donorName: donor.store.replace(/^IBOX\s+/i, ""),
           donorStk: donor.stk,
+          donorDos: donor.dos,
           score: (q60 * 12) + areaQ + storeUrgency
         });
       }
     }
-    zeroDev.sort((a, b) => b.score - a.score);
-    const topStk = zeroDev.slice(0, 60);
+    const stkStoreCounts = new Map();
+    for (const item of zeroDev) {
+      let cur = stkStoreCounts.get(item.sap);
+      if (!cur) { cur = { sap: item.sap, store: item.store, cnt: 0 }; stkStoreCounts.set(item.sap, cur); }
+      cur.cnt++;
+    }
+    const stkStoreOpts = [...stkStoreCounts.values()].sort((a, b) => a.store.localeCompare(b.store));
+    const selStkStore = (STATE.execStkStore && stkStoreCounts.has(STATE.execStkStore)) ? STATE.execStkStore : "ALL";
+    const filteredStk = zeroDev
+      .filter((x) => selStkStore === "ALL" || x.sap === selStkStore)
+      .sort((a, b) => (selStkStore === "ALL" ? a.store.localeCompare(b.store) : 0) || (b.score - a.score));
+    const topStk = filteredStk.slice(0, 150);
 
     box.classList.remove("hidden");
     box.innerHTML = `
@@ -13274,20 +13285,38 @@ const RAW_DATA =
           </div>
         </div>
         <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-1.5">
-            <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device Apple (${topStk.length})</div>
-            <span class="text-[10px] text-[var(--muted-foreground)]">Store 0 · Area Banyak</span>
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device (${filteredStk.length})</div>
+            <select id="execStkStoreFilter" class="text-[10.5px] font-semibold rounded-full border border-emerald-300 bg-white/90 dark:bg-slate-900/70 px-2 py-0.5 max-w-[165px] cursor-pointer">
+              <option value="ALL">Semua Store (${zeroDev.length})</option>
+              ${stkStoreOpts.map((o) => `<option value="${esc(o.sap)}" ${selStkStore === o.sap ? "selected" : ""}>${esc(o.store)} (${o.cnt})</option>`).join("")}
+            </select>
           </div>
           <div class="max-h-[250px] overflow-y-auto pr-1 space-y-1">
-            ${topStk.length ? topStk.map((x) => `
-              <div data-exsap="${esc(x.sap)}" class="flex items-center justify-between gap-2 text-[11px] border-t border-emerald-200/50 pt-1.5 cursor-pointer hover:bg-emerald-500/10 rounded px-1">
-                <div class="min-w-0">
-                  <div class="truncate font-semibold" title="${esc(x.desc)}">${esc(x.desc)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)] truncate">Kosong: <strong>${esc(x.store)}</strong> (60d: ${x.q60}) · Ambil: ${esc(x.donorName)} (${x.donorStk})</div>
-                </div>
-                <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">Area: ${x.areaQ}</span>
-              </div>
-            `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)] py-2">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`}
+            ${topStk.length ? (() => {
+              let lastStore = "";
+              return topStk.map((x) => {
+                const grpHdr = (selStkStore === "ALL" && x.store !== lastStore)
+                  ? `<div class="sticky top-0 z-10 bg-emerald-100/95 dark:bg-emerald-950/90 text-emerald-900 dark:text-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-md mt-1">${esc(x.store)}</div>`
+                  : "";
+                lastStore = x.store;
+                const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                return `${grpHdr}
+                  <div data-exsap="${esc(x.sap)}" class="text-[11px] border-t border-emerald-200/50 pt-1.5 cursor-pointer hover:bg-emerald-500/10 rounded px-1 space-y-0.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="font-semibold leading-snug">${esc(x.desc)}</div>
+                      <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">Area: ${x.areaQ}</span>
+                    </div>
+                    <div class="text-[10px] text-[var(--muted-foreground)] leading-snug">
+                      Kosong: <strong class="text-[var(--foreground)]">${esc(x.store)}</strong> (60d: ${x.q60})
+                    </div>
+                    <div class="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium leading-snug">
+                      Ambil dari: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})
+                    </div>
+                  </div>
+                `;
+              }).join("");
+            })() : `<div class="text-[11px] text-[var(--muted-foreground)] py-2">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`}
           </div>
         </div>
       </div>
@@ -13300,6 +13329,13 @@ const RAW_DATA =
       STATE.execCatMode = btn.dataset.excat;
       renderExecPriority(getFilteredStores());
     }));
+    const stkSel = $("execStkStoreFilter");
+    if (stkSel) {
+      stkSel.addEventListener("change", () => {
+        STATE.execStkStore = stkSel.value;
+        renderExecPriority(getFilteredStores());
+      });
+    }
     box.querySelectorAll("[data-exsap]").forEach((el) => el.addEventListener("click", () => {
       const sap = el.dataset.exsap;
       if (sap && typeof openStoreModal === "function") openStoreModal(sap);
