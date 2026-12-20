@@ -13473,9 +13473,107 @@ const RAW_DATA =
         const bdr = isDark ? "rgba(148,163,184,0.22)" : "#e2e8f0";
         const scopeTxt = ($("activeScopePill") && $("activeScopePill").textContent.trim()) || `${filtered.length} toko`;
         const selStoreLbl = selStkStore === "ALL" ? "Semua Store" : ((stkStoreCounts.get(selStkStore) && stkStoreCounts.get(selStkStore).store) || selStkStore);
-        const capSales = salesList.slice(0, 12);
-        const capCats = catStoreRows.slice(0, 12);
-        const capStk = filteredStk.slice(0, 12);
+
+        // 1. Sales Overall: BOTH Bottom 3 Est% vs Target AND Bottom 3 WtW% Minus
+        const allStorePerf = [...filtered].map((m) => ({
+          n: m.raw.n.replace(/^IBOX\s+/i, ""),
+          sap: m.raw.sap,
+          estAchv: m.tgt > 0 ? (m.est || m.net * decScale) / m.tgt : 0,
+          w2w: m.w2w != null ? m.w2w : 0,
+          gapDaily: m.tgt > m.net ? (m.tgt - m.net) / remDays : 0,
+          tgt: m.tgt
+        }));
+        const bot3Est = [...allStorePerf].filter((x) => x.tgt > 0 && x.estAchv < 1).sort((a, b) => a.estAchv - b.estAchv).slice(0, 3);
+        const bot3Wtw = [...allStorePerf].filter((x) => x.w2w < 0).sort((a, b) => a.w2w - b.w2w).slice(0, 3);
+
+        // 2. Kategori Device by Store: per 5 categories, show 3 worst stores OR ALL zero-sales stores if > 3
+        const catGroupsHtml = devLabels.map((lbl, ci) => {
+          const items = [];
+          for (const m of filtered) {
+            const s = m.raw;
+            const sName = s.n.replace(/^IBOX\s+/i, "");
+            if (catMode === "WTW") {
+              const c5w = s.c5w;
+              const wPrev = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][0] || 0) : 0;
+              const wCurRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][0] || 0) : 0;
+              const wCurEst = Math.round(wCurRaw * scaleW);
+              const pct = wPrev > 0 ? (wCurEst / wPrev) - 1 : (wCurRaw === 0 ? -1 : 0);
+              const isZero = wCurRaw === 0;
+              if (isZero || (wPrev >= 2 && pct < 0)) {
+                items.push({ store: sName, pct, isZero, sub: `${wPrevLbl}: ${fNum(wPrev)} → est ${wCurLbl}: ${fNum(wCurEst)}`, baseVol: wPrev });
+              }
+            } else {
+              const novQ = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[0]) || 0), 0) : 0;
+              const decQ = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][0] || 0) : 0;
+              const decEstQ = Math.round(decQ * decScale);
+              const pct = novQ > 0 ? (decEstQ / novQ) - 1 : (decQ === 0 ? -1 : 0);
+              const isZero = decQ === 0;
+              if (isZero || (novQ >= 3 && pct < 0)) {
+                items.push({ store: sName, pct, isZero, sub: `Nov: ${fNum(novQ)} → est Des: ${fNum(decEstQ)}`, baseVol: novQ });
+              }
+            }
+          }
+          items.sort((a, b) => (b.isZero - a.isZero) || (a.pct - b.pct) || (b.baseVol - a.baseVol));
+          const zeroItems = items.filter((x) => x.isZero);
+          const picked = zeroItems.length > 3 ? zeroItems : items.slice(0, 3);
+          if (!picked.length) return "";
+          return `
+            <div style="border-top:1px solid ${bdr};padding-top:6px;margin-top:4px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                <span style="display:inline-block;padding:1.5px 7px;border-radius:6px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:10px;font-weight:800;line-height:1.3;">${esc(lbl)}</span>
+                <span style="font-size:9.5px;color:${mut};">${zeroItems.length > 3 ? `${zeroItems.length} toko belum jualan` : `Bottom ${picked.length}`}</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                ${picked.map((x) => `
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.35;">
+                    <div style="font-size:11px;font-weight:600;color:${fg};min-width:0;">${esc(x.store)} <span style="font-size:9.8px;font-weight:400;color:${mut};">(${esc(x.sub)})</span></div>
+                    <span style="font-size:11px;font-weight:800;color:#e11d48;white-space:nowrap;">${x.isZero ? "0 unit" : fSignedPct(x.pct, 0)}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>`;
+        }).filter(Boolean).join("") || `<div style="font-size:11.5px;color:#059669;font-weight:700;">Seluruh kategori Device di semua store tumbuh positif!</div>`;
+
+        // 3. Stok iPhone Kosong (DOS 0, Sales 60d terbanyak, Top 3 per store)
+        const iphoneByStore = new Map();
+        for (const m of filtered) {
+          const sap = m.raw.sap;
+          if (selStkStore !== "ALL" && sap !== selStkStore) continue;
+          const sName = m.raw.n.replace(/^IBOX\s+/i, "");
+          const stkMap = new Map();
+          const flat = (RAW_DATA.storeStock && RAW_DATA.storeStock[sap]) || [];
+          for (let i = 0; i < flat.length; i += 2) stkMap.set(flat[i], flat[i + 1]);
+          const slsMap = new Map();
+          const addS = (arr) => { if (!arr) return; for (let i = 0; i < arr.length; i += 4) slsMap.set(arr[i], (slsMap.get(arr[i]) || 0) + (arr[i + 1] || 0)); };
+          addS(skuO[sap]);
+          addS(skuN[sap]);
+          const list = [];
+          for (const [ai, q60] of slsMap.entries()) {
+            if (q60 <= 0) continue;
+            if ((stkMap.get(ai) || 0) > 0) continue; // DOS 0 only
+            const meta = artCat[ai];
+            if (!meta) continue;
+            const cat = catNames[meta[3]] || "";
+            if (cat !== "DEV:IPHONE") continue; // iPhone only
+            const areaQ = areaStkMap.get(ai) || 0;
+            if (areaQ <= 0) continue;
+            const cands = donorsByAi.get(ai) || [];
+            const donor = cands.find((c) => c.sap !== sap && c.stk > 0);
+            if (!donor) continue;
+            list.push({
+              desc: meta[1],
+              q60,
+              areaQ,
+              donorName: donor.store.replace(/^IBOX\s+/i, ""),
+              donorStk: donor.stk,
+              donorDos: donor.dos
+            });
+          }
+          list.sort((a, b) => (b.q60 - a.q60) || (b.areaQ - a.areaQ));
+          if (list.length) iphoneByStore.set(sName, list.slice(0, 3));
+        }
+        const iphoneStores = [...iphoneByStore.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+
         let sandbox = null;
         try {
           if (!window.htmlToImage) {
@@ -13487,59 +13585,74 @@ const RAW_DATA =
             });
           }
           sandbox = document.createElement("div");
-          sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:1140px;overflow:visible;zoom:1;`;
+          sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:1160px;overflow:visible;zoom:1;`;
           const sheet = document.createElement("div");
-          sheet.style.cssText = `position:static;width:1140px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;`;
-          const cardBox = (borderCol, tintBg, titleColor, title, badge, bodyHtml, extraCnt) => `
-            <div style="border:1px solid ${borderCol};background:${tintBg};border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid ${borderCol};padding-bottom:7px;">
-                <div style="font-size:13px;font-weight:800;color:${titleColor};">${title}</div>
-                <span style="font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${titleColor};border:1px solid ${borderCol};white-space:nowrap;">${badge}</span>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:6px;">${bodyHtml}</div>
-              ${extraCnt > 0 ? `<div style="font-size:10px;color:${mut};text-align:center;padding-top:4px;border-top:1px dashed ${borderCol};">+${extraCnt} item lainnya tersedia di dashboard</div>` : ""}
+          sheet.style.cssText = `position:static;width:1160px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
+
+          const renderSalesSub = (title, list, modeKey) => `
+            <div style="margin-top:4px;">
+              <div style="font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#9f1239"};margin-bottom:5px;text-transform:uppercase;letter-spacing:0.02em;">${title}</div>
+              ${list.length ? list.map((x, idx) => `
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid ${bdr};line-height:1.35;">
+                  <div style="min-width:0;">
+                    <div style="font-size:12px;font-weight:700;color:${fg};">${idx + 1}. ${esc(x.n)}</div>
+                    <div style="font-size:10.5px;color:${mut};margin-top:1px;">Est ${fPct(x.estAchv)} · WtW ${fSignedPct(x.w2w, 0)} · Need ${fCur(x.gapDaily)}/hr</div>
+                  </div>
+                  <span style="font-size:12.5px;font-weight:800;color:#e11d48;white-space:nowrap;">${modeKey === "WTW" ? fSignedPct(x.w2w, 0) : fPct(x.estAchv)}</span>
+                </div>`).join("") : `<div style="font-size:11px;color:#059669;font-weight:600;padding:4px 0;">Semua toko positif / on-track!</div>`}
             </div>`;
-          const col1Html = capSales.length ? capSales.map((x, idx) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:${idx ? "5px" : "0"};${idx ? `border-top:1px solid ${bdr};` : ""}">
-              <div style="min-width:0;">
-                <div style="font-size:11.5px;font-weight:700;color:${fg};line-height:1.25;">${idx + 1}. ${esc(x.n)}</div>
-                <div style="font-size:10px;color:${mut};margin-top:1px;">Est ${fPct(x.estAchv)} · WtW ${fSignedPct(x.w2w, 0)} · Need ${fCur(x.gapDaily)}/hr</div>
-              </div>
-              <span style="font-size:12px;font-weight:800;color:#e11d48;white-space:nowrap;">${salesSort === "WTW" ? fSignedPct(x.w2w, 0) : fPct(x.estAchv)}</span>
-            </div>`).join("") : `<div style="font-size:11.5px;color:#059669;font-weight:700;">Semua toko positif / on-track!</div>`;
-          const col2Html = capCats.length ? capCats.map((x, idx) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:${idx ? "5px" : "0"};${idx ? `border-top:1px solid ${bdr};` : ""}">
-              <div style="min-width:0;">
-                <div style="font-size:11.5px;font-weight:700;color:${fg};line-height:1.25;"><span style="display:inline-block;padding:1px 6px;border-radius:6px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:9.5px;font-weight:800;margin-right:4px;">${esc(x.cat)}</span>${esc(x.store)}</div>
-                <div style="font-size:10px;color:${mut};margin-top:1px;">${esc(x.sub)}</div>
-              </div>
-              <span style="font-size:12px;font-weight:800;color:#e11d48;white-space:nowrap;">${fSignedPct(x.pct, 0)}</span>
-            </div>`).join("") : `<div style="font-size:11.5px;color:#059669;font-weight:700;">Semua kategori Device tumbuh positif!</div>`;
-          const col3Html = capStk.length ? capStk.map((x, idx) => {
-            const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
-            return `
-            <div style="padding-top:${idx ? "5px" : "0"};${idx ? `border-top:1px solid ${bdr};` : ""}">
-              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
-                <div style="font-size:11px;font-weight:700;color:${fg};line-height:1.25;">${esc(x.desc)}</div>
-                <span style="font-size:10.5px;font-weight:800;color:#059669;white-space:nowrap;">Area: ${x.areaQ}</span>
-              </div>
-              <div style="font-size:9.8px;color:${mut};margin-top:1px;">Kosong: <strong style="color:${fg};">${esc(x.store)}</strong> (60d: ${x.q60})</div>
-              <div style="font-size:9.8px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;">Ambil: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})</div>
-            </div>`;
-          }).join("") : `<div style="font-size:11.5px;color:${mut};">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`;
+
+          const iphoneGridHtml = iphoneStores.length ? `
+            <div style="display:grid;grid-template-columns:repeat(${iphoneStores.length === 1 ? 1 : (iphoneStores.length === 2 ? 2 : 3)},minmax(0,1fr));gap:10px;align-items:stretch;">
+              ${iphoneStores.map(([stName, items]) => `
+                <div style="background:${bg};border:1px solid ${isDark ? "rgba(16,185,129,0.3)" : "#bbf7d0"};border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:6px;">
+                  <div style="font-size:11.5px;font-weight:800;color:${isDark ? "#6ee7b7" : "#065f46"};border-bottom:1px solid ${bdr};padding-bottom:4px;line-height:1.3;">${esc(stName)}</div>
+                  ${items.map((x, idx) => {
+                    const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                    return `
+                      <div style="${idx ? `border-top:1px dashed ${bdr};padding-top:5px;` : ""}line-height:1.38;">
+                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
+                          <div style="font-size:11px;font-weight:700;color:${fg};">${idx + 1}. ${esc(x.desc)}</div>
+                          <span style="font-size:10px;font-weight:800;color:#059669;white-space:nowrap;flex-shrink:0;">60d: ${x.q60} · Area: ${x.areaQ}</span>
+                        </div>
+                        <div style="font-size:10px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;margin-top:2px;">Ambil: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})</div>
+                      </div>`;
+                  }).join("")}
+                </div>
+              `).join("")}
+            </div>` : `<div style="font-size:11.5px;color:${mut};">Tidak ada iPhone stok 0 (DOS 0) yang tersedia di area.</div>`;
 
           sheet.innerHTML = `
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1.5px solid ${bdr};padding-bottom:12px;margin-bottom:14px;">
               <div>
-                <div style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:${fg};">Prioritas Eksekusi Hari Ini — iBox Analytics</div>
-                <div style="font-size:12px;color:${mut};margin-top:3px;">Periode <strong>${esc(M.decLabel || "1–19 Des")}</strong> (Sisa ${remDays} hari) · Scope: <strong>${esc(scopeTxt)}</strong> · Achv MTD <strong style="color:${fg};">${fPct(totAchv)}</strong> (Est <strong style="color:${fg};">${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong style="color:#e11d48;">${fCur(totDailyNeed)}/hr</strong>` : ""}</div>
+                <div style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:${fg};line-height:1.25;">Prioritas Eksekusi Hari Ini — iBox Analytics</div>
+                <div style="font-size:12px;color:${mut};margin-top:4px;line-height:1.4;">Periode <strong>${esc(M.decLabel || "1–19 Des")}</strong> (Sisa ${remDays} hari) · Scope: <strong>${esc(scopeTxt)}</strong> · Achv MTD <strong style="color:${fg};">${fPct(totAchv)}</strong> (Est <strong style="color:${fg};">${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong style="color:#e11d48;">${fCur(totDailyNeed)}/hr</strong>` : ""}</div>
               </div>
               <span style="font-size:11px;font-weight:800;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(99,102,241,0.2)" : "#eef2ff"};color:${isDark ? "#c7d2fe" : "#4338ca"};border:1px solid ${isDark ? "rgba(129,140,248,0.4)" : "#c7d2fe"};white-space:nowrap;">Executive Action</span>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;">
-              ${cardBox(isDark ? "rgba(244,63,94,0.35)" : "#fecdd3", isDark ? "rgba(136,19,55,0.18)" : "#fff1f2", isDark ? "#fda4af" : "#be123c", `🎯 Sales Overall (${salesList.length})`, salesSort === "WTW" ? "Urut WtW% Minus" : "Urut Est% vs Tgt", col1Html, Math.max(0, salesList.length - capSales.length))}
-              ${cardBox(isDark ? "rgba(245,158,11,0.35)" : "#fde68a", isDark ? "rgba(120,53,15,0.18)" : "#fffbeb", isDark ? "#fcd34d" : "#b45309", `📊 Kategori Device (${catStoreRows.length})`, catMode === "WTW" ? `${wCurLbl} vs ${wPrevLbl}` : "MTD vs Nov", col2Html, Math.max(0, catStoreRows.length - capCats.length))}
-              ${cardBox(isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0", isDark ? "rgba(6,78,59,0.18)" : "#ecfdf5", isDark ? "#6ee7b7" : "#047857", `📦 Stok Device Apple (${filteredStk.length})`, esc(selStoreLbl), col3Html, Math.max(0, filteredStk.length - capStk.length))}
+            <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start;margin-bottom:14px;">
+              <div style="border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};background:${isDark ? "rgba(136,19,55,0.18)" : "#fff1f2"};border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:10px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};padding-bottom:7px;">
+                  <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fda4af" : "#be123c"};">🎯 Sales Overall — 3 Store Terbawah</div>
+                  <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fda4af" : "#be123c"};border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};">Est% Tgt &amp; WtW%</span>
+                </div>
+                ${renderSalesSub("1. Bottom 3 — Est% vs Target", bot3Est, "EST")}
+                ${renderSalesSub(`2. Bottom 3 — WtW% Minus (${wCurLbl} vs ${wPrevLbl})`, bot3Wtw, "WTW")}
+              </div>
+              <div style="border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};background:${isDark ? "rgba(120,53,15,0.18)" : "#fffbeb"};border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:4px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;">
+                  <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fcd34d" : "#b45309"};">📊 Kategori Device by Store (Top 3 / Belum Jualan)</div>
+                  <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fcd34d" : "#b45309"};border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};">${catMode === "WTW" ? `${wCurLbl} vs ${wPrevLbl}` : "MTD vs Nov"}</span>
+                </div>
+                ${catGroupsHtml}
+              </div>
+            </div>
+            <div style="border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};background:${isDark ? "rgba(6,78,59,0.18)" : "#ecfdf5"};border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};padding-bottom:7px;">
+                <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};">📦 Stok iPhone Kosong (DOS 0 · Top 3 Sales Terbanyak per Store)</div>
+                <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};">${esc(selStoreLbl)} · ${iphoneStores.length} Store</span>
+              </div>
+              ${iphoneGridHtml}
             </div>
             <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${bdr};display:flex;justify-content:space-between;font-size:10px;color:${mut};">
               <span>iBox Nasional Commercial &amp; VAS Cockpit</span>
@@ -13549,7 +13662,7 @@ const RAW_DATA =
           sandbox.appendChild(sheet);
           document.documentElement.appendChild(sandbox);
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const finalW = 1140;
+          const finalW = 1160;
           const finalH = Math.ceil(sheet.scrollHeight);
           const blob = await window.htmlToImage.toBlob(sheet, {
             pixelRatio: 2.5,
