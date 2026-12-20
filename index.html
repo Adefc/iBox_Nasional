@@ -15745,14 +15745,12 @@ const RAW_DATA =
       capBtn.disabled = true;
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       const bgCol = isDark ? "#0f172a" : "#ffffff";
-      const prevBodyZoom = document.body.style.zoom;
       let sandbox = null;
       try {
         const lib = await loadLib();
-        document.body.style.zoom = "1";
         sandbox = document.createElement("div");
         sandbox.className = "cap-hd-sandbox";
-        sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;`;
+        sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;zoom:1;`;
         const clone = card.cloneNode(true);
         clone.classList.remove("is-fullscreen");
         clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;`;
@@ -15770,7 +15768,7 @@ const RAW_DATA =
           t.style.minWidth = "100%";
         });
         sandbox.appendChild(clone);
-        document.body.appendChild(sandbox);
+        document.documentElement.appendChild(sandbox);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const tblWidths = [...clone.querySelectorAll("table")].map((t) => Math.ceil(t.scrollWidth) + 40);
         const finalW = Math.ceil(Math.max(clone.scrollWidth, ...tblWidths, 960));
@@ -15806,7 +15804,6 @@ const RAW_DATA =
         setTimeout(() => { capBtn.textContent = orig; }, 2000);
       } finally {
         if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
-        document.body.style.zoom = prevBodyZoom;
         capBtn.disabled = false;
       }
     };
