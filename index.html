@@ -2261,6 +2261,7 @@
                 <th class="py-2 px-2 sortable" data-dssort="cat">Kategori</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="stk">Stok</th>
                 <th id="dosStoreAreaHdr" class="py-2 px-2 text-right sortable" data-dssort="areaStk">Stok Area</th>
+                <th class="py-2 px-2 min-w-[175px] sortable" data-dssort="donorStore">Rekomendasi Ambil Dari</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="bi38">BI38 (Bali)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="bc38">BC38 (TAM Bali)</th>
                 <th class="py-2 px-2 text-right sortable" data-dssort="bic1">BIC1 (Pusat)</th>
@@ -8764,7 +8765,7 @@ const RAW_DATA =
         const getSto = (x) => (RAW_DATA.stoIn || []).reduce((s, r) => s + ((r[3] === x.sap && r[0] === x.art && r[6] !== "GR") ? (r[4] || 0) : 0), 0);
         return ((getSto(a) - getSto(b)) * dir) || cmpDosAsc(a, b);
       }
-      if (k === "store" || k === "desc" || k === "cat") {
+      if (k === "store" || k === "desc" || k === "cat" || k === "donorStore") {
         const av = String(a[k] || ""), bv = String(b[k] || "");
         return av.localeCompare(bv) * dir || cmpDosAsc(a, b);
       }
@@ -8791,21 +8792,43 @@ const RAW_DATA =
       return true;
     });
     const map = new Map();
+    const donorsByAi = new Map();
     const storeStock = RAW_DATA.storeStock || {};
+    const skuO = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.o) || {};
+    const skuN = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.n) || {};
     for (const s of areaStores) {
       const flat = storeStock[s.sap];
-      if (!flat) continue;
+      if (!flat || !flat.length) continue;
+      const slsMap = new Map();
+      const addSls = (sf) => {
+        if (!sf) return;
+        for (let i = 0; i < sf.length; i += 4) {
+          slsMap.set(sf[i], (slsMap.get(sf[i]) || 0) + (sf[i + 1] || 0));
+        }
+      };
+      addSls(skuO[s.sap]);
+      addSls(skuN[s.sap]);
       for (let i = 0; i < flat.length; i += 2) {
         const ai = flat[i], q = flat[i + 1];
+        if (q <= 0) continue;
         map.set(ai, (map.get(ai) || 0) + q);
+        const s60 = slsMap.get(ai) || 0;
+        const dos = calcDos(q, s60);
+        const dosRank = (dos === null || dos === Infinity) ? 999999 : dos;
+        let list = donorsByAi.get(ai);
+        if (!list) { list = []; donorsByAi.set(ai, list); }
+        list.push({ sap: s.sap, store: s.n, stk: q, s60, dos, dosRank });
       }
+    }
+    for (const list of donorsByAi.values()) {
+      list.sort((a, b) => (b.dosRank - a.dosRank) || (b.stk - a.stk) || (a.s60 - b.s60));
     }
     const label = STATE.tsh !== "ALL"
       ? `Stok TSH (${areaStores.length})`
       : (STATE.lob !== "ALL"
         ? `Stok LOB (${areaStores.length})`
         : (STATE.region !== "ALL" ? `Stok Reg (${areaStores.length})` : `Stok Nas (${areaStores.length})`));
-    return { map, label };
+    return { map, donorsByAi, label };
   }
 
   function buildDosData(filtered) {
@@ -8916,21 +8939,38 @@ const RAW_DATA =
       return a.dos - b.dos;
     });
 
-    const { map: areaStkMap, label: areaLabel } = getScopeAreaStockMap();
-    const addSortFields = (r, wh, nd) => ({
-      ...r,
-      areaStk: areaStkMap.get(r.ai) || 0,
-      bi38: wh[0], bic1: wh[1], bc38: wh[2] || 0,
-      dosNas: nd,
-      vsNas: (r.dos != null && r.dos !== Infinity && nd != null && nd !== Infinity) ? (r.dos - nd) : null
-    });
+    const { map: areaStkMap, donorsByAi, label: areaLabel } = getScopeAreaStockMap();
+    const pickDonor = (r) => {
+      if (dMode !== "MUTASI" && !(r.dos !== null && r.dos !== Infinity && r.dos < 20)) return null;
+      const rDosNum = (r.dos === null || r.dos === Infinity) ? 999999 : r.dos;
+      const cands = donorsByAi.get(r.ai) || [];
+      for (const c of cands) {
+        if (c.sap === r.sap || c.stk <= 0) continue;
+        if (c.dosRank > rDosNum) return c;
+      }
+      return null;
+    };
+    const addSortFields = (r, wh, nd) => {
+      const donor = r.sap ? pickDonor(r) : null;
+      return {
+        ...r,
+        areaStk: areaStkMap.get(r.ai) || 0,
+        donorStore: donor ? donor.store : "",
+        donorSap: donor ? donor.sap : "",
+        donorStk: donor ? donor.stk : 0,
+        donorDos: donor ? donor.dos : null,
+        bi38: wh[0], bic1: wh[1], bc38: wh[2] || 0,
+        dosNas: nd,
+        vsNas: (r.dos != null && r.dos !== Infinity && nd != null && nd !== Infinity) ? (r.dos - nd) : null
+      };
+    };
     const matRows = [...matAgg.values()].map((r) => {
       const dos = calcDos(r.stk, r.s60);
       return addSortFields({ ...r, dos }, whMap.get(r.ai) || [0, 0], (natMat.get(r.ai) || {}).dos ?? null);
     });
     let enrichedStoreRows = storeMatRows.map((r) => addSortFields(r, whMap.get(r.ai) || [0, 0], (natMat.get(r.ai) || {}).dos ?? null));
     if (dMode === "MUTASI") {
-      enrichedStoreRows = enrichedStoreRows.filter((r) => (r.bi38 || 0) > 0 || (r.areaStk || 0) > (r.stk || 0) + 3);
+      enrichedStoreRows = enrichedStoreRows.filter((r) => r.donorStore || (r.bi38 || 0) > 0);
     }
     sortDosRows(matRows, STATE.dosMatSort);
     sortDosRows(enrichedStoreRows, STATE.dosStoreSort);
@@ -9311,7 +9351,12 @@ const RAW_DATA =
     $("dosStoreMeta").textContent = `${fNum(scopedStoreRows.length)} baris${scopedStoreRows.length > rowCap ? ` (tampil ${rowCap} teratas)` : ""}`;
     $("dosStoreMatBody").innerHTML = capStoreRows.map((r, i) => {
       const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
-      const wh = whMap.get(r.ai) || [0, 0];
+      const wh = whMap.get(r.ai) || [0, 0, 0];
+      const donorHtml = r.donorStore
+        ? `<div class="font-bold text-emerald-700 leading-tight">${esc(r.donorStore)}</div><div class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">Stok ${fNum(r.donorStk)} · DOS ${r.donorDos === null || r.donorDos === Infinity ? "∞ (0 sls)" : fDos(r.donorDos)}${wh[0] > 0 ? ` · BI38: ${fNum(wh[0])}` : ""}</div>`
+        : (wh[0] > 0 && (STATE.dosStoreMode === "MUTASI" || (r.dos !== null && r.dos < 20))
+          ? `<div class="font-bold text-indigo-700 leading-tight">Gudang BI38 (Bali)</div><div class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">Stok ${fNum(wh[0])} · Siap kirim</div>`
+          : `<span class="text-slate-400">—</span>`);
       return `
       <tr data-sap="${esc(r.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
@@ -9326,9 +9371,10 @@ const RAW_DATA =
         <td class="py-1.5 px-2 whitespace-nowrap"><span class="pill bg-[var(--secondary)] text-[var(--foreground)]">${esc(r.cat)}</span></td>
         <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fNum(r.stk)}</td>
         <td class="py-1.5 px-2 text-right font-semibold text-emerald-700 whitespace-nowrap">${fNum(r.areaStk)}</td>
+        <td class="py-1.5 px-2 min-w-[175px]">${donorHtml}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap ${wh[0] > 0 ? "font-semibold text-indigo-700" : "text-slate-400"}">${fNum(wh[0])}</td>
+        <td class="py-1.5 px-2 text-right whitespace-nowrap ${(wh[2] || 0) > 0 ? "font-semibold text-teal-700" : "text-slate-400"}">${fNum(wh[2] || 0)}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap ${wh[1] > 0 ? "font-semibold text-indigo-700" : "text-slate-400"}">${fNum(wh[1])}</td>
-        <td class="py-1.5 px-2 text-right whitespace-nowrap ${(wh[2] || 0) > 0 ? "font-semibold text-indigo-700" : "text-slate-400"}">${fNum(wh[2] || 0)}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${(() => { const q = (RAW_DATA.stoIn || []).reduce((a, x) => a + ((x[3] === r.sap && x[0] === r.art && x[6] !== "GR") ? (x[4] || 0) : 0), 0); return q > 0 ? `<span class="font-bold text-amber-600">${fNum(q)}</span>` : '<span class="text-slate-400">0</span>'; })()}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.s60)}</td>
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${dosCol(r.dos)}">${fDos(r.dos)}</td>
@@ -9336,17 +9382,21 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${dosDeltaCol(r.dos, nd)}">${fDosDelta(r.dos, nd)}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${dosBadge(r.dos)}</td>
       </tr>
-    `; }).join("") || `<tr><td colspan="13" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data stok &amp; DOS toko pada filter aktif</td></tr>`;
+    `; }).join("") || `<tr><td colspan="16" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data stok &amp; DOS toko pada filter aktif</td></tr>`;
     bindTableModalClicks("dosStoreMatBody");
 
     renderMobilePaged("dosStoreMatMobileWrap", capStoreRows, (r, i) => {
       const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
-      const wh = whMap.get(r.ai) || [0, 0];
+      const wh = whMap.get(r.ai) || [0, 0, 0];
+      const donorMobile = r.donorStore
+        ? `<span class="text-emerald-700 font-bold">${esc(r.donorStore)}</span> (Stok ${fNum(r.donorStk)} · DOS ${r.donorDos === null || r.donorDos === Infinity ? "∞" : fDos(r.donorDos)})`
+        : (wh[0] > 0 && (STATE.dosStoreMode === "MUTASI" || (r.dos !== null && r.dos < 20)) ? `<span class="text-indigo-700 font-bold">Gudang BI38</span> (Stok ${fNum(wh[0])})` : "—");
       return mCardRow(
         `${i + 1}.`, r.desc,
         `${r.store} (${r.sap}) · ${r.art} · ${r.cat}`,
         `<div class="font-bold text-xs" style="color:${dosCol(r.dos)}">${fDos(r.dos)}</div><div class="mt-0.5">${dosBadge(r.dos)}</div>`,
         [
+          ["Ambil Dari", donorMobile],
           ["Stok / Area / 60d", `${fNum(r.stk)} / ${fNum(r.areaStk)} / ${fNum(r.s60)}`],
           ["BI38 / BC38 / BIC1", `${fNum(wh[0])} / ${fNum(wh[2] || 0)} / ${fNum(wh[1])}`],
           ["DOS Nas", `${fDos(nd)} (<span style="color:${dosDeltaCol(r.dos, nd)}">${fDosDelta(r.dos, nd)}</span>)`]
@@ -9475,16 +9525,20 @@ const RAW_DATA =
   function exportDosCsv(filtered) {
     const { storeMatRows } = buildDosData(filtered);
     const { natMat, whMap } = getNatDosBaseline();
-    const hdr = ["SAP", "Store", "Region", "TSH", "Material", "Deskripsi", "Brand", "Kategori", "Stok", "Stok_Area", "Stok_BI38_Bali", "Stok_BC38_TAM_Bali", "Stok_BIC1_Pusat", "Sales_60d", "DOS_Hari", "DOS_Nasional_Hari", "Delta_vs_Nas_Hari"];
+    const hdr = ["SAP", "Store", "Region", "TSH", "Material", "Deskripsi", "Brand", "Kategori", "Stok", "Stok_Area", "Ambil_Dari_Store", "Donor_Stok", "Donor_DOS_Hari", "Stok_BI38_Bali", "Stok_BC38_TAM_Bali", "Stok_BIC1_Pusat", "Sales_60d", "DOS_Hari", "DOS_Nasional_Hari", "Delta_vs_Nas_Hari"];
     const rows = [hdr.join(",")];
     storeMatRows.forEach((r) => {
       const nd = (!r.skus) ? ((natMat.get(r.ai) || {}).dos ?? null) : (() => { let ns = 0, n60 = 0; r.skus.forEach((c) => { const nm = natMat.get(c.ai); if (nm) { ns += nm.stk || 0; n60 += nm.s60 || 0; } }); return n60 > 0 ? Math.round((ns / (n60 / 60)) * 10) / 10 : (ns > 0 ? 999 : 0); })();
-      const wh = whMap.get(r.ai) || [0, 0];
+      const wh = whMap.get(r.ai) || [0, 0, 0];
       const diff = (r.dos !== null && r.dos !== Infinity && nd !== null && nd !== Infinity) ? (r.dos - nd).toFixed(1) : "";
+      const donorLabel = r.donorStore ? r.donorStore : (r.bi38 > 0 && r.dos !== null && r.dos < 20 ? "Gudang BI38 (Bali)" : "");
+      const donorDosStr = r.donorStore ? (r.donorDos === null || r.donorDos === Infinity ? "INF (0 sales)" : r.donorDos.toFixed(1)) : "";
       rows.push([
         r.sap, `"${r.store.replace(/"/g, '""')}"`, r.reg, `"${r.tsh.replace(/"/g, '""')}"`,
         r.art, `"${r.desc.replace(/"/g, '""')}"`, `"${(r.br || "").replace(/"/g, '""')}"`,
-        r.cat, r.stk, r.areaStk, wh[0], wh[1], r.s60, r.dos === null || r.dos === Infinity ? "" : r.dos.toFixed(1),
+        r.cat, r.stk, r.areaStk,
+        `"${donorLabel.replace(/"/g, '""')}"`, r.donorStore ? r.donorStk : (donorLabel ? r.bi38 : ""), donorDosStr,
+        wh[0], wh[2] || 0, wh[1], r.s60, r.dos === null || r.dos === Infinity ? "" : r.dos.toFixed(1),
         nd === null || nd === Infinity ? "" : nd.toFixed(1), diff
       ].join(","));
     });
