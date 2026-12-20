@@ -13360,7 +13360,7 @@ const RAW_DATA =
           <p class="text-[11px] text-[var(--muted-foreground)]">Sisa ${remDays} hari · ${filtered.length} toko · Achv MTD <strong>${fPct(totAchv)}</strong> (Est <strong>${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong>${fCur(totDailyNeed)}/hr</strong>` : ""}</p>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button id="btnCopyBriefWa" type="button" class="pill bg-emerald-600 text-white hover:bg-emerald-700 border border-emerald-700 text-[10.5px] font-bold px-2.5 py-1 cursor-pointer shadow-sm">📋 Copy Briefing WA</button>
+          <button id="btnCapExecPriority" type="button" class="pill bg-slate-900 text-white hover:bg-orange-600 border border-slate-800 text-[10.5px] font-bold px-2.5 py-1 cursor-pointer shadow-sm">📷 Capture HD</button>
           <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Executive Action</span>
         </div>
       </div>
@@ -13460,45 +13460,126 @@ const RAW_DATA =
         renderExecPriority(getFilteredStores());
       });
     }
-    const btnWa = $("btnCopyBriefWa");
-    if (btnWa) {
-      btnWa.addEventListener("click", async () => {
+    const btnCapExec = $("btnCapExecPriority");
+    if (btnCapExec) {
+      btnCapExec.addEventListener("click", async () => {
+        const orig = btnCapExec.textContent;
+        btnCapExec.textContent = "⏳ Capturing...";
+        btnCapExec.disabled = true;
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const bg = isDark ? "#0f172a" : "#ffffff";
+        const fg = isDark ? "#f1f5f9" : "#0f172a";
+        const mut = isDark ? "#94a3b8" : "#64748b";
+        const bdr = isDark ? "rgba(148,163,184,0.22)" : "#e2e8f0";
         const scopeTxt = ($("activeScopePill") && $("activeScopePill").textContent.trim()) || `${filtered.length} toko`;
-        const lines = [
-          `*📊 BRIEFING HARIAN iBOX (${M.decLabel || "1–19 Des"})*`,
-          `Scope: ${scopeTxt} | Sisa ${remDays} hari`,
-          `Achv MTD: *${fPct(totAchv)}* (Est *${fPct(totEstAchv)}*)${totDailyNeed > 0 ? ` | Need: *${fCur(totDailyNeed)}/hr*` : ""}`,
-          "",
-          `*🎯 Fokus Sales Overall (${salesSort === "WTW" ? "WtW% Terdalam" : "Est% vs Target Terjauh"}):*`
-        ];
-        salesList.slice(0, 5).forEach((x, i) => {
-          lines.push(`${i + 1}. ${x.n} — Est *${fPct(x.estAchv)}* | WtW ${fSignedPct(x.w2w, 0)} | Need ${fCur(x.gapDaily)}/hr`);
-        });
-        if (catStoreRows.length) {
-          lines.push("", `*📉 Fokus Kategori Device Minus (${catMode === "WTW" ? `${wCurLbl} vs ${wPrevLbl}` : "MTD vs Nov"}):*`);
-          catStoreRows.slice(0, 5).forEach((x, i) => {
-            lines.push(`${i + 1}. [${x.cat}] ${x.store}: *${fSignedPct(x.pct, 0)}* (${x.sub})`);
-          });
-        }
-        if (filteredStk.length) {
-          lines.push("", `*📦 Prioritas Rotasi Device Apple (Store 0):*`);
-          filteredStk.slice(0, 6).forEach((x, i) => {
-            lines.push(`${i + 1}. ${x.store}: *${x.desc}* → Ambil dari *${x.donorName}* (Stok ${x.donorStk}, Area ${x.areaQ})`);
-          });
-        }
-        const txt = lines.join("\n");
+        const selStoreLbl = selStkStore === "ALL" ? "Semua Store" : ((stkStoreCounts.get(selStkStore) && stkStoreCounts.get(selStkStore).store) || selStkStore);
+        const capSales = salesList.slice(0, 12);
+        const capCats = catStoreRows.slice(0, 12);
+        const capStk = filteredStk.slice(0, 12);
+        let sandbox = null;
         try {
-          await navigator.clipboard.writeText(txt);
-        } catch (_) {
-          const ta = document.createElement("textarea");
-          ta.value = txt; document.body.appendChild(ta); ta.select();
-          try { document.execCommand("copy"); } catch (__) {}
-          ta.remove();
+          if (!window.htmlToImage) {
+            await new Promise((res, rej) => {
+              const s = document.createElement("script");
+              s.src = "https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js";
+              s.onload = res; s.onerror = rej;
+              document.head.appendChild(s);
+            });
+          }
+          sandbox = document.createElement("div");
+          sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;width:1140px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;zoom:1;font-variant-numeric:tabular-nums;`;
+          const cardBox = (borderCol, tintBg, titleColor, title, badge, bodyHtml, extraCnt) => `
+            <div style="border:1px solid ${borderCol};background:${tintBg};border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid ${borderCol};padding-bottom:7px;">
+                <div style="font-size:13px;font-weight:800;color:${titleColor};">${title}</div>
+                <span style="font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${titleColor};border:1px solid ${borderCol};white-space:nowrap;">${badge}</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">${bodyHtml}</div>
+              ${extraCnt > 0 ? `<div style="font-size:10px;color:${mut};text-align:center;padding-top:4px;border-top:1px dashed ${borderCol};">+${extraCnt} item lainnya tersedia di dashboard</div>` : ""}
+            </div>`;
+          const col1Html = capSales.length ? capSales.map((x, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:${idx ? "5px" : "0"};${idx ? `border-top:1px solid ${bdr};` : ""}">
+              <div style="min-width:0;">
+                <div style="font-size:11.5px;font-weight:700;color:${fg};line-height:1.25;">${idx + 1}. ${esc(x.n)}</div>
+                <div style="font-size:10px;color:${mut};margin-top:1px;">Est ${fPct(x.estAchv)} · WtW ${fSignedPct(x.w2w, 0)} · Need ${fCur(x.gapDaily)}/hr</div>
+              </div>
+              <span style="font-size:12px;font-weight:800;color:#e11d48;white-space:nowrap;">${salesSort === "WTW" ? fSignedPct(x.w2w, 0) : fPct(x.estAchv)}</span>
+            </div>`).join("") : `<div style="font-size:11.5px;color:#059669;font-weight:700;">Semua toko positif / on-track!</div>`;
+          const col2Html = capCats.length ? capCats.map((x, idx) => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:${idx ? "5px" : "0"};${idx ? `border-top:1px solid ${bdr};` : ""}">
+              <div style="min-width:0;">
+                <div style="font-size:11.5px;font-weight:700;color:${fg};line-height:1.25;"><span style="display:inline-block;padding:1px 6px;border-radius:6px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:9.5px;font-weight:800;margin-right:4px;">${esc(x.cat)}</span>${esc(x.store)}</div>
+                <div style="font-size:10px;color:${mut};margin-top:1px;">${esc(x.sub)}</div>
+              </div>
+              <span style="font-size:12px;font-weight:800;color:#e11d48;white-space:nowrap;">${fSignedPct(x.pct, 0)}</span>
+            </div>`).join("") : `<div style="font-size:11.5px;color:#059669;font-weight:700;">Semua kategori Device tumbuh positif!</div>`;
+          const col3Html = capStk.length ? capStk.map((x, idx) => {
+            const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+            return `
+            <div style="padding-top:${idx ? "5px" : "0"};${idx ? `border-top:1px solid ${bdr};` : ""}">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
+                <div style="font-size:11px;font-weight:700;color:${fg};line-height:1.25;">${esc(x.desc)}</div>
+                <span style="font-size:10.5px;font-weight:800;color:#059669;white-space:nowrap;">Area: ${x.areaQ}</span>
+              </div>
+              <div style="font-size:9.8px;color:${mut};margin-top:1px;">Kosong: <strong style="color:${fg};">${esc(x.store)}</strong> (60d: ${x.q60})</div>
+              <div style="font-size:9.8px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;">Ambil: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})</div>
+            </div>`;
+          }).join("") : `<div style="font-size:11.5px;color:${mut};">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`;
+
+          sandbox.innerHTML = `
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1.5px solid ${bdr};padding-bottom:12px;margin-bottom:14px;">
+              <div>
+                <div style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:${fg};">Prioritas Eksekusi Hari Ini — iBox Analytics</div>
+                <div style="font-size:12px;color:${mut};margin-top:3px;">Periode <strong>${esc(M.decLabel || "1–19 Des")}</strong> (Sisa ${remDays} hari) · Scope: <strong>${esc(scopeTxt)}</strong> · Achv MTD <strong style="color:${fg};">${fPct(totAchv)}</strong> (Est <strong style="color:${fg};">${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong style="color:#e11d48;">${fCur(totDailyNeed)}/hr</strong>` : ""}</div>
+              </div>
+              <span style="font-size:11px;font-weight:800;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(99,102,241,0.2)" : "#eef2ff"};color:${isDark ? "#c7d2fe" : "#4338ca"};border:1px solid ${isDark ? "rgba(129,140,248,0.4)" : "#c7d2fe"};white-space:nowrap;">Executive Action</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;">
+              ${cardBox(isDark ? "rgba(244,63,94,0.35)" : "#fecdd3", isDark ? "rgba(136,19,55,0.18)" : "#fff1f2", isDark ? "#fda4af" : "#be123c", `🎯 Sales Overall (${salesList.length})`, salesSort === "WTW" ? "Urut WtW% Minus" : "Urut Est% vs Tgt", col1Html, Math.max(0, salesList.length - capSales.length))}
+              ${cardBox(isDark ? "rgba(245,158,11,0.35)" : "#fde68a", isDark ? "rgba(120,53,15,0.18)" : "#fffbeb", isDark ? "#fcd34d" : "#b45309", `📊 Kategori Device (${catStoreRows.length})`, catMode === "WTW" ? `${wCurLbl} vs ${wPrevLbl}` : "MTD vs Nov", col2Html, Math.max(0, catStoreRows.length - capCats.length))}
+              ${cardBox(isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0", isDark ? "rgba(6,78,59,0.18)" : "#ecfdf5", isDark ? "#6ee7b7" : "#047857", `📦 Stok Device Apple (${filteredStk.length})`, esc(selStoreLbl), col3Html, Math.max(0, filteredStk.length - capStk.length))}
+            </div>
+            <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${bdr};display:flex;justify-content:space-between;font-size:10px;color:${mut};">
+              <span>iBox Nasional Commercial &amp; VAS Cockpit</span>
+              <span>Sales s/d ${esc(M.maxDate || "2026-12-19")} · Stock ${esc(M.stockDate || "2026-12-20")}</span>
+            </div>
+          `;
+          document.documentElement.appendChild(sandbox);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const finalW = 1140;
+          const finalH = Math.ceil(sandbox.scrollHeight);
+          const blob = await window.htmlToImage.toBlob(sandbox, {
+            pixelRatio: 2.5,
+            backgroundColor: bg,
+            width: finalW,
+            height: finalH
+          });
+          let copied = false;
+          if (navigator.clipboard && window.ClipboardItem) {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+              copied = true;
+            } catch (_) {}
+          }
+          if (!copied) {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `ibox_prioritas_eksekusi_${Date.now()}.png`;
+            a.click();
+          }
+          if (typeof window.showToast === "function") {
+            window.showToast(copied ? "✓ Capture Prioritas Eksekusi tersalin — siap paste ke WA!" : "✓ Capture Prioritas Eksekusi tersimpan!");
+          }
+          btnCapExec.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
+          setTimeout(() => { btnCapExec.textContent = orig; }, 2000);
+        } catch (e) {
+          console.error("Exec Capture error:", e);
+          btnCapExec.textContent = "✕ Gagal";
+          setTimeout(() => { btnCapExec.textContent = orig; }, 2000);
+        } finally {
+          if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
+          btnCapExec.disabled = false;
         }
-        if (typeof window.showToast === "function") window.showToast("✓ Briefing WA tersalin — siap paste ke grup!");
-        const old = btnWa.textContent;
-        btnWa.textContent = "✓ Tersalin!";
-        setTimeout(() => { btnWa.textContent = old; }, 2000);
       });
     }
     box.querySelectorAll("[data-exsap]").forEach((el) => el.addEventListener("click", () => {
