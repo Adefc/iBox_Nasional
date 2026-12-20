@@ -947,6 +947,32 @@
     html[data-view="mobile"]:not(.mob-filters-open) #filterStrip,
     html[data-view="mobile"]:not(.mob-filters-open) #reconBar,
     html[data-view="mobile"]:not(.mob-filters-open) #idnMapCard { display: none !important; }
+    /* ERO Access: show all 6 menus directly without bottom-dock collapse */
+    html[data-role="ERO"] #tabBarCard { display: flex !important; flex-wrap: wrap !important; padding: 8px !important; }
+    html[data-role="ERO"] #tabBarCard [aria-hidden="true"] { display: none !important; }
+    html[data-role="ERO"] #tabBarCard #tabHint { display: none !important; }
+    html[data-role="ERO"] #mobileBottomDock,
+    html[data-role="ERO"] #mobMenuSheet,
+    html[data-role="ERO"] #btnMobFilterToggle { display: none !important; }
+    html[data-role="ERO"][data-view="mobile"] #tabBarCard [role="tablist"] {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+      width: 100% !important;
+      overflow: visible !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] #tabBarCard .nav-pill {
+      text-align: left !important;
+      padding: 8px 10px !important;
+      font-size: 11.5px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 10px !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] body { padding-bottom: 24px !important; }
+    html[data-role="ERO"][data-view="mobile"] #btnBackToTop { bottom: 18px !important; }
     /* Mobile All-Menu Sheet Buttons & Toast */
     .mob-sheet-btn {
       padding: 8px 6px;
@@ -3379,13 +3405,13 @@
     <div class="card w-full max-w-md max-h-[82vh] overflow-y-auto p-3.5 space-y-3 shadow-2xl !rounded-2xl">
       <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
         <div>
-          <div class="text-sm font-bold text-slate-900">Semua Menu Dashboard (19)</div>
+          <div id="mobMenuSheetTitle" class="text-sm font-bold text-slate-900">Semua Menu Dashboard (19)</div>
           <div class="text-[10.5px] text-[var(--muted-foreground)]">Pilih kategori untuk berpindah cepat</div>
         </div>
         <button id="btnMobMenuClose" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-semibold cursor-pointer">Tutup</button>
       </div>
       <div class="space-y-2.5 text-xs">
-        <div>
+        <div data-mob-cat-group>
           <div class="text-[10px] font-bold uppercase tracking-wider text-orange-600 mb-1.5">Core Sales</div>
           <div class="grid grid-cols-3 gap-1.5">
             <button type="button" class="mob-sheet-btn" data-tab="overview">1. Overview</button>
@@ -3393,7 +3419,7 @@
             <button type="button" class="mob-sheet-btn" data-tab="top10">3. Top 10</button>
           </div>
         </div>
-        <div>
+        <div data-mob-cat-group>
           <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-1.5">VAS &amp; Aksesoris</div>
           <div class="grid grid-cols-3 gap-1.5">
             <button type="button" class="mob-sheet-btn" data-tab="vas">4. VAS &amp; Acc</button>
@@ -3404,7 +3430,7 @@
             <button type="button" class="mob-sheet-btn" data-tab="acc">9. ACC Week</button>
           </div>
         </div>
-        <div>
+        <div data-mob-cat-group>
           <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 mb-1.5">Stock &amp; Market</div>
           <div class="grid grid-cols-3 gap-1.5">
             <button type="button" class="mob-sheet-btn" data-tab="dos">10. Stock DOS</button>
@@ -3415,7 +3441,7 @@
             <button type="button" class="mob-sheet-btn" data-tab="livereport">15. Live 2 Jam</button>
           </div>
         </div>
-        <div>
+        <div data-mob-cat-group>
           <div class="text-[10px] font-bold uppercase tracking-wider text-rose-600 mb-1.5">Tim ERO &amp; Komunitas</div>
           <div class="grid grid-cols-2 gap-1.5">
             <button type="button" class="mob-sheet-btn" data-tab="rankacc">16. Ranking Acc</button>
@@ -15791,6 +15817,8 @@ const RAW_DATA =
       AUTH_SESSION = sess;
       if (sess) {
         try { sessionStorage.setItem("ibox_auth_v1", JSON.stringify({ user: sess.user })); } catch (_) {}
+        document.documentElement.setAttribute("data-role", sess.role || "");
+        if ($("mobMenuSheet")) $("mobMenuSheet").classList.add("hidden");
         if ($("authGate")) $("authGate").classList.add("hidden");
         document.body.style.overflow = "";
         if ($("authUserPill")) {
@@ -15810,6 +15838,11 @@ const RAW_DATA =
         const isBoltPic = sess.role === "BOLTTECH_PIC";
         const isSosmed = sess.role === "SOSMED";
         const SOSMED_ALLOWED_TABS = new Set(["promoibox", "competitor"]);
+        const eroDesk = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO" };
+        const boltDesk = { bolttech: "1. Bolttech", ranktec: "2. Ranking Bolttech" };
+        const boltMob = { bolttech: "1. Bolttech", ranktec: "2. Rank Bolttech" };
+        const sosmedDesk = { competitor: "1. Menu Kompetitor", promoibox: "2. Menu Promo iBox" };
+        const sosmedMob = { competitor: "1. Kompetitor", promoibox: "2. Promo iBox" };
         document.querySelectorAll("[data-tab]").forEach((el) => {
           const t = el.getAttribute("data-tab");
           const hide = (isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t)) || (isSl && (t === "rank" || t === "top10"));
@@ -15817,14 +15850,8 @@ const RAW_DATA =
           el.style.display = hide ? "none" : "";
           const lbl = el.querySelector(".rail-label") || el.querySelector("span") || el;
           if (!lbl.dataset.origLbl) lbl.dataset.origLbl = lbl.textContent;
-          const eroDesk = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO" };
-          const eroMob = { skustaff: "1. Saya", promoibox: "2. Promo", rankacc: "3. Acc", ranktec: "4. Bolttech", rankop: "5. Operator", erofeed: "6. Feed" };
-          const boltDesk = { bolttech: "1. Bolttech", ranktec: "2. Ranking Bolttech" };
-          const boltMob = { bolttech: "1. Bolttech", ranktec: "2. Rank Bolttech" };
-          const sosmedDesk = { competitor: "1. Menu Kompetitor", promoibox: "2. Menu Promo iBox" };
-          const sosmedMob = { competitor: "1. Kompetitor", promoibox: "2. Promo iBox" };
           if (isEro && eroDesk[t]) {
-            lbl.textContent = el.classList.contains("mob-dock-btn") ? eroMob[t] : eroDesk[t];
+            lbl.textContent = eroDesk[t];
           } else if (isSosmed && sosmedDesk[t]) {
             lbl.textContent = el.classList.contains("mob-dock-btn") ? sosmedMob[t] : sosmedDesk[t];
           } else if (isBoltPic && boltDesk[t]) {
@@ -15835,6 +15862,19 @@ const RAW_DATA =
             lbl.textContent = lbl.dataset.origLbl;
           }
         });
+        // Sync mobile menu sheet category visibility and exact menu count
+        const mobSheet = $("mobMenuSheet");
+        if (mobSheet) {
+          let visCount = 0;
+          mobSheet.querySelectorAll("[data-mob-cat-group]").forEach((grp) => {
+            const visBtns = Array.from(grp.querySelectorAll(".mob-sheet-btn")).filter((b) => !b.classList.contains("hidden") && b.style.display !== "none");
+            grp.style.display = visBtns.length ? "" : "none";
+            visCount += visBtns.length;
+          });
+          if ($("mobMenuSheetTitle")) $("mobMenuSheetTitle").textContent = `Semua Menu Dashboard (${visCount})`;
+          const allMenuLbl = $("btnMobAllMenu") && $("btnMobAllMenu").querySelector("span");
+          if (allMenuLbl) allMenuLbl.textContent = `Menu (${visCount})`;
+        }
         ["fRegion","fLob","fTsh","fStore","fSales","fSearch","btnReset","btnExport","btnExportPdf","reconBar"].forEach((id) => {
           const hideCtrl = isEro || (isBoltPic && id !== "fTsh" && id !== "fStore" && id !== "btnReset");
           if ($(id)) $(id).classList.toggle("hidden", hideCtrl);
@@ -15861,12 +15901,21 @@ const RAW_DATA =
         }
       } else {
         try { sessionStorage.removeItem("ibox_auth_v1"); } catch (_) {}
+        document.documentElement.removeAttribute("data-role");
+        if ($("mobMenuSheet")) $("mobMenuSheet").classList.add("hidden");
         document.querySelectorAll("[data-tab]").forEach((el) => {
           el.classList.remove("hidden");
           el.style.display = "";
           const lbl = el.querySelector(".rail-label") || el.querySelector("span") || el;
           if (lbl.dataset.origLbl) lbl.textContent = lbl.dataset.origLbl;
         });
+        const mobSheet = $("mobMenuSheet");
+        if (mobSheet) {
+          mobSheet.querySelectorAll("[data-mob-cat-group]").forEach((grp) => { grp.style.display = ""; });
+          if ($("mobMenuSheetTitle")) $("mobMenuSheetTitle").textContent = "Semua Menu Dashboard (19)";
+          const allMenuLbl = $("btnMobAllMenu") && $("btnMobAllMenu").querySelector("span");
+          if (allMenuLbl) allMenuLbl.textContent = "Menu (19)";
+        }
         if ($("authGate")) $("authGate").classList.remove("hidden");
         document.body.style.overflow = "hidden";
         if ($("authUserPill")) $("authUserPill").classList.add("hidden");
