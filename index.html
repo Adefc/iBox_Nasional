@@ -13412,7 +13412,9 @@ const RAW_DATA =
       const storeUrgency = (m.w2w < 0 ? 15 : 0) + ((m.tgt > 0 && (m.est / m.tgt) < 1) ? 10 : 0);
       for (const [ai, q60] of slsMap.entries()) {
         if (q60 <= 0) continue;
-        if ((stkMap.get(ai) || 0) > 0) continue;
+        const stStk = stkMap.get(ai) || 0;
+        const stDosRaw = stStk === 0 ? 0 : calcDos(stStk, q60);
+        if (stStk > 0 && (stDosRaw === null || stDosRaw === Infinity || stDosRaw >= 5)) continue;
         const meta = artCat[ai];
         if (!meta) continue;
         const cat = catNames[meta[3]] || "";
@@ -13420,7 +13422,7 @@ const RAW_DATA =
         const areaQ = areaStkMap.get(ai) || 0;
         if (areaQ < 3) continue;
         const cands = donorsByAi.get(ai) || [];
-        const donor = cands.find((c) => c.sap !== sap && c.stk > 0);
+        const donor = cands.find((c) => c.sap !== sap && c.stk > 0 && c.dosRank > (stDosRaw || 0));
         if (!donor) continue;
         const catLblMap = { "DEV:IPHONE": "iPhone", "DEV:IPAD": "iPad", "DEV:MAC": "Mac", "AIRPODS": "AirPods", "DEV:WATCH": "Apple Watch" };
         zeroDev.push({
@@ -13428,12 +13430,14 @@ const RAW_DATA =
           sap,
           catLbl: catLblMap[cat] || cat,
           desc: meta[1],
+          stStk,
+          stDos: stDosRaw,
           q60,
           areaQ,
           donorName: donor.store.replace(/^IBOX\s+/i, ""),
           donorStk: donor.stk,
           donorDos: donor.dos,
-          score: (q60 * 12) + areaQ + storeUrgency
+          score: (stStk === 0 ? 500 : 0) + (q60 * 12) + areaQ + storeUrgency - ((stDosRaw || 0) * 10)
         });
       }
     }
@@ -13448,7 +13452,7 @@ const RAW_DATA =
     const filteredStk = zeroDev
       .filter((x) => selStkStore === "ALL" || x.sap === selStkStore)
       .sort((a, b) => (selStkStore === "ALL" ? a.store.localeCompare(b.store) : 0) || (b.score - a.score));
-    const topStk = filteredStk.slice(0, 150);
+    const topStk = filteredStk.slice(0, 180);
 
     box.classList.remove("hidden");
     box.innerHTML = `
@@ -13508,7 +13512,7 @@ const RAW_DATA =
         </div>
         <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device (${filteredStk.length})</div>
+            <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device · DOS &lt;5h (${filteredStk.length})</div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <select id="execStkStoreFilter" class="text-[10.5px] font-semibold rounded-full border border-emerald-300 bg-white/90 dark:bg-slate-900/70 px-2 py-0.5 max-w-[155px] cursor-pointer">
                 <option value="ALL">Semua Store (${zeroDev.length})</option>
@@ -13526,14 +13530,18 @@ const RAW_DATA =
                   : "";
                 lastStore = x.store;
                 const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                const stStatusBadge = x.stStk === 0
+                  ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 font-bold">DOS 0</span>`
+                  : `<span class="px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold">Stok ${x.stStk} · DOS ${fDos(x.stDos)}</span>`;
                 return `${grpHdr}
                   <div data-exsap="${esc(x.sap)}" class="text-[11px] border-t border-emerald-200/50 pt-1.5 cursor-pointer hover:bg-emerald-500/10 rounded px-1 space-y-0.5">
                     <div class="flex items-start justify-between gap-2">
                       <div class="font-semibold leading-snug">${esc(x.desc)}</div>
                       <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">Area: ${x.areaQ}</span>
                     </div>
-                    <div class="text-[10px] text-[var(--muted-foreground)] leading-snug">
-                      Kosong: <strong class="text-[var(--foreground)]">${esc(x.store)}</strong> (60d: ${x.q60})
+                    <div class="text-[10px] text-[var(--muted-foreground)] leading-snug flex flex-wrap items-center gap-1">
+                      ${stStatusBadge}
+                      <span><strong class="text-[var(--foreground)]">${esc(x.store)}</strong> (60d: ${x.q60})</span>
                     </div>
                     <div class="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium leading-snug">
                       Ambil dari: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})
@@ -13541,7 +13549,7 @@ const RAW_DATA =
                   </div>
                 `;
               }).join("");
-            })() : `<div class="text-[11px] text-[var(--muted-foreground)] py-2">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`}
+            })() : `<div class="text-[11px] text-[var(--muted-foreground)] py-2">Tidak ada Device Apple DOS &lt; 5 hari dengan stok area melimpah.</div>`}
           </div>
         </div>
       </div>
@@ -13570,6 +13578,8 @@ const RAW_DATA =
         let detCat = "ALL";
         let currentSortedStores = [];
         let currentRowsCount = 0;
+        let currentZeroCount = 0;
+        let currentLowCount = 0;
         const catOrder = ["iPhone", "iPad", "Mac", "AirPods", "Apple Watch"];
         const catBadgeCls = {
           "iPhone": "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/30",
@@ -13608,41 +13618,51 @@ const RAW_DATA =
           const sortedStores = [...byStore.entries()].sort((a, b) => a[0].localeCompare(b[0]));
           currentSortedStores = sortedStores;
           currentRowsCount = rows.length;
+          currentZeroCount = rows.filter((x) => x.stStk === 0).length;
+          currentLowCount = rows.length - currentZeroCount;
           const metaEl = $("execStkDetMeta");
           if (metaEl) {
             const stLbl = detStore === "ALL" ? `${sortedStores.length} Store` : ((stkStoreCounts.get(detStore) && stkStoreCounts.get(detStore).store) || detStore);
-            metaEl.textContent = `${stLbl} · Kategori: ${detCat === "ALL" ? "Semua Device Apple" : detCat} · ${rows.length} SKU stok 0 (DOS 0) tersedia di Area`;
+            metaEl.textContent = `${stLbl} · Kategori: ${detCat === "ALL" ? "Semua Device Apple" : detCat} · ${rows.length} SKU DOS < 5 Hari (${currentZeroCount} Kosong · ${currentLowCount} Kritis <5h)`;
           }
           const bodyEl = $("execStkDetBody");
           if (!bodyEl) return;
           bodyEl.innerHTML = sortedStores.length ? sortedStores.map(([stName, cm]) => {
-            const totalSt = [...cm.values()].reduce((a, l) => a + l.length, 0);
+            const allStRows = [...cm.values()].flat();
+            const totalSt = allStRows.length;
+            const zSt = allStRows.filter((x) => x.stStk === 0).length;
+            const lSt = totalSt - zSt;
             const catBlocks = catOrder.filter((c) => cm.has(c)).map((c) => {
-              const list = cm.get(c).sort((a, b) => (b.q60 - a.q60) || (b.areaQ - a.areaQ));
+              const list = cm.get(c).sort((a, b) => ((a.stStk === 0 ? 0 : 1) - (b.stStk === 0 ? 0 : 1)) || ((a.stDos || 0) - (b.stDos || 0)) || (b.q60 - a.q60) || (b.areaQ - a.areaQ));
               return `
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between">
-                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold ${catBadgeCls[c] || "bg-slate-100 text-slate-700 border-slate-200"}">${esc(c)} · ${list.length} SKU</span>
+                    <span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold ${catBadgeCls[c] || "bg-slate-100 text-slate-700 border-slate-200"}">${esc(c)} · ${list.length} SKU</span>
                   </div>
                   <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                     <table class="w-full text-left border-collapse text-[11.5px] tabular-nums">
                       <thead>
                         <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10.5px] uppercase tracking-wider">
                           <th class="py-2 px-2.5 w-9 font-bold">#</th>
-                          <th class="py-2 px-2.5 min-w-[210px] font-bold">Material / SKU Device Apple</th>
+                          <th class="py-2 px-2.5 min-w-[200px] font-bold">Material / SKU Device Apple</th>
+                          <th class="py-2 px-2.5 text-center whitespace-nowrap font-bold">Stok / DOS</th>
                           <th class="py-2 px-2.5 text-right whitespace-nowrap font-bold">Sales 60d</th>
                           <th class="py-2 px-2.5 text-right whitespace-nowrap font-bold">Stok Area</th>
-                          <th class="py-2 px-2.5 min-w-[200px] font-bold">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
+                          <th class="py-2 px-2.5 min-w-[195px] font-bold">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-200/80 dark:divide-slate-700/80">
                         ${list.map((x, idx) => {
                           const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
                           const zebra = idx % 2 === 1 ? "bg-slate-50/80 dark:bg-slate-800/40" : "bg-white dark:bg-slate-900";
+                          const dosBadge = x.stStk === 0
+                            ? `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10.5px] font-extrabold whitespace-nowrap">0 · DOS 0</span>`
+                            : `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold whitespace-nowrap">${x.stStk} · ${fDos(x.stDos)}</span>`;
                           return `
                             <tr class="${zebra}">
                               <td class="py-2 px-2.5 text-slate-500 dark:text-slate-400 font-medium">${idx + 1}</td>
                               <td class="py-2 px-2.5 font-semibold text-slate-900 dark:text-slate-100">${esc(x.desc)}</td>
+                              <td class="py-2 px-2.5 text-center whitespace-nowrap">${dosBadge}</td>
                               <td class="py-2 px-2.5 text-right font-extrabold text-rose-600 dark:text-rose-400 whitespace-nowrap">${fNum(x.q60)}</td>
                               <td class="py-2 px-2.5 text-right font-extrabold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">${fNum(x.areaQ)}</td>
                               <td class="py-2 px-2.5">
@@ -13660,11 +13680,11 @@ const RAW_DATA =
               <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 sm:p-3.5 space-y-3">
                 <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
                   <div class="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white">🏪 ${esc(stName)}</div>
-                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-[10.5px] font-extrabold whitespace-nowrap">${totalSt} SKU Kosong</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-[10.5px] font-extrabold whitespace-nowrap">${totalSt} SKU (${zSt} Kosong · ${lSt} &lt;5h)</span>
                 </div>
                 ${catBlocks}
               </div>`;
-          }).join("") : `<div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400">Tidak ada SKU Device Apple kosong pada filter ini.</div>`;
+          }).join("") : `<div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400">Tidak ada SKU Device Apple DOS &lt; 5 hari pada filter ini.</div>`;
         };
         const storeSelEl = $("execStkDetStoreSel");
         if (storeSelEl) storeSelEl.onchange = () => { detStore = storeSelEl.value; renderDetBody(); };
@@ -13701,39 +13721,47 @@ const RAW_DATA =
                   document.head.appendChild(s);
                 });
               }
-              const finalW = 1120;
+              const finalW = 1140;
               sandbox = document.createElement("div");
               sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:${finalW}px;overflow:visible;zoom:1;`;
               const sheet = document.createElement("div");
               sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
 
               const storesHtml = currentSortedStores.length ? currentSortedStores.map(([stName, cm]) => {
-                const totalSt = [...cm.values()].reduce((a, l) => a + l.length, 0);
+                const allStRows = [...cm.values()].flat();
+                const totalSt = allStRows.length;
+                const zSt = allStRows.filter((x) => x.stStk === 0).length;
+                const lSt = totalSt - zSt;
                 const catHtml = catOrder.filter((c) => cm.has(c)).map((c) => {
-                  const list = cm.get(c).sort((a, b) => (b.q60 - a.q60) || (b.areaQ - a.areaQ));
+                  const list = cm.get(c).sort((a, b) => ((a.stStk === 0 ? 0 : 1) - (b.stStk === 0 ? 0 : 1)) || ((a.stDos || 0) - (b.stDos || 0)) || (b.q60 - a.q60) || (b.areaQ - a.areaQ));
                   const cc = catCapColors[c] || { bgL: "#f1f5f9", fgL: "#334155", bgD: "#334155", fgD: "#e2e8f0" };
                   return `
                     <div style="margin-top:10px;">
                       <div style="margin-bottom:6px;">
-                        <span style="display:inline-block;padding:2px 9px;border-radius:6px;background:${isDark ? cc.bgD : cc.bgL};color:${isDark ? cc.fgD : cc.fgL};font-size:11px;font-weight:800;line-height:1.35;">${esc(c)} · ${list.length} SKU</span>
+                        <span style="display:inline-block;padding:2px 10px;border-radius:6px;background:${isDark ? cc.bgD : cc.bgL};color:${isDark ? cc.fgD : cc.fgL};font-size:11px;font-weight:800;line-height:1.35;white-space:nowrap;">${esc(c)} · ${list.length} SKU</span>
                       </div>
                       <table style="width:100%;border-collapse:collapse;background:${tblBg};border:1px solid ${bdr};font-size:11.5px;line-height:1.4;">
                         <thead>
                           <tr style="background:${theadBg};border-bottom:1.5px solid ${bdr};color:${mut};font-size:10.5px;text-transform:uppercase;">
-                            <th style="padding:7px 9px;text-align:left;width:36px;font-weight:800;">#</th>
+                            <th style="padding:7px 9px;text-align:left;width:34px;font-weight:800;">#</th>
                             <th style="padding:7px 9px;text-align:left;font-weight:800;">Material / SKU Device Apple</th>
-                            <th style="padding:7px 9px;text-align:right;width:82px;white-space:nowrap;font-weight:800;">Sales 60d</th>
-                            <th style="padding:7px 9px;text-align:right;width:82px;white-space:nowrap;font-weight:800;">Stok Area</th>
-                            <th style="padding:7px 9px;text-align:left;width:330px;font-weight:800;">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
+                            <th style="padding:7px 9px;text-align:center;width:105px;white-space:nowrap;font-weight:800;">Stok / DOS</th>
+                            <th style="padding:7px 9px;text-align:right;width:78px;white-space:nowrap;font-weight:800;">Sales 60d</th>
+                            <th style="padding:7px 9px;text-align:right;width:78px;white-space:nowrap;font-weight:800;">Stok Area</th>
+                            <th style="padding:7px 9px;text-align:left;width:320px;font-weight:800;">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
                           </tr>
                         </thead>
                         <tbody>
                           ${list.map((x, idx) => {
                             const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                            const dosPill = x.stStk === 0
+                              ? `<span style="display:inline-block;padding:1.5px 8px;border-radius:999px;background:${isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6"};color:${isDark ? "#fda4af" : "#be123c"};font-size:10.5px;font-weight:800;white-space:nowrap;">0 · DOS 0</span>`
+                              : `<span style="display:inline-block;padding:1.5px 8px;border-radius:999px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:10.5px;font-weight:800;white-space:nowrap;">${x.stStk} · ${fDos(x.stDos)}</span>`;
                             return `
                               <tr style="background:${idx % 2 === 1 ? zebraBg : tblBg};border-top:1px solid ${bdr};">
                                 <td style="padding:6px 9px;color:${mut};vertical-align:top;">${idx + 1}</td>
                                 <td style="padding:6px 9px;font-weight:700;color:${fg};vertical-align:top;">${esc(x.desc)}</td>
+                                <td style="padding:6px 9px;text-align:center;vertical-align:top;white-space:nowrap;">${dosPill}</td>
                                 <td style="padding:6px 9px;text-align:right;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};white-space:nowrap;vertical-align:top;">${fNum(x.q60)}</td>
                                 <td style="padding:6px 9px;text-align:right;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};white-space:nowrap;vertical-align:top;">${fNum(x.areaQ)}</td>
                                 <td style="padding:6px 9px;vertical-align:top;">
@@ -13752,23 +13780,23 @@ const RAW_DATA =
                       <tr>
                         <td style="padding-bottom:7px;font-size:13.5px;font-weight:800;color:${fg};">🏪 ${esc(stName)}</td>
                         <td style="padding-bottom:7px;text-align:right;white-space:nowrap;">
-                          <span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.22)" : "#d1fae5"};color:${isDark ? "#6ee7b7" : "#065f46"};font-size:10.5px;font-weight:800;">${totalSt} SKU Kosong</span>
+                          <span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.22)" : "#d1fae5"};color:${isDark ? "#6ee7b7" : "#065f46"};font-size:10.5px;font-weight:800;white-space:nowrap;">${totalSt} SKU (${zSt} Kosong · ${lSt} &lt;5h)</span>
                         </td>
                       </tr>
                     </table>
                     ${catHtml}
                   </div>`;
-              }).join("") : `<div style="padding:24px;text-align:center;font-size:12px;color:${mut};">Tidak ada SKU Device Apple kosong pada filter ini.</div>`;
+              }).join("") : `<div style="padding:24px;text-align:center;font-size:12px;color:${mut};">Tidak ada SKU Device Apple DOS &lt; 5 hari pada filter ini.</div>`;
 
               sheet.innerHTML = `
                 <table style="width:100%;border-collapse:collapse;border-bottom:1.5px solid ${bdr};margin-bottom:14px;">
                   <tr>
                     <td style="padding-bottom:11px;vertical-align:top;">
-                      <div style="font-size:17px;font-weight:800;color:${fg};line-height:1.25;">📦 Detail Stok Potensial Device Apple (By Store &amp; Category)</div>
-                      <div style="font-size:11.5px;color:${mut};margin-top:4px;line-height:1.35;">${esc(stLbl)} · Kategori: <strong style="color:${fg};">${esc(catLblTxt)}</strong> · <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${currentRowsCount} SKU</strong> stok 0 (DOS 0) tersedia di Area</div>
+                      <div style="font-size:17px;font-weight:800;color:${fg};line-height:1.25;">📦 Detail Stok Potensial Device Apple (DOS &lt; 5 Hari)</div>
+                      <div style="font-size:11.5px;color:${mut};margin-top:4px;line-height:1.35;">${esc(stLbl)} · Kategori: <strong style="color:${fg};">${esc(catLblTxt)}</strong> · <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${currentRowsCount} SKU</strong> (${currentZeroCount} Kosong · ${currentLowCount} Kritis &lt;5h) tersedia di Area</div>
                     </td>
                     <td style="padding-bottom:11px;text-align:right;vertical-align:top;white-space:nowrap;">
-                      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.2)" : "#ecfdf5"};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.4)" : "#a7f3d0"};font-size:11px;font-weight:800;">Rotasi Stok Area</span>
+                      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.2)" : "#ecfdf5"};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.4)" : "#a7f3d0"};font-size:11px;font-weight:800;white-space:nowrap;">Rotasi Stok Area</span>
                     </td>
                   </tr>
                 </table>
