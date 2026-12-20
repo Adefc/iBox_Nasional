@@ -931,9 +931,12 @@
       color: #c7d2fe !important;
     }
     .cap-hd-sandbox { zoom: 1 !important; }
-    .cap-hd-sandbox .mobile-cards-wrap { display: none !important; }
-    .cap-hd-sandbox .desktop-tbl-wrap,
-    .cap-hd-sandbox .scroll-x { display: block !important; overflow: visible !important; max-height: none !important; width: max-content !important; min-width: 100% !important; }
+    html .cap-hd-sandbox .mobile-cards-wrap,
+    html[data-view] .cap-hd-sandbox .mobile-cards-wrap { display: none !important; }
+    html .cap-hd-sandbox .desktop-tbl-wrap,
+    html[data-view] .cap-hd-sandbox .table-card .desktop-tbl-wrap,
+    html[data-view] .cap-hd-sandbox .table-card:not(.is-fullscreen) .desktop-tbl-wrap,
+    html .cap-hd-sandbox .scroll-x { display: block !important; overflow: visible !important; max-height: none !important; width: max-content !important; min-width: 100% !important; }
     .cap-hd-sandbox .sticky-col,
     .cap-hd-sandbox .sticky-col-idx,
     .cap-hd-sandbox .sticky-col-2,
@@ -16595,18 +16598,17 @@ const RAW_DATA =
         const clone = card.cloneNode(true);
         clone.classList.remove("is-fullscreen");
         clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;opacity:1;`;
-        clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd, .no-cap").forEach((b) => b.remove());
-        clone.querySelectorAll(".mobile-cards-wrap").forEach((m) => { m.style.display = "none"; });
+        clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd, .no-cap, .mobile-cards-wrap").forEach((b) => b.remove());
         clone.querySelectorAll(".desktop-tbl-wrap, .scroll-x").forEach((s) => {
-          s.style.display = "block";
-          s.style.overflow = "visible";
-          s.style.maxHeight = "none";
-          s.style.width = "max-content";
-          s.style.minWidth = "100%";
+          s.style.setProperty("display", "block", "important");
+          s.style.setProperty("overflow", "visible", "important");
+          s.style.setProperty("max-height", "none", "important");
+          s.style.setProperty("width", "max-content", "important");
+          s.style.setProperty("min-width", "100%", "important");
         });
         clone.querySelectorAll("table").forEach((t) => {
-          t.style.width = "max-content";
-          t.style.minWidth = "100%";
+          t.style.setProperty("width", "max-content", "important");
+          t.style.setProperty("min-width", "100%", "important");
         });
         sandbox.appendChild(clone);
         document.documentElement.appendChild(sandbox);
