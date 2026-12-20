@@ -13631,13 +13631,13 @@ const RAW_DATA =
         const bot3Est = [...allStorePerf].filter((x) => x.tgt > 0 && x.estAchv < 1).sort((a, b) => a.estAchv - b.estAchv).slice(0, 3);
         const bot3Wtw = [...allStorePerf].filter((x) => x.w2w < 0).sort((a, b) => a.w2w - b.w2w).slice(0, 3);
 
-        // 2. Kategori Device by Store: per 5 categories, show 3 worst stores OR ALL zero-sales stores if > 3
-        const catGroupsHtml = devLabels.map((lbl, ci) => {
+        // 2. Kategori Device by Store: BOTH WtW% (W51 vs W50) AND MoM% (est Des vs Nov)
+        const buildCatGroupsHtml = (mode) => devLabels.map((lbl, ci) => {
           const items = [];
           for (const m of filtered) {
             const s = m.raw;
             const sName = s.n.replace(/^IBOX\s+/i, "");
-            if (catMode === "WTW") {
+            if (mode === "WTW") {
               const c5w = s.c5w;
               const wPrev = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][0] || 0) : 0;
               const wCurRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][0] || 0) : 0;
@@ -13671,13 +13671,15 @@ const RAW_DATA =
               <div style="display:flex;flex-direction:column;gap:3px;">
                 ${picked.map((x) => `
                   <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.35;">
-                    <div style="font-size:11px;font-weight:600;color:${fg};min-width:0;">${esc(x.store)} <span style="font-size:9.8px;font-weight:400;color:${mut};">(${esc(x.sub)})</span></div>
-                    <span style="font-size:11px;font-weight:800;color:#e11d48;white-space:nowrap;">${x.isZero ? "0 unit" : fSignedPct(x.pct, 0)}</span>
+                    <div style="font-size:10.8px;font-weight:600;color:${fg};min-width:0;">${esc(x.store)} <span style="font-size:9.5px;font-weight:400;color:${mut};">(${esc(x.sub)})</span></div>
+                    <span style="font-size:10.8px;font-weight:800;color:#e11d48;white-space:nowrap;">${x.isZero ? "0 unit" : fSignedPct(x.pct, 0)}</span>
                   </div>
                 `).join("")}
               </div>
             </div>`;
-        }).filter(Boolean).join("") || `<div style="font-size:11.5px;color:#059669;font-weight:700;">Seluruh kategori Device di semua store tumbuh positif!</div>`;
+        }).filter(Boolean).join("") || `<div style="font-size:11px;color:#059669;font-weight:700;padding:4px 0;">Seluruh kategori Device tumbuh positif!</div>`;
+        const catWtwHtml = buildCatGroupsHtml("WTW");
+        const catMomHtml = buildCatGroupsHtml("MTD");
 
         // 3. Stok iPhone Kosong (DOS 0, Sales 60d terbanyak, Top 3 per store)
         const iphoneByStore = new Map();
@@ -13735,8 +13737,8 @@ const RAW_DATA =
           sheet.style.cssText = `position:static;width:1160px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
 
           const renderSalesSub = (title, list, modeKey) => `
-            <div style="margin-top:4px;">
-              <div style="font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#9f1239"};margin-bottom:5px;text-transform:uppercase;letter-spacing:0.02em;">${title}</div>
+            <div style="background:${bg};border:1px solid ${isDark ? "rgba(244,63,94,0.3)" : "#fecdd3"};border-radius:10px;padding:10px 12px;">
+              <div style="font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#9f1239"};margin-bottom:6px;text-transform:uppercase;letter-spacing:0.02em;">${title}</div>
               ${list.length ? list.map((x, idx) => `
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid ${bdr};line-height:1.35;">
                   <div style="min-width:0;">
@@ -13775,21 +13777,30 @@ const RAW_DATA =
               </div>
               <span style="font-size:11px;font-weight:800;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(99,102,241,0.2)" : "#eef2ff"};color:${isDark ? "#c7d2fe" : "#4338ca"};border:1px solid ${isDark ? "rgba(129,140,248,0.4)" : "#c7d2fe"};white-space:nowrap;">Executive Action</span>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:14px;align-items:start;margin-bottom:14px;">
-              <div style="border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};background:${isDark ? "rgba(136,19,55,0.18)" : "#fff1f2"};border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:10px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};padding-bottom:7px;">
-                  <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fda4af" : "#be123c"};">🎯 Sales Overall — 3 Store Terbawah</div>
-                  <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fda4af" : "#be123c"};border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};">Est% Tgt &amp; WtW%</span>
-                </div>
+            <div style="border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};background:${isDark ? "rgba(136,19,55,0.18)" : "#fff1f2"};border-radius:14px;padding:12px 14px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fda4af" : "#be123c"};">🎯 Sales Overall — 3 Store Terbawah</div>
+                <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fda4af" : "#be123c"};border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};">Est% Tgt &amp; WtW%</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
                 ${renderSalesSub("1. Bottom 3 — Est% vs Target", bot3Est, "EST")}
                 ${renderSalesSub(`2. Bottom 3 — WtW% Minus (${wCurLbl} vs ${wPrevLbl})`, bot3Wtw, "WTW")}
               </div>
-              <div style="border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};background:${isDark ? "rgba(120,53,15,0.18)" : "#fffbeb"};border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:4px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;">
-                  <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fcd34d" : "#b45309"};">📊 Kategori Device by Store (Top 3 / Belum Jualan)</div>
-                  <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fcd34d" : "#b45309"};border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};">${catMode === "WTW" ? `${wCurLbl} vs ${wPrevLbl}` : "MTD vs Nov"}</span>
+            </div>
+            <div style="border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};background:${isDark ? "rgba(120,53,15,0.18)" : "#fffbeb"};border-radius:14px;padding:12px 14px;margin-bottom:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fcd34d" : "#b45309"};">📊 Kategori Device by Store (Bottom 3 / Semua Belum Jualan)</div>
+                <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fcd34d" : "#b45309"};border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};">WtW% &amp; MoM%</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
+                <div style="background:${bg};border:1px solid ${isDark ? "rgba(245,158,11,0.3)" : "#fde68a"};border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:11px;font-weight:800;color:${isDark ? "#fcd34d" : "#92400e"};margin-bottom:4px;text-transform:uppercase;">1. WtW% Minus (${wCurLbl} vs ${wPrevLbl})</div>
+                  ${catWtwHtml}
                 </div>
-                ${catGroupsHtml}
+                <div style="background:${bg};border:1px solid ${isDark ? "rgba(245,158,11,0.3)" : "#fde68a"};border-radius:10px;padding:10px 12px;">
+                  <div style="font-size:11px;font-weight:800;color:${isDark ? "#fcd34d" : "#92400e"};margin-bottom:4px;text-transform:uppercase;">2. MoM% Minus (est Des vs Nov)</div>
+                  ${catMomHtml}
+                </div>
               </div>
             </div>
             <div style="border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};background:${isDark ? "rgba(6,78,59,0.18)" : "#ecfdf5"};border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:10px;">
