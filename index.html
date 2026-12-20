@@ -7973,66 +7973,19 @@ const RAW_DATA =
         b.addEventListener("click", () => {
           STATE.opProv = b.dataset.opprov;
           document.querySelectorAll("#opProvSwitch .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.opprov === STATE.opProv));
-        if ($("btnCapOp2") && !$("btnCapOp2").dataset.bound) {
-          $("btnCapOp2").dataset.bound = "1";
-          $("btnCapOp2").addEventListener("click", async () => {
-            const btn = $("btnCapOp2");
-            const orig = btn.textContent;
-            btn.textContent = "⏳ Capturing...";
-            try {
-              if (!window.htmlToImage) {
-                await new Promise((res, rej) => {
-                  const sc = document.createElement("script");
-                  sc.src = "https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js";
-                  sc.onload = res; sc.onerror = rej;
-                  document.head.appendChild(sc);
-                });
-              }
-              const card1 = $("opProvSwitch").closest(".card");
-              const card2 = card1.nextElementSibling;
-              const fixEls = [];
-              [card1, card2].forEach((c) => {
-                fixEls.push({ el: c, w: c.style.width, mh: c.style.maxHeight, ov: c.style.overflow });
-                c.style.width = "1440px"; c.style.maxHeight = "none"; c.style.overflow = "visible";
-                c.querySelectorAll(".scroll-x").forEach((sx) => {
-                  fixEls.push({ el: sx, w: sx.style.width, mh: sx.style.maxHeight, ov: sx.style.overflow });
-                  sx.style.maxHeight = "none"; sx.style.overflow = "visible";
-                });
-              });
-              const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
-              const u1 = await window.htmlToImage.toPng(card1, { pixelRatio: 2, backgroundColor: "#ffffff" });
-              const u2 = await window.htmlToImage.toPng(card2, { pixelRatio: 2, backgroundColor: "#ffffff" });
-              fixEls.forEach(({ el, w, mh, ov }) => { el.style.width = w; el.style.maxHeight = mh; el.style.overflow = ov; });
-              const [c1, c2] = await Promise.all([loadImg(u1), loadImg(u2)]);
-              const pad = 24, w = Math.max(c1.width, c2.width), h = c1.height + c2.height + pad;
-              const out = document.createElement("canvas");
-              out.width = w; out.height = h;
-              const ctx = out.getContext("2d");
-              ctx.fillStyle = "#f5f3ef"; ctx.fillRect(0, 0, w, h);
-              ctx.drawImage(c1, 0, 0);
-              ctx.drawImage(c2, 0, c1.height + pad);
-              out.toBlob(async (blob) => {
-                try {
-                  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-                  btn.textContent = "✓ Tersalin (Paste ke WA)";
-                } catch (_) {
-                  const a = document.createElement("a");
-                  a.href = URL.createObjectURL(blob);
-                  a.download = `operator_${STATE.opProv || "all"}_hd.png`;
-                  a.click();
-                  btn.textContent = "✓ Downloaded PNG";
-                }
-                setTimeout(() => { btn.textContent = orig; }, 2500);
-              }, "image/png");
-            } catch (e) {
-              btn.textContent = "✕ Gagal Capture";
-              setTimeout(() => { btn.textContent = orig; }, 2500);
-            }
-          });
-        }
           renderOperator(filtered);
         });
       });
+      if ($("btnCapOp2") && !$("btnCapOp2").dataset.bound) {
+        $("btnCapOp2").dataset.bound = "1";
+        $("btnCapOp2").classList.add("no-cap");
+        $("btnCapOp2").addEventListener("click", () => {
+          const cardEl = $("opProviderSection") || $("opProvSwitch").closest(".card");
+          if (cardEl && typeof window.captureCardHD === "function") {
+            window.captureCardHD(cardEl, $("btnCapOp2"));
+          }
+        });
+      }
       const scopeSaps = new Set(filtered.map((m) => m.raw.sap));
       const perKey = STATE.period === "OCT" ? "oct" : (STATE.period === "NOV" ? "nov" : "dec");
       const provAgg = { TSEL: { "6M": 0, "12M": 0, "24M": 0, other: 0, q: 0, v: 0 }, ISAT: { "6M": 0, "12M": 0, "24M": 0, other: 0, q: 0, v: 0 }, XL: { "6M": 0, "12M": 0, "24M": 0, other: 0, q: 0, v: 0 } };
