@@ -8391,12 +8391,12 @@ const RAW_DATA =
       return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
     }
     if (wMeta.mo === "DEC_W49") {
-      const raw = s.nw && s.nw[4];
-      if (raw && (raw[0] > 0 || raw[1] > 0)) {
-        const net = isWt ? (raw[1] || 0) : (raw[0] || 0);
-        const dev = raw[2] || 0;
-        const aq = raw[3] || 0;
-        const av = isWt ? (raw[5] || 0) : (raw[4] || 0);
+      const raw50 = s.nw && s.nw[4];
+      if (raw50 && (raw50[0] > 0 || raw50[1] > 0)) {
+        const net = isWt ? (raw50[1] || 0) : (raw50[0] || 0);
+        const dev = raw50[2] || 0;
+        const aq = raw50[3] || 0;
+        const av = isWt ? (raw50[5] || 0) : (raw50[4] || 0);
         return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
       }
       const raw = s.nw && s.nw[wMeta.wi];
