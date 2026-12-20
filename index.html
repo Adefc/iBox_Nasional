@@ -882,13 +882,16 @@
       z-index: 95 !important;
     }
     html[data-view="mobile"] #storeModal {
-      padding: 6px !important;
+      padding: 6px 6px 40px 6px !important;
       align-items: flex-start !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch;
     }
     html[data-view="mobile"] #storeModal > .card {
       max-width: 100% !important;
       width: 100% !important;
-      max-height: 94vh !important;
+      max-height: none !important;
+      overflow: visible !important;
       padding: 12px !important;
       border-radius: 16px !important;
     }
