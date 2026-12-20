@@ -13103,62 +13103,79 @@ const RAW_DATA =
     if (!box) return;
     if (!filtered || !filtered.length) { box.classList.add("hidden"); return; }
     const M = RAW_DATA.meta || {};
-    const remDays = Math.max(1, 31 - Number(M.decDaysElapsed || 19));
+    const decDays = Number(M.decDaysElapsed || 19);
+    const remDays = Math.max(1, 31 - decDays);
+    const decScale = decDays > 0 ? (31 / decDays) : 1;
     const scaleW = wCurScale();
+    const wPrevLbl = M.wPrevLabel || "W50";
+    const wCurLbl = M.wCurLabel || "W51";
+    const salesSort = STATE.execSalesSort || "EST"; // "EST" (Est% vs Target terjauh) | "WTW" (WtW% paling minus)
+    const catMode = STATE.execCatMode || "WTW";     // "WTW" (Week Aktif est W51 vs W50) | "MTD" (Est Des vs Nov)
 
-    // 1. Sales Overall: Scope Pace + Top 3 Gap Target Harian
+    // 1. Sales Overall: ALL stores sorted by Est% vs Target (lowest) OR WtW% (most negative)
     const totNet = filtered.reduce((a, m) => a + (m.net || 0), 0);
     const totTgt = filtered.reduce((a, m) => a + (m.tgt || 0), 0);
     const totAchv = totTgt > 0 ? totNet / totTgt : 0;
+    const totEstAchv = totAchv * decScale;
     const totDailyNeed = totTgt > totNet ? (totTgt - totNet) / remDays : 0;
-    const topGap = [...filtered]
-      .filter((m) => m.tgt > m.net)
-      .map((m) => ({ n: m.raw.n, sap: m.raw.sap, gap: m.tgt - m.net, daily: (m.tgt - m.net) / remDays, achv: m.tgt > 0 ? m.net / m.tgt : 0 }))
-      .sort((a, b) => b.gap - a.gap)
-      .slice(0, 3);
+    const salesList = [...filtered]
+      .map((m) => {
+        const achv = m.tgt > 0 ? m.net / m.tgt : 0;
+        const estAchv = m.tgt > 0 ? (m.est || m.net * decScale) / m.tgt : 0;
+        const w2w = m.w2w != null ? m.w2w : 0;
+        const gapDaily = m.tgt > m.net ? (m.tgt - m.net) / remDays : 0;
+        return { n: m.raw.n.replace(/^IBOX\s+/i, ""), sap: m.raw.sap, achv, estAchv, w2w, gapDaily, tgt: m.tgt };
+      })
+      .filter((x) => salesSort === "WTW" ? x.w2w < 0 : (x.tgt > 0 && x.estAchv < 1))
+      .sort((a, b) => salesSort === "WTW" ? (a.w2w - b.w2w) : (a.estAchv - b.estAchv));
 
-    // 2. Fokus Kategori (General: 5 Kategori Device Apple est W51 vs W50 + 3 Pilar VAS/ACC vs Target)
+    // 2. Fokus Kategori Device Apple BY STORE (iPhone, iPad, Mac, AirPods, Apple Watch)
     const devLabels = ["iPhone", "iPad", "Mac", "AirPods", "Apple Watch"];
-    const catIssues = [];
-    devLabels.forEach((lbl, ci) => {
-      let wPrev = 0, wCur = 0;
-      for (const m of filtered) {
-        const c5w = m.raw.c5w;
-        if (c5w && c5w.length >= 10) {
-          wPrev += (c5w[ci] && c5w[ci][0]) || 0;
-          wCur += (c5w[5 + ci] && c5w[5 + ci][0]) || 0;
+    const catColors = [
+      "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+      "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+      "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
+      "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+      "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+    ];
+    const catStoreRows = [];
+    for (const m of filtered) {
+      const s = m.raw;
+      const sName = s.n.replace(/^IBOX\s+/i, "");
+      for (let ci = 0; ci < 5; ci++) {
+        const c5w = s.c5w;
+        const wPrev = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][0] || 0) : 0;
+        const wCurRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][0] || 0) : 0;
+        const wCurEst = Math.round(wCurRaw * scaleW);
+        const wtwPct = wPrev > 0 ? (wCurEst / wPrev) - 1 : null;
+
+        const novQ = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[0]) || 0), 0) : 0;
+        const decQ = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][0] || 0) : 0;
+        const decEstQ = Math.round(decQ * decScale);
+        const mtdPct = novQ > 0 ? (decEstQ / novQ) - 1 : null;
+
+        if (catMode === "WTW") {
+          if (wPrev >= 2 && wtwPct !== null && wtwPct < 0) {
+            catStoreRows.push({
+              sap: s.sap, store: sName, cat: devLabels[ci], catCls: catColors[ci],
+              pct: wtwPct, sub: `${wPrevLbl}: ${fNum(wPrev)} → est ${wCurLbl}: ${fNum(wCurEst)}`,
+              baseVol: wPrev
+            });
+          }
+        } else {
+          if (novQ >= 3 && mtdPct !== null && mtdPct < 0) {
+            catStoreRows.push({
+              sap: s.sap, store: sName, cat: devLabels[ci], catCls: catColors[ci],
+              pct: mtdPct, sub: `Nov: ${fNum(novQ)} → est Des: ${fNum(decEstQ)}`,
+              baseVol: novQ
+            });
+          }
         }
       }
-      const wEst = Math.round(wCur * scaleW);
-      if (wPrev > 0) {
-        const pct = (wEst / wPrev) - 1;
-        catIssues.push({
-          name: lbl,
-          sub: `${M.wPrevLabel || "W50"}: ${fNum(wPrev)} → est ${M.wCurLabel || "W51"}: ${fNum(wEst)}`,
-          badge: `${fSignedPct(pct, 0)} WtW`,
-          severity: pct < 0 ? Math.abs(pct) * 1.2 : -0.5,
-          isNeg: pct < 0
-        });
-      }
-    });
-    const totDev3 = filtered.reduce((a, m) => a + (m.ip || 0) + (m.mac || 0) + (m.ipad || 0), 0);
-    const totDev4 = filtered.reduce((a, m) => a + (m.dev4 || 0), 0);
-    const totIp = filtered.reduce((a, m) => a + (m.ip || 0), 0);
-    const totAccQ = filtered.reduce((a, m) => a + (m.accQ || 0), 0);
-    const totTq = filtered.reduce((a, m) => a + (m.tq || 0), 0);
-    const totTelQ = filtered.reduce((a, m) => a + (m.telQ || 0), 0);
-    const accAr = totDev3 > 0 ? totAccQ / totDev3 : 0;
-    const tecAr = totDev4 > 0 ? totTq / totDev4 : 0;
-    const opAr = totIp > 0 ? totTelQ / totIp : 0;
-    if (accAr < 1.8) catIssues.push({ name: "Aksesoris (ACC)", sub: `Target AR 180%`, badge: `AR ${fPct(accAr, 0)}`, severity: (1.8 - accAr) / 1.8 + 0.15, isNeg: true });
-    if (tecAr < 0.35) catIssues.push({ name: "Bolttech (VAS)", sub: `Target AR 35%`, badge: `AR ${fPct(tecAr)}`, severity: (0.35 - tecAr) / 0.35 + 0.2, isNeg: true });
-    if (opAr < 0.25) catIssues.push({ name: "Operator (Telco)", sub: `Target AR 25%`, badge: `AR ${fPct(opAr)}`, severity: (0.25 - opAr) / 0.25 + 0.15, isNeg: true });
-    const topCats = catIssues
-      .filter((x) => x.isNeg)
-      .sort((a, b) => b.severity - a.severity)
-      .slice(0, 3);
+    }
+    catStoreRows.sort((a, b) => (a.pct - b.pct) || (b.baseVol - a.baseVol));
 
-    // 3. Stok Potensial Device Apple (Stok Area banyak, Store = 0, ada sales 60d + Donor DOS tertinggi)
+    // 3. Stok Potensial Device Apple (Store 0, Area Banyak, Donor DOS Tertinggi) — lengkap & diprioritaskan store yang minus
     const artCat = RAW_DATA.artCat || [];
     const catNames = RAW_DATA.skuCats || [];
     const skuO = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.o) || {};
@@ -13175,6 +13192,7 @@ const RAW_DATA =
       const addS = (arr) => { if (!arr) return; for (let i = 0; i < arr.length; i += 4) slsMap.set(arr[i], (slsMap.get(arr[i]) || 0) + (arr[i + 1] || 0)); };
       addS(skuO[sap]);
       addS(skuN[sap]);
+      const storeUrgency = (m.w2w < 0 ? 15 : 0) + ((m.tgt > 0 && (m.est / m.tgt) < 1) ? 10 : 0);
       for (const [ai, q60] of slsMap.entries()) {
         if (q60 <= 0) continue;
         if ((stkMap.get(ai) || 0) > 0) continue;
@@ -13195,68 +13213,97 @@ const RAW_DATA =
           areaQ,
           donorName: donor.store.replace(/^IBOX\s+/i, ""),
           donorStk: donor.stk,
-          score: (q60 * 12) + areaQ
+          score: (q60 * 12) + areaQ + storeUrgency
         });
       }
     }
     zeroDev.sort((a, b) => b.score - a.score);
-    const topStk = [];
-    const seenPair = new Set();
-    for (const item of zeroDev) {
-      if (seenPair.has(item.desc)) continue;
-      seenPair.add(item.desc);
-      topStk.push(item);
-      if (topStk.length >= 3) break;
-    }
+    const topStk = zeroDev.slice(0, 60);
 
     box.classList.remove("hidden");
     box.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-slate-900">Prioritas Eksekusi Hari Ini</h2>
-          <p class="text-[11px] text-[var(--muted-foreground)]">Sisa ${remDays} hari Desember · ${filtered.length} toko · Achv Overall <strong>${fPct(totAchv)}</strong>${totDailyNeed > 0 ? ` · Butuh <strong>${fCur(totDailyNeed)}/hr</strong>` : ""}</p>
+          <p class="text-[11px] text-[var(--muted-foreground)]">Sisa ${remDays} hari · ${filtered.length} toko · Achv MTD <strong>${fPct(totAchv)}</strong> (Est <strong>${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong>${fCur(totDailyNeed)}/hr</strong>` : ""}</p>
         </div>
         <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Executive Action</span>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs tabular-nums">
-        <div class="rounded-xl border border-rose-200/80 bg-rose-50/50 dark:bg-rose-950/20 p-3 space-y-1.5">
-          <div class="font-bold text-rose-700 dark:text-rose-400">🎯 Sales Overall — Gap Target Harian</div>
-          ${topGap.length ? topGap.map((x) => `
-            <div class="flex items-center justify-between gap-2 text-[11px] border-t border-rose-200/50 pt-1">
-              <div class="min-w-0">
-                <div class="truncate font-semibold">${esc(x.n)}</div>
-                <div class="text-[10px] text-[var(--muted-foreground)]">Achv ${fPct(x.achv)}</div>
-              </div>
-              <span class="font-bold text-rose-600 shrink-0">${fCur(x.daily)}/hr</span>
+        <div class="rounded-xl border border-rose-200/80 bg-rose-50/50 dark:bg-rose-950/20 p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="font-bold text-rose-700 dark:text-rose-400">🎯 Sales Overall (${salesList.length})</div>
+            <div class="inline-flex rounded-full border border-rose-200 bg-white/80 dark:bg-slate-900/60 p-0.5 text-[10px]">
+              <button type="button" data-exsales="EST" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${salesSort === "EST" ? "bg-rose-600 text-white" : "text-slate-600"}">Est% Tgt</button>
+              <button type="button" data-exsales="WTW" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${salesSort === "WTW" ? "bg-rose-600 text-white" : "text-slate-600"}">WtW%</button>
             </div>
-          `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold">Semua toko on-track 100%!</div>`}
+          </div>
+          <div class="max-h-[250px] overflow-y-auto pr-1 space-y-1">
+            ${salesList.length ? salesList.map((x) => `
+              <div data-exsap="${esc(x.sap)}" class="flex items-center justify-between gap-2 text-[11px] border-t border-rose-200/50 pt-1.5 cursor-pointer hover:bg-rose-500/10 rounded px-1">
+                <div class="min-w-0">
+                  <div class="truncate font-semibold">${esc(x.n)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)]">Est ${fPct(x.estAchv)} · WtW ${fSignedPct(x.w2w, 0)} · Need ${fCur(x.gapDaily)}/hr</div>
+                </div>
+                <span class="font-bold text-rose-600 shrink-0">${salesSort === "WTW" ? fSignedPct(x.w2w, 0) : fPct(x.estAchv)}</span>
+              </div>
+            `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold py-2">Semua toko positif / on-track!</div>`}
+          </div>
         </div>
-        <div class="rounded-xl border border-amber-200/80 bg-amber-50/50 dark:bg-amber-950/20 p-3 space-y-1.5">
-          <div class="font-bold text-amber-700 dark:text-amber-400">📊 Fokus Kategori — Perlu Push</div>
-          ${topCats.length ? topCats.map((x) => `
-            <div class="flex items-center justify-between gap-2 text-[11px] border-t border-amber-200/50 pt-1">
-              <div class="min-w-0">
-                <div class="truncate font-semibold">${esc(x.name)}</div>
-                <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc(x.sub)}</div>
-              </div>
-              <span class="font-bold text-amber-700 dark:text-amber-400 shrink-0">${esc(x.badge)}</span>
+        <div class="rounded-xl border border-amber-200/80 bg-amber-50/50 dark:bg-amber-950/20 p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="font-bold text-amber-700 dark:text-amber-400">📊 Kategori Device by Store (${catStoreRows.length})</div>
+            <div class="inline-flex rounded-full border border-amber-200 bg-white/80 dark:bg-slate-900/60 p-0.5 text-[10px]">
+              <button type="button" data-excat="WTW" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${catMode === "WTW" ? "bg-amber-600 text-white" : "text-slate-600"}">Week Aktif</button>
+              <button type="button" data-excat="MTD" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${catMode === "MTD" ? "bg-amber-600 text-white" : "text-slate-600"}">MTD vs Nov</button>
             </div>
-          `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold">Seluruh kategori Device &amp; VAS tumbuh positif!</div>`}
+          </div>
+          <div class="max-h-[250px] overflow-y-auto pr-1 space-y-1">
+            ${catStoreRows.length ? catStoreRows.map((x) => `
+              <div data-exsap="${esc(x.sap)}" class="flex items-center justify-between gap-2 text-[11px] border-t border-amber-200/50 pt-1.5 cursor-pointer hover:bg-amber-500/10 rounded px-1">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1 min-w-0">
+                    <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold shrink-0 ${x.catCls}">${esc(x.cat)}</span>
+                    <span class="truncate font-semibold">${esc(x.store)}</span>
+                  </div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc(x.sub)}</div>
+                </div>
+                <span class="font-bold text-rose-600 shrink-0">${fSignedPct(x.pct, 0)}</span>
+              </div>
+            `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold py-2">Seluruh kategori Device di semua store tumbuh positif!</div>`}
+          </div>
         </div>
-        <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 space-y-1.5">
-          <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device Apple (Store 0)</div>
-          ${topStk.length ? topStk.map((x) => `
-            <div class="flex items-center justify-between gap-2 text-[11px] border-t border-emerald-200/50 pt-1">
-              <div class="min-w-0">
-                <div class="truncate font-semibold" title="${esc(x.desc)}">${esc(x.desc)}</div>
-                <div class="text-[10px] text-[var(--muted-foreground)] truncate">Kosong di <strong>${esc(x.store)}</strong> · Ambil: ${esc(x.donorName)} (${x.donorStk})</div>
+        <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device Apple (${topStk.length})</div>
+            <span class="text-[10px] text-[var(--muted-foreground)]">Store 0 · Area Banyak</span>
+          </div>
+          <div class="max-h-[250px] overflow-y-auto pr-1 space-y-1">
+            ${topStk.length ? topStk.map((x) => `
+              <div data-exsap="${esc(x.sap)}" class="flex items-center justify-between gap-2 text-[11px] border-t border-emerald-200/50 pt-1.5 cursor-pointer hover:bg-emerald-500/10 rounded px-1">
+                <div class="min-w-0">
+                  <div class="truncate font-semibold" title="${esc(x.desc)}">${esc(x.desc)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] truncate">Kosong: <strong>${esc(x.store)}</strong> (60d: ${x.q60}) · Ambil: ${esc(x.donorName)} (${x.donorStk})</div>
+                </div>
+                <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">Area: ${x.areaQ}</span>
               </div>
-              <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">Area: ${x.areaQ}</span>
-            </div>
-          `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)]">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`}
+            `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)] py-2">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`}
+          </div>
         </div>
       </div>
     `;
+    box.querySelectorAll("[data-exsales]").forEach((btn) => btn.addEventListener("click", () => {
+      STATE.execSalesSort = btn.dataset.exsales;
+      renderExecPriority(getFilteredStores());
+    }));
+    box.querySelectorAll("[data-excat]").forEach((btn) => btn.addEventListener("click", () => {
+      STATE.execCatMode = btn.dataset.excat;
+      renderExecPriority(getFilteredStores());
+    }));
+    box.querySelectorAll("[data-exsap]").forEach((el) => el.addEventListener("click", () => {
+      const sap = el.dataset.exsap;
+      if (sap && typeof openStoreModal === "function") openStoreModal(sap);
+    }));
   }
 
   function renderAll() {
