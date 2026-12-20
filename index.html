@@ -8351,14 +8351,16 @@ const RAW_DATA =
     const ow = (M.octWeeks || []).map((w, wi) => ({ mo: "OCT", wi, k: w.k, r: w.r, d: w.d, short: `Okt ${w.k}` }));
     const nw = (M.novWeeks || []).map((w, wi) => {
       if (hasDec && w.k === "W49") {
-        return { mo: "DEC_W49", wi, k: w.k, r: "30 Nov–6 Des", d: 7, short: "Des W49" };
+        const pw = M.wPrevLabel || "W50";
+        return { mo: "DEC_W49", wi, k: pw, r: M.wPrevRange || "7 Des–13 Des", d: 7, short: `Des ${pw}` };
       }
       return { mo: "NOV", wi, k: w.k, r: w.r, d: w.d, short: `Nov ${w.k}` };
     });
     if (hasDec) {
-      const cw = M.curWeek || "W50";
-      if (cw !== "W49") {
-        nw.push({ mo: "DEC_CUR", wi: -1, k: cw, r: M.wCurRange || "7 Des–13 Des", d: M.wCurDays || 1, short: `Des ${cw}` });
+      const cw = M.wCurLabel || M.curWeek || "W51";
+      const pw = M.wPrevLabel || "W50";
+      if (cw !== pw) {
+        nw.push({ mo: "DEC_CUR", wi: -1, k: cw, r: M.wCurRange || "14 Des–20 Des", d: M.wCurDays || 1, short: `Des ${cw}` });
       }
     }
     if (range === "OCT") return ow;
@@ -8368,19 +8370,35 @@ const RAW_DATA =
 
   function readStoreWeekAcc(s, wMeta, isWt) {
     if (wMeta.mo === "DEC_CUR") {
-      const w50 = s.w48 || [0, 0, 0];
+      const raw = s.nw && s.nw[5];
+      if (raw && (raw[0] > 0 || raw[1] > 0)) {
+        const net = isWt ? (raw[1] || 0) : (raw[0] || 0);
+        const dev = raw[2] || 0;
+        const aq = raw[3] || 0;
+        const av = isWt ? (raw[5] || 0) : (raw[4] || 0);
+        return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
+      }
+      const wCur = s.w48 || [0, 0, 0];
       const v = s.dec;
-      const ex = w50[0] || 0, wt = w50[1] || 0;
+      const ex = wCur[0] || 0, wt = wCur[1] || 0;
       const net = isWt ? wt : ex;
-      if (!v || !(v[0] > 0) || !(ex > 0)) return { net, dev: w50[2] || 0, aq: 0, av: 0, ar: 0, sob: 0 };
+      if (!v || !(v[0] > 0) || !(ex > 0)) return { net, dev: wCur[2] || 0, aq: 0, av: 0, ar: 0, sob: 0 };
       const ratio = ex / v[0];
       const mul = isWt && v[0] > 0 ? v[1] / v[0] : 1;
-      const dev = Math.max(w50[2] || 0, Math.round(((v[4] || 0) + (v[5] || 0) + (v[6] || 0)) * ratio));
+      const dev = Math.max(wCur[2] || 0, Math.round(((v[4] || 0) + (v[5] || 0) + (v[6] || 0)) * ratio));
       const aq = Math.round((v[8] || 0) * ratio);
       const av = (v[9] || 0) * mul * ratio;
       return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
     }
     if (wMeta.mo === "DEC_W49") {
+      const raw = s.nw && s.nw[4];
+      if (raw && (raw[0] > 0 || raw[1] > 0)) {
+        const net = isWt ? (raw[1] || 0) : (raw[0] || 0);
+        const dev = raw[2] || 0;
+        const aq = raw[3] || 0;
+        const av = isWt ? (raw[5] || 0) : (raw[4] || 0);
+        return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
+      }
       const raw = s.nw && s.nw[wMeta.wi];
       let net = raw ? (isWt ? raw[1] : raw[0]) : 0;
       let dev = raw ? (raw[2] || 0) : 0;
