@@ -13756,13 +13756,58 @@ const RAW_DATA =
                   document.head.appendChild(s);
                 });
               }
-              const finalW = 1140;
+              const isAllCatMatrix = detCat === "ALL";
+              const finalW = isAllCatMatrix ? 1320 : 1140;
               sandbox = document.createElement("div");
               sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:${finalW}px;overflow:visible;zoom:1;`;
               const sheet = document.createElement("div");
-              sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
+              sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:20px 22px 16px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.38;`;
 
-              const storesHtml = currentSortedStores.length ? currentSortedStores.map(([stName, cm]) => {
+              const bodyHtml = isAllCatMatrix ? (currentSortedStores.length ? `
+                <table style="width:100%;border-collapse:collapse;background:${tblBg};border:1px solid ${bdr};font-size:10.5px;table-layout:fixed;">
+                  <thead>
+                    <tr style="background:${theadBg};border-bottom:1.5px solid ${bdr};">
+                      <th style="padding:8px 9px;text-align:left;width:150px;font-size:10.5px;font-weight:800;color:${fg};text-transform:uppercase;border-right:1px solid ${bdr};">Store</th>
+                      ${catOrder.map((c) => {
+                        const cc = catCapColors[c] || { bgL: "#f1f5f9", fgL: "#334155", bgD: "#334155", fgD: "#e2e8f0" };
+                        return `<th style="padding:8px 8px;text-align:left;border-right:1px solid ${bdr};"><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${isDark ? cc.bgD : cc.bgL};color:${isDark ? cc.fgD : cc.fgL};font-size:10.5px;font-weight:800;white-space:nowrap;">${esc(c)}</span></th>`;
+                      }).join("")}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${currentSortedStores.map(([stName, cm], sIdx) => {
+                      const allStRows = [...cm.values()].flat();
+                      const zSt = allStRows.filter((x) => x.stStk === 0).length;
+                      const lSt = allStRows.length - zSt;
+                      const rowBg = sIdx % 2 === 1 ? zebraBg : tblBg;
+                      return `
+                        <tr style="background:${rowBg};border-top:1px solid ${bdr};">
+                          <td style="padding:8px 9px;vertical-align:top;border-right:1px solid ${bdr};">
+                            <div style="font-size:11px;font-weight:800;color:${fg};line-height:1.3;">${esc(stName)}</div>
+                            <div style="font-size:9.5px;color:${mut};margin-top:3px;line-height:1.3;">${allStRows.length} SKU (${zSt} DOS 0 · ${lSt} &lt;5h)</div>
+                          </td>
+                          ${catOrder.map((c) => {
+                            const rawList = cm.get(c);
+                            if (!rawList || !rawList.length) {
+                              return `<td style="padding:8px 8px;vertical-align:middle;text-align:center;border-right:1px solid ${bdr};color:${mut};font-size:10px;">✓ Aman</td>`;
+                            }
+                            const top1 = [...rawList].sort((a, b) => (b.q60 - a.q60) || ((a.stStk === 0 ? 0 : 1) - (b.stStk === 0 ? 0 : 1)) || ((a.stDos || 0) - (b.stDos || 0)) || (b.areaQ - a.areaQ))[0];
+                            const dDos = (top1.donorDos === null || top1.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(top1.donorDos)}`;
+                            const dosPill = top1.stStk === 0
+                              ? `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6"};color:${isDark ? "#fda4af" : "#be123c"};font-size:9px;font-weight:800;white-space:nowrap;">DOS 0</span>`
+                              : `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:9px;font-weight:800;white-space:nowrap;">Stok ${top1.stStk} · ${fDos(top1.stDos)}</span>`;
+                            return `
+                              <td style="padding:7px 8px;vertical-align:top;border-right:1px solid ${bdr};">
+                                <div style="display:block;font-size:10px;font-weight:700;color:${fg};line-height:1.35;margin-bottom:3px;word-break:break-word;">${esc(top1.desc)}</div>
+                                <div style="display:block;font-size:9.5px;color:${mut};line-height:1.35;margin-bottom:2px;">${dosPill} · 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${fNum(top1.q60)}</strong> · Area: <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${fNum(top1.areaQ)}</strong></div>
+                                <div style="display:block;font-size:9.5px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.3;">Ambil: <strong>${esc(top1.donorName)}</strong> (${top1.donorStk} · ${dDos})</div>
+                              </td>`;
+                          }).join("")}
+                        </tr>`;
+                    }).join("")}
+                  </tbody>
+                </table>
+              ` : `<div style="padding:24px;text-align:center;font-size:12px;color:${mut};">Tidak ada SKU Device Apple DOS &lt; 5 hari pada filter ini.</div>`) : (currentSortedStores.length ? currentSortedStores.map(([stName, cm]) => {
                 const allStRows = [...cm.values()].flat();
                 const totalSt = allStRows.length;
                 const zSt = allStRows.filter((x) => x.stStk === 0).length;
@@ -13821,25 +13866,25 @@ const RAW_DATA =
                     </table>
                     ${catHtml}
                   </div>`;
-              }).join("") : `<div style="padding:24px;text-align:center;font-size:12px;color:${mut};">Tidak ada SKU Device Apple DOS &lt; 5 hari pada filter ini.</div>`;
+              }).join("") : `<div style="padding:24px;text-align:center;font-size:12px;color:${mut};">Tidak ada SKU Device Apple DOS &lt; 5 hari pada filter ini.</div>`);
 
               sheet.innerHTML = `
-                <table style="width:100%;border-collapse:collapse;border-bottom:1.5px solid ${bdr};margin-bottom:14px;">
+                <table style="width:100%;border-collapse:collapse;border-bottom:1.5px solid ${bdr};margin-bottom:12px;">
                   <tr>
-                    <td style="padding-bottom:11px;vertical-align:top;">
-                      <div style="font-size:17px;font-weight:800;color:${fg};line-height:1.25;">📦 Detail Stok Potensial Device Apple (DOS &lt; 5 Hari)</div>
-                      <div style="font-size:11.5px;color:${mut};margin-top:4px;line-height:1.35;">${esc(stLbl)} · Kategori: <strong style="color:${fg};">${esc(catLblTxt)}</strong> · <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${currentRowsCount} SKU</strong> (${currentZeroCount} Kosong · ${currentLowCount} Kritis &lt;5h) tersedia di Area</div>
+                    <td style="padding-bottom:10px;vertical-align:top;">
+                      <div style="font-size:17px;font-weight:800;color:${fg};line-height:1.25;">📦 ${isAllCatMatrix ? "Ringkasan Top 1 SKU Urgent per Kategori (DOS < 5 Hari)" : `Detail Stok Potensial Device Apple — ${esc(catLblTxt)} (DOS < 5 Hari)`}</div>
+                      <div style="font-size:11.5px;color:${mut};margin-top:4px;line-height:1.35;">${esc(stLbl)} · ${isAllCatMatrix ? `Menampilkan <strong>1 SKU terlaris (Sales 60d tertinggi)</strong> per kategori &amp; store · Total ${currentRowsCount} SKU DOS &lt; 5h di dashboard` : `Kategori: <strong style="color:${fg};">${esc(catLblTxt)}</strong> · <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${currentRowsCount} SKU</strong> (${currentZeroCount} Kosong · ${currentLowCount} Kritis &lt;5h)`}</div>
                     </td>
-                    <td style="padding-bottom:11px;text-align:right;vertical-align:top;white-space:nowrap;">
-                      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.2)" : "#ecfdf5"};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.4)" : "#a7f3d0"};font-size:11px;font-weight:800;white-space:nowrap;">Rotasi Stok Area</span>
+                    <td style="padding-bottom:10px;text-align:right;vertical-align:top;white-space:nowrap;">
+                      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.2)" : "#ecfdf5"};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.4)" : "#a7f3d0"};font-size:11px;font-weight:800;white-space:nowrap;">${isAllCatMatrix ? "Top 1 / Kategori" : "Rotasi Stok Area"}</span>
                     </td>
                   </tr>
                 </table>
-                ${storesHtml}
-                <table style="width:100%;border-collapse:collapse;border-top:1px solid ${bdr};margin-top:6px;font-size:10px;color:${mut};">
+                ${bodyHtml}
+                <table style="width:100%;border-collapse:collapse;border-top:1px solid ${bdr};margin-top:8px;font-size:10px;color:${mut};">
                   <tr>
-                    <td style="padding-top:8px;white-space:nowrap;">iBox Nasional Commercial &amp; VAS Cockpit</td>
-                    <td style="padding-top:8px;text-align:right;white-space:nowrap;">Sales s/d ${esc(M.maxDate || "2026-12-19")} · Stock ${esc(M.stockDate || "2026-12-20")}</td>
+                    <td style="padding-top:7px;white-space:nowrap;">iBox Nasional Commercial &amp; VAS Cockpit${isAllCatMatrix ? " · Cek dashboard untuk daftar lengkap semua SKU" : ""}</td>
+                    <td style="padding-top:7px;text-align:right;white-space:nowrap;">Sales s/d ${esc(M.maxDate || "2026-12-19")} · Stock ${esc(M.stockDate || "2026-12-20")}</td>
                   </tr>
                 </table>
               `;
