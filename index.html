@@ -774,31 +774,32 @@
       border-color: rgba(244, 63, 94, 0.45);
     }
     table td, table th { font-variant-numeric: tabular-nums; }
-    /* Desktop View: larger, more readable typography & comfortable spacing */
-    html[data-view="desktop"], html[data-view="desktop"] body {
-      font-size: 15px !important;
-      line-height: 1.5;
-    }
+    /* Desktop View: noticeably larger, sharper typography & roomier layout */
+    html[data-view="desktop"] { font-size: 17.5px !important; }
+    html[data-view="desktop"] body { font-size: 15.5px !important; line-height: 1.5; }
     html[data-view="desktop"] .mobile-cards-wrap { display: none !important; }
     html[data-view="desktop"] .desktop-tbl-wrap { display: block !important; }
     html[data-view="desktop"] #tabBarCard { display: flex !important; }
     html[data-view="desktop"] #mobileBottomDock { display: none !important; }
-    html[data-view="desktop"] table { font-size: 13px !important; }
-    html[data-view="desktop"] table thead th { font-size: 12px !important; padding-top: 9px !important; padding-bottom: 9px !important; }
-    html[data-view="desktop"] table tbody td { padding-top: 7px !important; padding-bottom: 7px !important; }
-    html[data-view="desktop"] .card h2 { font-size: 15.5px !important; }
-    html[data-view="desktop"] .card p.text-\[11px\] { font-size: 12.5px !important; }
-    html[data-view="desktop"] .pill { font-size: 11.5px !important; padding: 4px 10px !important; }
-    html[data-view="desktop"] .nav-pill { font-size: 12.5px !important; padding: 6px 12px !important; }
-    html[data-view="desktop"] .seg-btn { font-size: 12px !important; padding: 5px 11px !important; }
-    html[data-view="desktop"] .ctrl { font-size: 12.5px !important; height: 34px !important; }
+    html[data-view="desktop"] table { font-size: 14px !important; }
+    html[data-view="desktop"] table thead th { font-size: 12.5px !important; padding: 10px 9px !important; }
+    html[data-view="desktop"] table tbody td { padding: 8px 9px !important; }
+    html[data-view="desktop"] .card h2 { font-size: 17px !important; }
+    html[data-view="desktop"] .text-\[10px\],
+    html[data-view="desktop"] .text-\[10\.5px\] { font-size: 12px !important; }
+    html[data-view="desktop"] .text-\[11px\] { font-size: 13px !important; }
+    html[data-view="desktop"] .pill { font-size: 12px !important; padding: 4.5px 11px !important; }
+    html[data-view="desktop"] .nav-pill { font-size: 13px !important; padding: 6px 13px !important; }
+    html[data-view="desktop"] .seg-btn { font-size: 12.5px !important; padding: 5px 12px !important; }
+    html[data-view="desktop"] .ctrl { font-size: 13px !important; height: 36px !important; }
     html[data-view="desktop"] .btn-fs,
     html[data-view="desktop"] .btn-pdf-tbl,
-    html[data-view="desktop"] .btn-cap-hd { height: 30px !important; padding: 0 11px !important; font-size: 12px !important; }
-    /* Forced Mobile View (works even in PWA / Chrome Desktop-mode) */
-    html[data-view="mobile"], html[data-view="mobile"] body {
-      font-size: 14.5px !important;
-      padding-bottom: 84px !important;
+    html[data-view="desktop"] .btn-cap-hd { height: 32px !important; padding: 0 12px !important; font-size: 12.5px !important; }
+    /* Forced Mobile View (works even when Chrome/PWA locks desktop viewport) */
+    html[data-view="mobile"] { font-size: 16px !important; }
+    html[data-view="mobile"] body {
+      font-size: 15px !important;
+      padding-bottom: 90px !important;
     }
     html[data-view="mobile"] .mobile-cards-wrap { display: block !important; }
     html[data-view="mobile"] .table-card:not(.is-fullscreen) .desktop-tbl-wrap { display: none !important; }
@@ -808,7 +809,15 @@
     html[data-view="mobile"] #mobileBottomDock { display: flex !important; }
     html[data-view="mobile"] #kpiCards,
     html[data-view="mobile"] #r4hKpis,
-    html[data-view="mobile"] #catDemandCards { grid-template-columns: repeat(1, minmax(0, 1fr)) !important; }
+    html[data-view="mobile"] #catDemandCards,
+    html[data-view="mobile"] #boltKpis,
+    html[data-view="mobile"] #opKpis,
+    html[data-view="mobile"] #medKpis,
+    html[data-view="mobile"] #dosCatCards,
+    html[data-view="mobile"] #rankAccKpis,
+    html[data-view="mobile"] #rankTecKpis,
+    html[data-view="mobile"] #rankOpKpis,
+    html[data-view="mobile"] #execPriorityCard > div { grid-template-columns: repeat(1, minmax(0, 1fr)) !important; }
     html[data-view="mobile"] #filterStrip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     html[data-view="mobile"] .card { border-radius: 16px !important; padding: 13px !important; }
     html[data-view="mobile"] header { flex-direction: column !important; }
@@ -14720,15 +14729,40 @@ const RAW_DATA =
     const applyViewMode = (mode, save) => {
       const m = mode === "mobile" ? "mobile" : "desktop";
       document.documentElement.setAttribute("data-view", m);
+      const isTouchPhone = (navigator.maxTouchPoints > 0 && Math.min(window.screen.width || 1024, window.screen.height || 1024) < 900) || /Android|iPhone|iPod/i.test(navigator.userAgent);
       const vp = document.querySelector('meta[name="viewport"]');
       if (vp) {
-        const isSmallScreen = Math.min(window.screen.width || 1024, window.screen.height || 1024) < 768;
         if (m === "mobile") {
           vp.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=5.0");
         } else {
-          vp.setAttribute("content", isSmallScreen ? "width=960, minimum-scale=0.25, maximum-scale=5.0, user-scalable=yes" : "width=device-width, initial-scale=1.0");
+          vp.setAttribute("content", isTouchPhone ? "width=840, minimum-scale=0.3, maximum-scale=5.0, user-scalable=yes" : "width=device-width, initial-scale=1.0");
         }
       }
+      const syncZoom = () => {
+        const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+        if (m === "mobile") {
+          if (isTouchPhone && vw >= 680) {
+            const z = Math.min(2.45, Math.max(1.35, vw / 410));
+            document.body.style.zoom = z.toFixed(2);
+            document.body.style.maxWidth = "";
+            document.body.style.margin = "";
+          } else if (!isTouchPhone && vw >= 768) {
+            document.body.style.zoom = "1";
+            document.body.style.maxWidth = "440px";
+            document.body.style.margin = "0 auto";
+          } else {
+            document.body.style.zoom = "1";
+            document.body.style.maxWidth = "";
+            document.body.style.margin = "";
+          }
+        } else {
+          document.body.style.maxWidth = "";
+          document.body.style.margin = "";
+          document.body.style.zoom = (isTouchPhone && vw >= 900) ? "1.18" : "1";
+        }
+      };
+      syncZoom();
+      setTimeout(syncZoom, 180);
       if (viewModeLbl) viewModeLbl.textContent = m === "mobile" ? "Desktop View" : "Mobile View";
       if (btnViewMode) {
         btnViewMode.title = m === "mobile" ? "Ubah ke tampilan Desktop" : "Ubah ke tampilan Mobile";
@@ -14736,7 +14770,7 @@ const RAW_DATA =
       if (save) {
         try { localStorage.setItem("ibox_view_mode", m); } catch (_) {}
       }
-      setTimeout(() => { window.dispatchEvent(new Event("resize")); }, 120);
+      setTimeout(() => { window.dispatchEvent(new Event("resize")); }, 220);
     };
     (() => {
       let saved = null;
