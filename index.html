@@ -973,6 +973,21 @@
     }
     html[data-role="ERO"][data-view="mobile"] body { padding-bottom: 24px !important; }
     html[data-role="ERO"][data-view="mobile"] #btnBackToTop { bottom: 18px !important; }
+    /* Clean Mobile View grid enforcement for analysis card boxes (prevents 4/5/6-col cramping on 980px PWA viewport) */
+    html[data-view="mobile"] .ero-kpi-grid,
+    html[data-view="mobile"] .ero-cat-grid,
+    html[data-view="mobile"] .ero-op-grid,
+    html[data-view="mobile"] .ero-sum-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    html[data-view="mobile"] .ero-cat-grid > :last-child:nth-child(odd) {
+      grid-column: span 2 / span 2 !important;
+    }
+    html[data-view="mobile"] .ero-two-col {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
     /* Mobile All-Menu Sheet Buttons & Toast */
     .mob-sheet-btn {
       padding: 8px 6px;
@@ -6220,44 +6235,44 @@ const RAW_DATA =
         const myRow = getEroRankingRows(filtered).find((r) => r.code === AUTH_SESSION.code || r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase());
         if (myRow) {
           $("eroSummaryBox").innerHTML = `
-            <div class="card p-4 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-sm font-bold text-slate-900">Pencapaian Saya — ${esc(myRow.name)}</h2>
-                  <p class="text-[11px] text-[var(--muted-foreground)]">${esc(myRow.sap)} · ${esc(myRow.sName)} · Periode ${pLabel()}</p>
+            <div class="card p-3.5 sm:p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+                <div class="min-w-0">
+                  <h2 class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug">Pencapaian Saya — ${esc(myRow.name)}</h2>
+                  <p class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${esc(myRow.sap)} · ${esc(myRow.sName)} · Periode ${pLabel()}</p>
                 </div>
-                <span class="pill bg-orange-500/15 text-orange-500 font-bold text-xs">NIK ${esc(myRow.code)}</span>
+                <span class="pill bg-orange-500/15 text-orange-600 dark:text-orange-400 font-bold text-[11px] whitespace-nowrap">NIK ${esc(myRow.code)}</span>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Total Sales (Exc VAT)</div>
-                  <div class="text-base font-extrabold text-slate-900 mt-0.5">${fCur(myRow.salesAll)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)]">iPhone: ${fNum(myRow.ip)} · Dev4: ${fNum(myRow.dev4)}</div>
+              <div class="ero-sum-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-2.5 flex flex-col justify-between gap-1">
+                  <div class="text-[10.5px] text-[var(--muted-foreground)] font-bold leading-tight">Total Sales (Exc VAT)</div>
+                  <div class="text-[15px] font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">${fCur(myRow.salesAll)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] leading-snug tabular-nums">iPhone: <strong>${fNum(myRow.ip)}</strong> · Dev4: <strong>${fNum(myRow.dev4)}</strong></div>
                 </div>
-                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Accessories</div>
-                  <div class="text-base font-extrabold text-emerald-600 mt-0.5">${fCur(myRow.av)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)]">${fNum(myRow.accQ)} pcs · AR ${fPct(myRow.accAr)} · SOB ${fPct(myRow.accSob)}</div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-2.5 flex flex-col justify-between gap-1">
+                  <div class="text-[10.5px] text-[var(--muted-foreground)] font-bold leading-tight">Accessories</div>
+                  <div class="text-[15px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">${fCur(myRow.av)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] leading-snug tabular-nums">${fNum(myRow.accQ)} pcs · AR <strong>${fPct(myRow.accAr, 0)}</strong> · SOB <strong>${fPct(myRow.accSob)}</strong></div>
                 </div>
-                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Bolttech (Inc VAT)</div>
-                  <div class="text-base font-extrabold text-orange-500 mt-0.5">${fCur(myRow.tv)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)]">${fNum(myRow.tecQ)} unit (12m: ${fNum(myRow.t12)} · 24m: ${fNum(myRow.t24)}) · AR ${fPct(myRow.tecAr)}</div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-2.5 flex flex-col justify-between gap-1">
+                  <div class="text-[10.5px] text-[var(--muted-foreground)] font-bold leading-tight">Bolttech (Inc VAT)</div>
+                  <div class="text-[15px] font-extrabold text-orange-600 dark:text-orange-400 tabular-nums whitespace-nowrap">${fCur(myRow.tv)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] leading-snug tabular-nums">${fNum(myRow.tecQ)} unit (12m: ${fNum(myRow.t12)} · 24m: ${fNum(myRow.t24)}) · AR <strong>${fPct(myRow.tecAr)}</strong></div>
                 </div>
-                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Est. Insentif Bolttech</div>
-                  <div class="text-base font-extrabold text-indigo-600 mt-0.5">${fCur(myRow.tecIncEst || 0)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)]">MTD: ${fCur(myRow.tecIncMtd || 0)} (${((myRow.tecRate || 0.015) * 100).toFixed(1).replace(".0", "")}%)</div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-2.5 flex flex-col justify-between gap-1">
+                  <div class="text-[10.5px] text-[var(--muted-foreground)] font-bold leading-tight">Est. Insentif Bolttech</div>
+                  <div class="text-[15px] font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums whitespace-nowrap">${fCur(myRow.tecIncEst || 0)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] leading-snug tabular-nums">MTD: ${fCur(myRow.tecIncMtd || 0)} (${((myRow.tecRate || 0.015) * 100).toFixed(1).replace(".0", "")}%)</div>
                 </div>
-                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Operator (TSel/ISAT/XL)</div>
-                  <div class="text-base font-extrabold text-sky-600 mt-0.5">${fCur(myRow.telV)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)]">${fNum(myRow.telQ)} SIM · AR ${fPct(myRow.telAr)}</div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-2.5 flex flex-col justify-between gap-1">
+                  <div class="text-[10.5px] text-[var(--muted-foreground)] font-bold leading-tight">Operator (TSel/ISAT/XL)</div>
+                  <div class="text-[15px] font-extrabold text-sky-600 dark:text-sky-400 tabular-nums whitespace-nowrap">${fCur(myRow.telV)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] leading-snug tabular-nums">${fNum(myRow.telQ)} SIM · AR <strong>${fPct(myRow.telAr)}</strong></div>
                 </div>
-                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3">
-                  <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Est. Insentif Operator</div>
-                  <div class="text-base font-extrabold text-emerald-600 mt-0.5">${fCur(myRow.opIncEst || 0)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)]">MTD: ${fCur(myRow.opIncMtd || 0)}</div>
+                <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-2.5 flex flex-col justify-between gap-1">
+                  <div class="text-[10.5px] text-[var(--muted-foreground)] font-bold leading-tight">Est. Insentif Operator</div>
+                  <div class="text-[15px] font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums whitespace-nowrap">${fCur(myRow.opIncEst || 0)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] leading-snug tabular-nums">MTD: ${fCur(myRow.opIncMtd || 0)}</div>
                 </div>
               </div>
             </div>
@@ -7052,11 +7067,12 @@ const RAW_DATA =
           }
           if (ex > cur.topEx) { cur.sap = skKey; cur.topEx = ex; }
         }
-        cur.ex += ex; cur.wt += wt; cur.ip += ip; cur.acc += acc; cur.tec += tec; cur.tel += tel;
+        cur.ex += ex; cur.wt += wt; cur.acc += acc; cur.tec += tec; cur.tel += tel;
         const avArr = r[26] || [0, 0, 0];
         cur.av += (useO ? (avArr[0] || 0) : 0) + (useN ? (avArr[1] || 0) : 0) + (useD ? (avArr[2] || 0) : 0);
         const c5qList = [[useO, r[21]], [useN, r[22]], [useD, r[23]]];
         c5qList.forEach(([on, arr]) => { if (on && arr) for (let k = 0; k < 5; k++) cur.c5q[k] += (arr[k] || 0); });
+        cur.ip = cur.c5q[0] || 0;
         const c5vAll = r[30] || [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];
         [[useO, c5vAll[0]], [useN, c5vAll[1]], [useD, c5vAll[2]]].forEach(([on, arr]) => { if (on && arr) for (let k = 0; k < 5; k++) cur.c5v[k] += (arr[k] || 0); });
         const tecAll = r[31] || [[0,0,0],[0,0,0],[0,0,0]];
@@ -7088,84 +7104,112 @@ const RAW_DATA =
         const p = staff[0] || { ex: 0, wt: 0, ip: 0, acc: 0, tec: 0, tel: 0, av: 0, c5q: [0,0,0,0,0], c5v: [0,0,0,0,0], t12: 0, t24: 0, tv: 0, tsq: 0, tsv: 0, isq: 0, isv: 0, xlq: 0, xlv: 0 };
         const taxMul = isWt ? 1.11 : 1;
         const salesVal = isWt ? p.wt : p.ex;
-        const dev3 = (p.c5q[0] || 0) + (p.c5q[1] || 0) + (p.c5q[2] || 0);
+        const ipQty = (p.c5q && p.c5q[0]) || 0;
+        const dev3 = ipQty + (p.c5q[1] || 0) + (p.c5q[2] || 0);
         const dev4 = dev3 + (p.c5q[4] || 0);
+        const dev3Val = (p.c5v[0] || 0) + (p.c5v[1] || 0) + (p.c5v[2] || 0);
         const accVal = (p.av || 0) * taxMul;
         const accAr = dev3 > 0 ? (p.acc || 0) / dev3 : 0;
-        const accSob = p.ex > 0 ? (p.av || 0) / p.ex : 0;
+        const accSob = dev3Val > 0 ? (p.av || 0) / dev3Val : 0;
         const tecVal = (p.tv || 0) * taxMul;
         const tecAr = dev4 > 0 ? (p.tec || 0) / dev4 : 0;
         const tec24Mix = (p.tec || 0) > 0 ? (p.t24 || 0) / p.tec : 0;
         const telVal = ((p.tsv || 0) + (p.isv || 0) + (p.xlv || 0)) * taxMul;
-        const telAr = (p.ip || 0) > 0 ? (p.tel || 0) / p.ip : 0;
-        const tselAr = (p.ip || 0) > 0 ? (p.tsq || 0) / p.ip : 0;
-        const isatAr = (p.ip || 0) > 0 ? (p.isq || 0) / p.ip : 0;
-        const xlAr = (p.ip || 0) > 0 ? (p.xlq || 0) / p.ip : 0;
+        const telAr = ipQty > 0 ? (p.tel || 0) / ipQty : 0;
+        const tselAr = ipQty > 0 ? (p.tsq || 0) / ipQty : 0;
+        const isatAr = ipQty > 0 ? (p.isq || 0) / ipQty : 0;
+        const xlAr = ipQty > 0 ? (p.xlq || 0) / ipQty : 0;
         const catNames = ["iPhone", "iPad", "Mac", "AirPods", "Apple Watch"];
         $("eroPersonalKpis").innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="card p-3.5 space-y-1 border border-[var(--border)]">
-              <div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Sales Overall Pribadi</span><span class="pill text-[9.5px] bg-indigo-50 text-indigo-700 border border-indigo-200/70">${isWt ? "Inc VAT" : "Exc VAT"}</span></div>
-              <div class="text-lg font-extrabold text-slate-900 tabular-nums">${fCur(salesVal)}</div>
-              <div class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums">Dev4: <strong>${fNum(dev4)}</strong> · Dev3: <strong>${fNum(dev3)}</strong> · NIK ${esc(AUTH_SESSION.code)}</div>
+          <div class="ero-kpi-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+            <div class="card p-3 sm:p-3.5 border border-[var(--border)] flex flex-col justify-between gap-1.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-tight">Sales Overall</span>
+                <span class="pill shrink-0 whitespace-nowrap !text-[9.5px] !px-2 !py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200/70">${isWt ? "Inc VAT" : "Exc VAT"}</span>
+              </div>
+              <div class="text-[17px] sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap tracking-tight">${fCur(salesVal)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums leading-snug">Dev4: <strong>${fNum(dev4)}</strong> · Dev3: <strong>${fNum(dev3)}</strong> · NIK ${esc(AUTH_SESSION.code)}</div>
             </div>
-            <div class="card p-3.5 space-y-1 border border-[var(--border)]">
-              <div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Aksesoris (ACC)</span><span class="pill text-[9.5px] bg-emerald-50 text-emerald-700 border border-emerald-200/70">AR ${fPct(accAr, 0)}</span></div>
-              <div class="text-lg font-extrabold text-slate-900 tabular-nums">${fCur(accVal)}</div>
-              <div class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.acc)} pcs · SOB Acc: <strong class="text-emerald-700">${fPct(accSob)}</strong></div>
+            <div class="card p-3 sm:p-3.5 border border-[var(--border)] flex flex-col justify-between gap-1.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-tight">Aksesoris (ACC)</span>
+                <span class="pill shrink-0 whitespace-nowrap !text-[9.5px] !px-2 !py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200/70">AR ${fPct(accAr, 0)}</span>
+              </div>
+              <div class="text-[17px] sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap tracking-tight">${fCur(accVal)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums leading-snug">${fNum(p.acc)} pcs · SOB: <strong class="text-emerald-700 dark:text-emerald-400">${fPct(accSob)}</strong></div>
             </div>
-            <div class="card p-3.5 space-y-1 border border-[var(--border)]">
-              <div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Bolttech (Proteksi)</span><span class="pill text-[9.5px] bg-orange-50 text-orange-700 border border-orange-200/70">AR ${fPct(tecAr)}</span></div>
-              <div class="text-lg font-extrabold text-slate-900 tabular-nums">${fCur(tecVal)}</div>
-              <div class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.tec)} unit (12m: ${fNum(p.t12)} · 24m: ${fNum(p.t24)}) · 24m Mix: <strong class="text-orange-600">${fPct(tec24Mix, 0)}</strong></div>
+            <div class="card p-3 sm:p-3.5 border border-[var(--border)] flex flex-col justify-between gap-1.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-tight">Bolttech</span>
+                <span class="pill shrink-0 whitespace-nowrap !text-[9.5px] !px-2 !py-0.5 bg-orange-50 text-orange-700 border border-orange-200/70">AR ${fPct(tecAr)}</span>
+              </div>
+              <div class="text-[17px] sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap tracking-tight">${fCur(tecVal)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums leading-snug">${fNum(p.tec)} unit (12m: ${fNum(p.t12)} · 24m: ${fNum(p.t24)}) · Mix 24m: <strong class="text-orange-600">${fPct(tec24Mix, 0)}</strong></div>
             </div>
-            <div class="card p-3.5 space-y-1 border border-[var(--border)]">
-              <div class="flex items-center justify-between"><span class="text-[11px] font-semibold text-[var(--muted-foreground)]">Operator (Total Telco)</span><span class="pill text-[9.5px] bg-sky-50 text-sky-700 border border-sky-200/70">AR ${fPct(telAr)}</span></div>
-              <div class="text-lg font-extrabold text-slate-900 tabular-nums">${fCur(telVal)}</div>
-              <div class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.tel)} SIM · TSEL ${fNum(p.tsq)} · ISAT ${fNum(p.isq)} · XL ${fNum(p.xlq)}</div>
+            <div class="card p-3 sm:p-3.5 border border-[var(--border)] flex flex-col justify-between gap-1.5">
+              <div class="flex items-start justify-between gap-1.5">
+                <span class="text-[11px] font-bold text-slate-600 dark:text-slate-300 leading-tight">Operator (Telco)</span>
+                <span class="pill shrink-0 whitespace-nowrap !text-[9.5px] !px-2 !py-0.5 bg-sky-50 text-sky-700 border border-sky-200/70">AR ${fPct(telAr)}</span>
+              </div>
+              <div class="text-[17px] sm:text-lg font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap tracking-tight">${fCur(telVal)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums leading-snug">${fNum(p.tel)} SIM · TSEL ${fNum(p.tsq)} · ISAT ${fNum(p.isq)} · XL ${fNum(p.xlq)}</div>
             </div>
           </div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <h4 class="text-xs font-bold text-slate-900">Sales by Category (Pribadi)</h4>
-                <span class="text-[10px] text-[var(--muted-foreground)]">${isWt ? "Inc VAT" : "Exc VAT"}</span>
+          <div class="ero-two-col grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-xs font-extrabold text-slate-900 dark:text-white">Sales by Category (Pribadi)</h4>
+                <span class="text-[10px] font-semibold text-[var(--muted-foreground)] whitespace-nowrap">${isWt ? "Inc VAT" : "Exc VAT"}</span>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div class="ero-cat-grid grid grid-cols-2 sm:grid-cols-5 gap-2">
                 ${catNames.map((cn, idx) => `
-                  <div class="rounded-lg border border-[var(--border)] bg-white p-2 space-y-0.5">
-                    <div class="text-[10px] font-semibold text-[var(--muted-foreground)]">${cn}</div>
-                    <div class="text-xs font-extrabold text-slate-900 tabular-nums">${fNum(p.c5q[idx] || 0)} unit</div>
-                    <div class="text-[10px] font-bold text-indigo-700 tabular-nums">${fCur((p.c5v[idx] || 0) * taxMul)}</div>
+                  <div class="rounded-lg border border-[var(--border)] bg-white dark:bg-slate-900 px-2.5 py-2 flex flex-col justify-between gap-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="text-[10.5px] font-bold text-slate-600 dark:text-slate-300 leading-tight">${cn}</span>
+                      <span class="text-[10.5px] font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">${fNum(p.c5q[idx] || 0)} unit</span>
+                    </div>
+                    <div class="text-[12.5px] font-extrabold text-indigo-700 dark:text-indigo-400 tabular-nums whitespace-nowrap">${fCur((p.c5v[idx] || 0) * taxMul)}</div>
                   </div>
                 `).join("")}
               </div>
             </div>
-            <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <h4 class="text-xs font-bold text-slate-900">Breakdown Operator (Pribadi)</h4>
-                <span class="text-[10px] text-[var(--muted-foreground)]">AR% = SIM &divide; iPhone (${fNum(p.ip)})</span>
+            <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="text-xs font-extrabold text-slate-900 dark:text-white">Breakdown Operator (Pribadi)</h4>
+                <span class="text-[10px] font-semibold text-[var(--muted-foreground)] whitespace-nowrap">AR% = SIM &divide; iPhone (${fNum(ipQty)})</span>
               </div>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div class="rounded-lg border border-[var(--border)] bg-white p-2 space-y-0.5">
-                  <div class="text-[10px] font-semibold text-rose-700">Telkomsel</div>
-                  <div class="text-xs font-extrabold text-slate-900 tabular-nums">${fCur((p.tsv || 0) * taxMul)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.tsq)} SIM · <strong>${fPct(tselAr)}</strong></div>
+              <div class="ero-op-grid grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="rounded-lg border border-[var(--border)] bg-white dark:bg-slate-900 px-2.5 py-2 flex flex-col justify-between gap-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10.5px] font-bold text-rose-700 dark:text-rose-400">Telkomsel</span>
+                    <span class="text-[10px] font-extrabold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">${fPct(tselAr)}</span>
+                  </div>
+                  <div class="text-[12.5px] font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">${fCur((p.tsv || 0) * taxMul)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.tsq)} SIM</div>
                 </div>
-                <div class="rounded-lg border border-[var(--border)] bg-white p-2 space-y-0.5">
-                  <div class="text-[10px] font-semibold text-amber-700">Indosat</div>
-                  <div class="text-xs font-extrabold text-slate-900 tabular-nums">${fCur((p.isv || 0) * taxMul)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.isq)} SIM · <strong>${fPct(isatAr)}</strong></div>
+                <div class="rounded-lg border border-[var(--border)] bg-white dark:bg-slate-900 px-2.5 py-2 flex flex-col justify-between gap-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10.5px] font-bold text-amber-700 dark:text-amber-400">Indosat</span>
+                    <span class="text-[10px] font-extrabold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">${fPct(isatAr)}</span>
+                  </div>
+                  <div class="text-[12.5px] font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">${fCur((p.isv || 0) * taxMul)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.isq)} SIM</div>
                 </div>
-                <div class="rounded-lg border border-[var(--border)] bg-white p-2 space-y-0.5">
-                  <div class="text-[10px] font-semibold text-blue-700">XL</div>
-                  <div class="text-xs font-extrabold text-slate-900 tabular-nums">${fCur((p.xlv || 0) * taxMul)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.xlq)} SIM · <strong>${fPct(xlAr)}</strong></div>
+                <div class="rounded-lg border border-[var(--border)] bg-white dark:bg-slate-900 px-2.5 py-2 flex flex-col justify-between gap-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10.5px] font-bold text-blue-700 dark:text-blue-400">XL</span>
+                    <span class="text-[10px] font-extrabold text-slate-700 dark:text-slate-200 tabular-nums whitespace-nowrap">${fPct(xlAr)}</span>
+                  </div>
+                  <div class="text-[12.5px] font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">${fCur((p.xlv || 0) * taxMul)}</div>
+                  <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums">${fNum(p.xlq)} SIM</div>
                 </div>
-                <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-2 space-y-0.5">
-                  <div class="text-[10px] font-bold text-sky-800">Total Operator</div>
-                  <div class="text-xs font-extrabold text-slate-900 tabular-nums">${fCur(telVal)}</div>
-                  <div class="text-[10px] font-bold text-sky-700 tabular-nums">${fNum(p.tel)} SIM · ${fPct(telAr)}</div>
+                <div class="rounded-lg border border-sky-200 dark:border-sky-700/60 bg-sky-50/80 dark:bg-sky-900/30 px-2.5 py-2 flex flex-col justify-between gap-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-[10.5px] font-extrabold text-sky-800 dark:text-sky-300">Total Operator</span>
+                    <span class="text-[10px] font-extrabold text-sky-700 dark:text-sky-300 tabular-nums whitespace-nowrap">${fPct(telAr)}</span>
+                  </div>
+                  <div class="text-[12.5px] font-extrabold text-slate-900 dark:text-white tabular-nums whitespace-nowrap">${fCur(telVal)}</div>
+                  <div class="text-[10px] font-bold text-sky-700 dark:text-sky-300 tabular-nums">${fNum(p.tel)} SIM</div>
                 </div>
               </div>
             </div>
