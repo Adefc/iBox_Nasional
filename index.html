@@ -856,28 +856,41 @@
     html[data-view="mobile"] .table-card.is-fullscreen .desktop-tbl-wrap { display: block !important; }
     html[data-view="mobile"] #tabBarCard { display: none !important; }
     html[data-view="mobile"] #mobileBottomDock { display: flex !important; }
+    /* Global Mobile View Grid & Table Precision across ALL 19 tabs (prevents sm:/md:/lg: cramping on 980px PWA viewport) */
+    html[data-view="mobile"] .tab-panel .grid.grid-cols-1,
     html[data-view="mobile"] #kpiCards,
-    html[data-view="mobile"] #r4hKpis,
-    html[data-view="mobile"] #catDemandCards,
-    html[data-view="mobile"] #boltKpis,
-    html[data-view="mobile"] #opKpis,
-    html[data-view="mobile"] #opProviderGrid,
-    html[data-view="mobile"] #medKpis,
-    html[data-view="mobile"] #dosCatCards,
-    html[data-view="mobile"] #rankAccKpis,
-    html[data-view="mobile"] #rankTecKpis,
-    html[data-view="mobile"] #rankOpKpis,
-    html[data-view="mobile"] #execPriorityCard > div { grid-template-columns: repeat(1, minmax(0, 1fr)) !important; }
-    html[data-view="mobile"] #opProviderSection table th,
-    html[data-view="mobile"] #opProviderSection table td {
+    html[data-view="mobile"] #execPriorityCard > div {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+    html[data-view="mobile"] .tab-panel .grid.grid-cols-1 > [class*="col-span-"] {
+      grid-column: span 1 / span 1 !important;
+    }
+    html[data-view="mobile"] .tab-panel .grid.grid-cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    html[data-view="mobile"] .tab-panel .card {
+      overflow-x: hidden !important;
+    }
+    html[data-view="mobile"] .tab-panel .scroll-x {
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      max-width: 100% !important;
+    }
+    html[data-view="mobile"] .tab-panel .scroll-x table th,
+    html[data-view="mobile"] .tab-panel .scroll-x table td {
       white-space: nowrap !important;
       font-size: 11px !important;
       padding: 6px 7px !important;
     }
-    html[data-view="mobile"] #opProvStoreTable .sticky-col-2 {
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col,
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-2 {
       min-width: 135px !important;
-      max-width: 155px !important;
+      max-width: 165px !important;
       white-space: normal !important;
+    }
+    html[data-view="mobile"] .tab-panel .tabular-nums {
+      overflow-wrap: break-word;
     }
     html[data-view="mobile"] #filterStrip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     html[data-view="mobile"] .card { border-radius: 16px !important; padding: 13px !important; }
