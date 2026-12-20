@@ -3429,28 +3429,28 @@
   </div>
 
   <!-- Fullscreen Detail Modal: Stok Potensial Device Apple by Store & Category -->
-  <div id="execStkDetailModal" class="hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-sm overflow-y-auto p-2 sm:p-4">
-    <div id="execStkDetCaptureArea" class="card table-card w-full max-w-5xl mx-auto p-3.5 sm:p-5 space-y-3 shadow-2xl !rounded-2xl my-2">
-      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
+  <div id="execStkDetailModal" class="hidden fixed inset-0 z-[88] bg-slate-950/75 backdrop-blur-sm overflow-y-auto p-2.5 sm:p-5">
+    <div id="execStkDetCaptureArea" class="w-full max-w-5xl mx-auto rounded-2xl bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl p-4 sm:p-5 space-y-3.5 my-2">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
         <div class="min-w-0">
-          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📦 Detail Stok Potensial Device Apple (By Store &amp; Category)</h3>
-          <p id="execStkDetMeta" class="text-[11px] text-[var(--muted-foreground)] mt-0.5"></p>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-snug">📦 Detail Stok Potensial Device Apple (By Store &amp; Category)</h3>
+          <p id="execStkDetMeta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></p>
         </div>
         <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <select id="execStkDetStoreSel" class="ctrl no-cap !h-[30px] !text-[11px] max-w-[190px]"></select>
-          <button id="btnCapExecStkDetail" type="button" class="btn-fs btn-cap-hd">📷 Capture HD</button>
-          <button id="btnCloseExecStkDetail" type="button" class="btn-fs">✕ Tutup</button>
+          <select id="execStkDetStoreSel" class="ctrl !h-[32px] !text-[11px] !bg-white dark:!bg-slate-800 !border-slate-300 dark:!border-slate-600 max-w-[200px]"></select>
+          <button id="btnCapExecStkDetail" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-colors cursor-pointer">📷 Capture HD</button>
+          <button id="btnCloseExecStkDetail" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold transition-colors cursor-pointer">✕ Tutup</button>
         </div>
       </div>
-      <div class="no-cap flex flex-wrap items-center gap-1.5">
-        <button type="button" data-detcat="ALL" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Semua</button>
-        <button type="button" data-detcat="iPhone" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">iPhone</button>
-        <button type="button" data-detcat="iPad" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">iPad</button>
-        <button type="button" data-detcat="Mac" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Mac</button>
-        <button type="button" data-detcat="AirPods" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">AirPods</button>
-        <button type="button" data-detcat="Apple Watch" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Apple Watch</button>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" data-detcat="ALL" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">Semua</button>
+        <button type="button" data-detcat="iPhone" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">iPhone</button>
+        <button type="button" data-detcat="iPad" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">iPad</button>
+        <button type="button" data-detcat="Mac" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">Mac</button>
+        <button type="button" data-detcat="AirPods" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">AirPods</button>
+        <button type="button" data-detcat="Apple Watch" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">Apple Watch</button>
       </div>
-      <div id="execStkDetBody" class="space-y-3"></div>
+      <div id="execStkDetBody" class="space-y-3.5"></div>
     </div>
   </div>
 
@@ -13498,13 +13498,22 @@ const RAW_DATA =
         if (!modal) return;
         let detStore = selStkStore;
         let detCat = "ALL";
+        let currentSortedStores = [];
+        let currentRowsCount = 0;
         const catOrder = ["iPhone", "iPad", "Mac", "AirPods", "Apple Watch"];
         const catBadgeCls = {
-          "iPhone": "bg-blue-500/15 text-blue-700 dark:text-blue-300",
-          "iPad": "bg-teal-500/15 text-teal-700 dark:text-teal-300",
-          "Mac": "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-          "AirPods": "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-          "Apple Watch": "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+          "iPhone": "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-500/20 dark:text-blue-300 dark:border-blue-500/30",
+          "iPad": "bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-500/20 dark:text-teal-300 dark:border-teal-500/30",
+          "Mac": "bg-indigo-100 text-indigo-800 border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30",
+          "AirPods": "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/30",
+          "Apple Watch": "bg-pink-100 text-pink-800 border-pink-200 dark:bg-pink-500/20 dark:text-pink-300 dark:border-pink-500/30"
+        };
+        const catCapColors = {
+          "iPhone": { bgL: "#dbeafe", fgL: "#1d4ed8", bgD: "rgba(59,130,246,0.22)", fgD: "#93c5fd" },
+          "iPad": { bgL: "#ccfbf1", fgL: "#0f766e", bgD: "rgba(20,184,166,0.22)", fgD: "#5eead4" },
+          "Mac": { bgL: "#e0e7ff", fgL: "#4338ca", bgD: "rgba(99,102,241,0.22)", fgD: "#a5b4fc" },
+          "AirPods": { bgL: "#fef3c7", fgL: "#b45309", bgD: "rgba(245,158,11,0.22)", fgD: "#fcd34d" },
+          "Apple Watch": { bgL: "#fce7f3", fgL: "#be185d", bgD: "rgba(236,72,153,0.22)", fgD: "#f9a8d4" }
         };
         const renderDetBody = () => {
           const storeSelEl = $("execStkDetStoreSel");
@@ -13514,9 +13523,9 @@ const RAW_DATA =
           }
           modal.querySelectorAll("[data-detcat]").forEach((b) => {
             const active = b.dataset.detcat === detCat;
-            b.classList.toggle("bg-emerald-600", active);
-            b.classList.toggle("text-white", active);
-            b.classList.toggle("border-emerald-600", active);
+            b.className = active
+              ? "px-2.5 py-1 rounded-full text-[11px] font-bold border border-emerald-600 bg-emerald-600 text-white shadow-sm cursor-pointer transition-colors"
+              : "px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer transition-colors";
           });
           const rows = zeroDev.filter((x) => (detStore === "ALL" || x.sap === detStore) && (detCat === "ALL" || x.catLbl === detCat));
           const byStore = new Map();
@@ -13527,6 +13536,8 @@ const RAW_DATA =
             cm.get(r.catLbl).push(r);
           }
           const sortedStores = [...byStore.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+          currentSortedStores = sortedStores;
+          currentRowsCount = rows.length;
           const metaEl = $("execStkDetMeta");
           if (metaEl) {
             const stLbl = detStore === "ALL" ? `${sortedStores.length} Store` : ((stkStoreCounts.get(detStore) && stkStoreCounts.get(detStore).store) || detStore);
@@ -13541,31 +13552,32 @@ const RAW_DATA =
               return `
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between">
-                    <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${catBadgeCls[c] || "bg-slate-100 text-slate-700"}">${esc(c)} (${list.length} SKU)</span>
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold ${catBadgeCls[c] || "bg-slate-100 text-slate-700 border-slate-200"}">${esc(c)} · ${list.length} SKU</span>
                   </div>
-                  <div class="overflow-x-auto rounded-lg border border-[var(--border)]">
-                    <table class="w-full text-left border-collapse text-[11px] tabular-nums">
+                  <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                    <table class="w-full text-left border-collapse text-[11.5px] tabular-nums">
                       <thead>
-                        <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                          <th class="py-1.5 px-2 w-8">#</th>
-                          <th class="py-1.5 px-2 min-w-[210px]">Material / SKU Device Apple</th>
-                          <th class="py-1.5 px-2 text-right whitespace-nowrap">Sales 60d</th>
-                          <th class="py-1.5 px-2 text-right whitespace-nowrap">Stok Area</th>
-                          <th class="py-1.5 px-2 min-w-[180px]">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
+                        <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10.5px] uppercase tracking-wider">
+                          <th class="py-2 px-2.5 w-9 font-bold">#</th>
+                          <th class="py-2 px-2.5 min-w-[210px] font-bold">Material / SKU Device Apple</th>
+                          <th class="py-2 px-2.5 text-right whitespace-nowrap font-bold">Sales 60d</th>
+                          <th class="py-2 px-2.5 text-right whitespace-nowrap font-bold">Stok Area</th>
+                          <th class="py-2 px-2.5 min-w-[200px] font-bold">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
                         </tr>
                       </thead>
-                      <tbody class="divide-y divide-[var(--border)]">
+                      <tbody class="divide-y divide-slate-200/80 dark:divide-slate-700/80">
                         ${list.map((x, idx) => {
                           const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                          const zebra = idx % 2 === 1 ? "bg-slate-50/80 dark:bg-slate-800/40" : "bg-white dark:bg-slate-900";
                           return `
-                            <tr>
-                              <td class="py-1.5 px-2 text-[var(--muted-foreground)]">${idx + 1}</td>
-                              <td class="py-1.5 px-2 font-semibold text-slate-900">${esc(x.desc)}</td>
-                              <td class="py-1.5 px-2 text-right font-bold text-rose-600 whitespace-nowrap">${fNum(x.q60)}</td>
-                              <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${fNum(x.areaQ)}</td>
-                              <td class="py-1.5 px-2">
-                                <span class="font-bold text-emerald-700">${esc(x.donorName)}</span>
-                                <span class="text-[10px] text-[var(--muted-foreground)]"> (Stok ${x.donorStk} · ${dDos})</span>
+                            <tr class="${zebra}">
+                              <td class="py-2 px-2.5 text-slate-500 dark:text-slate-400 font-medium">${idx + 1}</td>
+                              <td class="py-2 px-2.5 font-semibold text-slate-900 dark:text-slate-100">${esc(x.desc)}</td>
+                              <td class="py-2 px-2.5 text-right font-extrabold text-rose-600 dark:text-rose-400 whitespace-nowrap">${fNum(x.q60)}</td>
+                              <td class="py-2 px-2.5 text-right font-extrabold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">${fNum(x.areaQ)}</td>
+                              <td class="py-2 px-2.5">
+                                <span class="font-bold text-emerald-700 dark:text-emerald-400">${esc(x.donorName)}</span>
+                                <span class="text-[10.5px] text-slate-500 dark:text-slate-400 whitespace-nowrap"> (Stok ${x.donorStk} · ${dDos})</span>
                               </td>
                             </tr>`;
                         }).join("")}
@@ -13575,14 +13587,14 @@ const RAW_DATA =
                 </div>`;
             }).join("");
             return `
-              <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3 space-y-2.5">
-                <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
-                  <div class="text-xs font-extrabold text-slate-900">🏪 ${esc(stName)}</div>
-                  <span class="pill bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${totalSt} SKU Kosong</span>
+              <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3 sm:p-3.5 space-y-3">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-2">
+                  <div class="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white">🏪 ${esc(stName)}</div>
+                  <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 text-[10.5px] font-extrabold whitespace-nowrap">${totalSt} SKU Kosong</span>
                 </div>
                 ${catBlocks}
               </div>`;
-          }).join("") : `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">Tidak ada SKU Device Apple kosong pada filter ini.</div>`;
+          }).join("") : `<div class="py-10 text-center text-xs text-slate-500 dark:text-slate-400">Tidak ada SKU Device Apple kosong pada filter ini.</div>`;
         };
         const storeSelEl = $("execStkDetStoreSel");
         if (storeSelEl) storeSelEl.onchange = () => { detStore = storeSelEl.value; renderDetBody(); };
@@ -13594,10 +13606,146 @@ const RAW_DATA =
         modal.onclick = (e) => { if (e.target === modal) modal.classList.add("hidden"); };
         const capDetBtn = $("btnCapExecStkDetail");
         if (capDetBtn) {
-          capDetBtn.onclick = () => {
-            const cardEl = $("execStkDetCaptureArea");
-            if (cardEl && typeof window.captureCardHD === "function") {
-              window.captureCardHD(cardEl, capDetBtn);
+          capDetBtn.onclick = async () => {
+            const orig = capDetBtn.textContent;
+            capDetBtn.textContent = "⏳ Capturing...";
+            capDetBtn.disabled = true;
+            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+            const bg = isDark ? "#0f172a" : "#ffffff";
+            const cardBg = isDark ? "#1e293b" : "#f8fafc";
+            const tblBg = isDark ? "#0f172a" : "#ffffff";
+            const zebraBg = isDark ? "#162033" : "#f8fafc";
+            const theadBg = isDark ? "#1e293b" : "#f1f5f9";
+            const fg = isDark ? "#f1f5f9" : "#0f172a";
+            const mut = isDark ? "#94a3b8" : "#64748b";
+            const bdr = isDark ? "#334155" : "#e2e8f0";
+            const stLbl = detStore === "ALL" ? `${currentSortedStores.length} Store` : ((stkStoreCounts.get(detStore) && stkStoreCounts.get(detStore).store) || detStore);
+            const catLblTxt = detCat === "ALL" ? "Semua Device Apple" : detCat;
+            let sandbox = null;
+            try {
+              if (!window.htmlToImage) {
+                await new Promise((res, rej) => {
+                  const s = document.createElement("script");
+                  s.src = "https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.11/html-to-image.min.js";
+                  s.onload = res; s.onerror = rej;
+                  document.head.appendChild(s);
+                });
+              }
+              const finalW = 1120;
+              sandbox = document.createElement("div");
+              sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:${finalW}px;overflow:visible;zoom:1;`;
+              const sheet = document.createElement("div");
+              sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
+
+              const storesHtml = currentSortedStores.length ? currentSortedStores.map(([stName, cm]) => {
+                const totalSt = [...cm.values()].reduce((a, l) => a + l.length, 0);
+                const catHtml = catOrder.filter((c) => cm.has(c)).map((c) => {
+                  const list = cm.get(c).sort((a, b) => (b.q60 - a.q60) || (b.areaQ - a.areaQ));
+                  const cc = catCapColors[c] || { bgL: "#f1f5f9", fgL: "#334155", bgD: "#334155", fgD: "#e2e8f0" };
+                  return `
+                    <div style="margin-top:10px;">
+                      <div style="margin-bottom:6px;">
+                        <span style="display:inline-block;padding:2px 9px;border-radius:6px;background:${isDark ? cc.bgD : cc.bgL};color:${isDark ? cc.fgD : cc.fgL};font-size:11px;font-weight:800;line-height:1.35;">${esc(c)} · ${list.length} SKU</span>
+                      </div>
+                      <table style="width:100%;border-collapse:collapse;background:${tblBg};border:1px solid ${bdr};font-size:11.5px;line-height:1.4;">
+                        <thead>
+                          <tr style="background:${theadBg};border-bottom:1.5px solid ${bdr};color:${mut};font-size:10.5px;text-transform:uppercase;">
+                            <th style="padding:7px 9px;text-align:left;width:36px;font-weight:800;">#</th>
+                            <th style="padding:7px 9px;text-align:left;font-weight:800;">Material / SKU Device Apple</th>
+                            <th style="padding:7px 9px;text-align:right;width:82px;white-space:nowrap;font-weight:800;">Sales 60d</th>
+                            <th style="padding:7px 9px;text-align:right;width:82px;white-space:nowrap;font-weight:800;">Stok Area</th>
+                            <th style="padding:7px 9px;text-align:left;width:330px;font-weight:800;">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          ${list.map((x, idx) => {
+                            const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                            return `
+                              <tr style="background:${idx % 2 === 1 ? zebraBg : tblBg};border-top:1px solid ${bdr};">
+                                <td style="padding:6px 9px;color:${mut};vertical-align:top;">${idx + 1}</td>
+                                <td style="padding:6px 9px;font-weight:700;color:${fg};vertical-align:top;">${esc(x.desc)}</td>
+                                <td style="padding:6px 9px;text-align:right;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};white-space:nowrap;vertical-align:top;">${fNum(x.q60)}</td>
+                                <td style="padding:6px 9px;text-align:right;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};white-space:nowrap;vertical-align:top;">${fNum(x.areaQ)}</td>
+                                <td style="padding:6px 9px;vertical-align:top;">
+                                  <span style="font-weight:700;color:${isDark ? "#6ee7b7" : "#047857"};">${esc(x.donorName)}</span>
+                                  <span style="font-size:10.5px;color:${mut};white-space:nowrap;"> (Stok ${x.donorStk} · ${dDos})</span>
+                                </td>
+                              </tr>`;
+                          }).join("")}
+                        </tbody>
+                      </table>
+                    </div>`;
+                }).join("");
+                return `
+                  <div style="background:${cardBg};border:1px solid ${bdr};border-radius:12px;padding:12px 14px;margin-bottom:14px;">
+                    <table style="width:100%;border-collapse:collapse;border-bottom:1px solid ${bdr};margin-bottom:4px;">
+                      <tr>
+                        <td style="padding-bottom:7px;font-size:13.5px;font-weight:800;color:${fg};">🏪 ${esc(stName)}</td>
+                        <td style="padding-bottom:7px;text-align:right;white-space:nowrap;">
+                          <span style="display:inline-block;padding:2px 10px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.22)" : "#d1fae5"};color:${isDark ? "#6ee7b7" : "#065f46"};font-size:10.5px;font-weight:800;">${totalSt} SKU Kosong</span>
+                        </td>
+                      </tr>
+                    </table>
+                    ${catHtml}
+                  </div>`;
+              }).join("") : `<div style="padding:24px;text-align:center;font-size:12px;color:${mut};">Tidak ada SKU Device Apple kosong pada filter ini.</div>`;
+
+              sheet.innerHTML = `
+                <table style="width:100%;border-collapse:collapse;border-bottom:1.5px solid ${bdr};margin-bottom:14px;">
+                  <tr>
+                    <td style="padding-bottom:11px;vertical-align:top;">
+                      <div style="font-size:17px;font-weight:800;color:${fg};line-height:1.25;">📦 Detail Stok Potensial Device Apple (By Store &amp; Category)</div>
+                      <div style="font-size:11.5px;color:${mut};margin-top:4px;line-height:1.35;">${esc(stLbl)} · Kategori: <strong style="color:${fg};">${esc(catLblTxt)}</strong> · <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${currentRowsCount} SKU</strong> stok 0 (DOS 0) tersedia di Area</div>
+                    </td>
+                    <td style="padding-bottom:11px;text-align:right;vertical-align:top;white-space:nowrap;">
+                      <span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(16,185,129,0.2)" : "#ecfdf5"};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.4)" : "#a7f3d0"};font-size:11px;font-weight:800;">Rotasi Stok Area</span>
+                    </td>
+                  </tr>
+                </table>
+                ${storesHtml}
+                <table style="width:100%;border-collapse:collapse;border-top:1px solid ${bdr};margin-top:6px;font-size:10px;color:${mut};">
+                  <tr>
+                    <td style="padding-top:8px;white-space:nowrap;">iBox Nasional Commercial &amp; VAS Cockpit</td>
+                    <td style="padding-top:8px;text-align:right;white-space:nowrap;">Sales s/d ${esc(M.maxDate || "2026-12-19")} · Stock ${esc(M.stockDate || "2026-12-20")}</td>
+                  </tr>
+                </table>
+              `;
+              sandbox.appendChild(sheet);
+              document.documentElement.appendChild(sandbox);
+              await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+              const finalH = Math.ceil(sheet.scrollHeight);
+              const blob = await window.htmlToImage.toBlob(sheet, {
+                pixelRatio: 2.2,
+                backgroundColor: bg,
+                width: finalW,
+                height: finalH,
+                style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
+              });
+              let copied = false;
+              if (navigator.clipboard && window.ClipboardItem) {
+                try {
+                  await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+                  copied = true;
+                } catch (_) {}
+              }
+              if (!copied) {
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = `ibox_stok_potensial_detail_${Date.now()}.png`;
+                a.click();
+              }
+              if (typeof window.showToast === "function") {
+                window.showToast(copied ? "✓ Capture Detail Stok tersalin — siap paste ke WA!" : "✓ Capture Detail Stok tersimpan!");
+              }
+              capDetBtn.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
+              setTimeout(() => { capDetBtn.textContent = orig; }, 2000);
+            } catch (e) {
+              console.error("Detail Stock Capture error:", e);
+              capDetBtn.textContent = "✕ Gagal";
+              setTimeout(() => { capDetBtn.textContent = orig; }, 2000);
+            } finally {
+              if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
+              capDetBtn.disabled = false;
             }
           };
         }
@@ -13615,7 +13763,7 @@ const RAW_DATA =
         const bg = isDark ? "#0f172a" : "#ffffff";
         const fg = isDark ? "#f1f5f9" : "#0f172a";
         const mut = isDark ? "#94a3b8" : "#64748b";
-        const bdr = isDark ? "rgba(148,163,184,0.22)" : "#e2e8f0";
+        const bdr = isDark ? "rgba(148,163,184,0.25)" : "#e2e8f0";
         const scopeTxt = ($("activeScopePill") && $("activeScopePill").textContent.trim()) || `${filtered.length} toko`;
         const selStoreLbl = selStkStore === "ALL" ? "Semua Store" : ((stkStoreCounts.get(selStkStore) && stkStoreCounts.get(selStkStore).store) || selStkStore);
 
@@ -13663,19 +13811,24 @@ const RAW_DATA =
           const picked = zeroItems.length > 3 ? zeroItems : items.slice(0, 3);
           if (!picked.length) return "";
           return `
-            <div style="border-top:1px solid ${bdr};padding-top:6px;margin-top:4px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-                <span style="display:inline-block;padding:1.5px 7px;border-radius:6px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:10px;font-weight:800;line-height:1.3;">${esc(lbl)}</span>
-                <span style="font-size:9.5px;color:${mut};">${zeroItems.length > 3 ? `${zeroItems.length} toko belum jualan` : `Bottom ${picked.length}`}</span>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:3px;">
-                ${picked.map((x) => `
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.35;">
-                    <div style="font-size:10.8px;font-weight:600;color:${fg};min-width:0;">${esc(x.store)} <span style="font-size:9.5px;font-weight:400;color:${mut};">(${esc(x.sub)})</span></div>
-                    <span style="font-size:10.8px;font-weight:800;color:#e11d48;white-space:nowrap;">${x.isZero ? "0 unit" : fSignedPct(x.pct, 0)}</span>
-                  </div>
+            <div style="border-top:1px solid ${bdr};padding-top:7px;margin-top:6px;">
+              <table style="width:100%;border-collapse:collapse;margin-bottom:4px;">
+                <tr>
+                  <td><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:10px;font-weight:800;line-height:1.3;">${esc(lbl)}</span></td>
+                  <td style="text-align:right;font-size:9.5px;color:${mut};white-space:nowrap;">${zeroItems.length > 3 ? `${zeroItems.length} toko belum jualan` : `Bottom ${picked.length}`}</td>
+                </tr>
+              </table>
+              <table style="width:100%;border-collapse:collapse;">
+                ${picked.map((x, i) => `
+                  <tr style="${i ? `border-top:1px dashed ${bdr};` : ""}">
+                    <td style="padding:3px 0;vertical-align:middle;">
+                      <div style="font-size:11px;font-weight:700;color:${fg};line-height:1.35;">${esc(x.store)}</div>
+                      <div style="font-size:9.5px;color:${mut};line-height:1.3;">${esc(x.sub)}</div>
+                    </td>
+                    <td style="padding:3px 0 3px 8px;text-align:right;vertical-align:middle;white-space:nowrap;font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};">${x.isZero ? "0 unit" : fSignedPct(x.pct, 0)}</td>
+                  </tr>
                 `).join("")}
-              </div>
+              </table>
             </div>`;
         }).filter(Boolean).join("") || `<div style="font-size:11px;color:#059669;font-weight:700;padding:4px 0;">Seluruh kategori Device tumbuh positif!</div>`;
         const catWtwHtml = buildCatGroupsHtml("WTW");
@@ -13731,38 +13884,40 @@ const RAW_DATA =
               document.head.appendChild(s);
             });
           }
+          const finalW = 1200;
           sandbox = document.createElement("div");
-          sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:1160px;overflow:visible;zoom:1;`;
+          sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:${finalW}px;overflow:visible;zoom:1;`;
           const sheet = document.createElement("div");
-          sheet.style.cssText = `position:static;width:1160px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
+          sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
 
           const renderSalesSub = (title, list, modeKey) => `
-            <div style="background:${bg};border:1px solid ${isDark ? "rgba(244,63,94,0.3)" : "#fecdd3"};border-radius:10px;padding:10px 12px;">
+            <div style="background:${bg};border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};border-radius:10px;padding:11px 13px;">
               <div style="font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#9f1239"};margin-bottom:6px;text-transform:uppercase;letter-spacing:0.02em;">${title}</div>
-              ${list.length ? list.map((x, idx) => `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid ${bdr};line-height:1.35;">
-                  <div style="min-width:0;">
-                    <div style="font-size:12px;font-weight:700;color:${fg};">${idx + 1}. ${esc(x.n)}</div>
-                    <div style="font-size:10.5px;color:${mut};margin-top:1px;">Est ${fPct(x.estAchv)} · WtW ${fSignedPct(x.w2w, 0)} · Need ${fCur(x.gapDaily)}/hr</div>
-                  </div>
-                  <span style="font-size:12.5px;font-weight:800;color:#e11d48;white-space:nowrap;">${modeKey === "WTW" ? fSignedPct(x.w2w, 0) : fPct(x.estAchv)}</span>
-                </div>`).join("") : `<div style="font-size:11px;color:#059669;font-weight:600;padding:4px 0;">Semua toko positif / on-track!</div>`}
+              ${list.length ? `<table style="width:100%;border-collapse:collapse;">
+                ${list.map((x, idx) => `
+                  <tr style="border-top:1px solid ${bdr};">
+                    <td style="padding:6px 0;vertical-align:middle;">
+                      <div style="font-size:12px;font-weight:700;color:${fg};line-height:1.35;">${idx + 1}. ${esc(x.n)}</div>
+                      <div style="font-size:10px;color:${mut};margin-top:2px;line-height:1.3;white-space:nowrap;">Est ${fPct(x.estAchv)} · WtW ${fSignedPct(x.w2w, 0)} · Need ${fCur(x.gapDaily)}/hr</div>
+                    </td>
+                    <td style="padding:6px 0 6px 10px;text-align:right;vertical-align:middle;white-space:nowrap;font-size:13px;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};">${modeKey === "WTW" ? fSignedPct(x.w2w, 0) : fPct(x.estAchv)}</td>
+                  </tr>`).join("")}
+              </table>` : `<div style="font-size:11px;color:#059669;font-weight:600;padding:4px 0;">Semua toko positif / on-track!</div>`}
             </div>`;
 
+          const cols = iphoneStores.length === 1 ? 1 : (iphoneStores.length === 2 ? 2 : 3);
           const iphoneGridHtml = iphoneStores.length ? `
-            <div style="display:grid;grid-template-columns:repeat(${iphoneStores.length === 1 ? 1 : (iphoneStores.length === 2 ? 2 : 3)},minmax(0,1fr));gap:10px;align-items:stretch;">
+            <div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:10px;align-items:stretch;">
               ${iphoneStores.map(([stName, items]) => `
-                <div style="background:${bg};border:1px solid ${isDark ? "rgba(16,185,129,0.3)" : "#bbf7d0"};border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:6px;">
-                  <div style="font-size:11.5px;font-weight:800;color:${isDark ? "#6ee7b7" : "#065f46"};border-bottom:1px solid ${bdr};padding-bottom:4px;line-height:1.3;">${esc(stName)}</div>
+                <div style="background:${bg};border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#bbf7d0"};border-radius:10px;padding:10px 12px;box-sizing:border-box;">
+                  <div style="font-size:12px;font-weight:800;color:${isDark ? "#6ee7b7" : "#065f46"};border-bottom:1px solid ${bdr};padding-bottom:5px;margin-bottom:7px;line-height:1.3;">${esc(stName)}</div>
                   ${items.map((x, idx) => {
                     const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
                     return `
-                      <div style="${idx ? `border-top:1px dashed ${bdr};padding-top:5px;` : ""}line-height:1.38;">
-                        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">
-                          <div style="font-size:11px;font-weight:700;color:${fg};">${idx + 1}. ${esc(x.desc)}</div>
-                          <span style="font-size:10px;font-weight:800;color:#059669;white-space:nowrap;flex-shrink:0;">60d: ${x.q60} · Area: ${x.areaQ}</span>
-                        </div>
-                        <div style="font-size:10px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;margin-top:2px;">Ambil: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})</div>
+                      <div style="display:block;${idx ? `border-top:1px dashed ${bdr};padding-top:7px;margin-top:7px;` : ""}">
+                        <div style="display:block;font-size:11px;font-weight:700;color:${fg};line-height:1.4;margin-bottom:3px;word-break:break-word;">${idx + 1}. ${esc(x.desc)}</div>
+                        <div style="display:block;font-size:10px;color:${mut};line-height:1.35;margin-bottom:2px;">Sales 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${x.q60}</strong> · Stok Area: <strong style="color:${isDark ? "#6ee7b7" : "#059669"};">${x.areaQ}</strong></div>
+                        <div style="display:block;font-size:10px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.35;">Ambil: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})</div>
                       </div>`;
                   }).join("")}
                 </div>
@@ -13770,28 +13925,36 @@ const RAW_DATA =
             </div>` : `<div style="font-size:11.5px;color:${mut};">Tidak ada iPhone stok 0 (DOS 0) yang tersedia di area.</div>`;
 
           sheet.innerHTML = `
-            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1.5px solid ${bdr};padding-bottom:12px;margin-bottom:14px;">
-              <div>
-                <div style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:${fg};line-height:1.25;">Prioritas Eksekusi Hari Ini — iBox Analytics</div>
-                <div style="font-size:12px;color:${mut};margin-top:4px;line-height:1.4;">Periode <strong>${esc(M.decLabel || "1–19 Des")}</strong> (Sisa ${remDays} hari) · Scope: <strong>${esc(scopeTxt)}</strong> · Achv MTD <strong style="color:${fg};">${fPct(totAchv)}</strong> (Est <strong style="color:${fg};">${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong style="color:#e11d48;">${fCur(totDailyNeed)}/hr</strong>` : ""}</div>
-              </div>
-              <span style="font-size:11px;font-weight:800;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(99,102,241,0.2)" : "#eef2ff"};color:${isDark ? "#c7d2fe" : "#4338ca"};border:1px solid ${isDark ? "rgba(129,140,248,0.4)" : "#c7d2fe"};white-space:nowrap;">Executive Action</span>
-            </div>
+            <table style="width:100%;border-collapse:collapse;border-bottom:1.5px solid ${bdr};margin-bottom:14px;">
+              <tr>
+                <td style="padding-bottom:11px;vertical-align:top;">
+                  <div style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:${fg};line-height:1.25;">Prioritas Eksekusi Hari Ini — iBox Analytics</div>
+                  <div style="font-size:12px;color:${mut};margin-top:4px;line-height:1.4;">Periode <strong>${esc(M.decLabel || "1–19 Des")}</strong> (Sisa ${remDays} hari) · Scope: <strong>${esc(scopeTxt)}</strong> · Achv MTD <strong style="color:${fg};">${fPct(totAchv)}</strong> (Est <strong style="color:${fg};">${fPct(totEstAchv)}</strong>)${totDailyNeed > 0 ? ` · Need <strong style="color:#e11d48;">${fCur(totDailyNeed)}/hr</strong>` : ""}</div>
+                </td>
+                <td style="padding-bottom:11px;text-align:right;vertical-align:top;white-space:nowrap;">
+                  <span style="display:inline-block;font-size:11px;font-weight:800;padding:4px 12px;border-radius:999px;background:${isDark ? "rgba(99,102,241,0.2)" : "#eef2ff"};color:${isDark ? "#c7d2fe" : "#4338ca"};border:1px solid ${isDark ? "rgba(129,140,248,0.4)" : "#c7d2fe"};white-space:nowrap;">Executive Action</span>
+                </td>
+              </tr>
+            </table>
             <div style="border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};background:${isDark ? "rgba(136,19,55,0.18)" : "#fff1f2"};border-radius:14px;padding:12px 14px;margin-bottom:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fda4af" : "#be123c"};">🎯 Sales Overall — 3 Store Terbawah</div>
-                <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fda4af" : "#be123c"};border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};">Est% Tgt &amp; WtW%</span>
-              </div>
+              <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
+                <tr>
+                  <td style="font-size:13.5px;font-weight:800;color:${isDark ? "#fda4af" : "#be123c"};">🎯 Sales Overall — 3 Store Terbawah</td>
+                  <td style="text-align:right;white-space:nowrap;"><span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;background:${bg};color:${isDark ? "#fda4af" : "#be123c"};border:1px solid ${isDark ? "rgba(244,63,94,0.35)" : "#fecdd3"};">Est% Tgt &amp; WtW%</span></td>
+                </tr>
+              </table>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
                 ${renderSalesSub("1. Bottom 3 — Est% vs Target", bot3Est, "EST")}
                 ${renderSalesSub(`2. Bottom 3 — WtW% Minus (${wCurLbl} vs ${wPrevLbl})`, bot3Wtw, "WTW")}
               </div>
             </div>
             <div style="border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};background:${isDark ? "rgba(120,53,15,0.18)" : "#fffbeb"};border-radius:14px;padding:12px 14px;margin-bottom:14px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-                <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#fcd34d" : "#b45309"};">📊 Kategori Device by Store (Bottom 3 / Semua Belum Jualan)</div>
-                <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#fcd34d" : "#b45309"};border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};">WtW% &amp; MoM%</span>
-              </div>
+              <table style="width:100%;border-collapse:collapse;margin-bottom:8px;">
+                <tr>
+                  <td style="font-size:13.5px;font-weight:800;color:${isDark ? "#fcd34d" : "#b45309"};">📊 Kategori Device by Store (Bottom 3 / Semua Belum Jualan)</td>
+                  <td style="text-align:right;white-space:nowrap;"><span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;background:${bg};color:${isDark ? "#fcd34d" : "#b45309"};border:1px solid ${isDark ? "rgba(245,158,11,0.35)" : "#fde68a"};">WtW% &amp; MoM%</span></td>
+                </tr>
+              </table>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
                 <div style="background:${bg};border:1px solid ${isDark ? "rgba(245,158,11,0.3)" : "#fde68a"};border-radius:10px;padding:10px 12px;">
                   <div style="font-size:11px;font-weight:800;color:${isDark ? "#fcd34d" : "#92400e"};margin-bottom:4px;text-transform:uppercase;">1. WtW% Minus (${wCurLbl} vs ${wPrevLbl})</div>
@@ -13803,22 +13966,25 @@ const RAW_DATA =
                 </div>
               </div>
             </div>
-            <div style="border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};background:${isDark ? "rgba(6,78,59,0.18)" : "#ecfdf5"};border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;gap:10px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};padding-bottom:7px;">
-                <div style="font-size:13.5px;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};">📦 Stok iPhone Kosong (DOS 0 · Top 3 Sales Terbanyak per Store)</div>
-                <span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:${bg};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};">${esc(selStoreLbl)} · ${iphoneStores.length} Store</span>
-              </div>
+            <div style="border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};background:${isDark ? "rgba(6,78,59,0.18)" : "#ecfdf5"};border-radius:14px;padding:13px 15px;">
+              <table style="width:100%;border-collapse:collapse;border-bottom:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};margin-bottom:10px;">
+                <tr>
+                  <td style="padding-bottom:7px;font-size:13.5px;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};">📦 Stok iPhone Kosong (DOS 0 · Top 3 Sales Terbanyak per Store)</td>
+                  <td style="padding-bottom:7px;text-align:right;white-space:nowrap;"><span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;background:${bg};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};">${esc(selStoreLbl)} · ${iphoneStores.length} Store</span></td>
+                </tr>
+              </table>
               ${iphoneGridHtml}
             </div>
-            <div style="margin-top:12px;padding-top:8px;border-top:1px solid ${bdr};display:flex;justify-content:space-between;font-size:10px;color:${mut};">
-              <span>iBox Nasional Commercial &amp; VAS Cockpit</span>
-              <span>Sales s/d ${esc(M.maxDate || "2026-12-19")} · Stock ${esc(M.stockDate || "2026-12-20")}</span>
-            </div>
+            <table style="width:100%;border-collapse:collapse;border-top:1px solid ${bdr};margin-top:12px;font-size:10px;color:${mut};">
+              <tr>
+                <td style="padding-top:8px;white-space:nowrap;">iBox Nasional Commercial &amp; VAS Cockpit</td>
+                <td style="padding-top:8px;text-align:right;white-space:nowrap;">Sales s/d ${esc(M.maxDate || "2026-12-19")} · Stock ${esc(M.stockDate || "2026-12-20")}</td>
+              </tr>
+            </table>
           `;
           sandbox.appendChild(sheet);
           document.documentElement.appendChild(sandbox);
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const finalW = 1160;
           const finalH = Math.ceil(sheet.scrollHeight);
           const blob = await window.htmlToImage.toBlob(sheet, {
             pixelRatio: 2.5,
