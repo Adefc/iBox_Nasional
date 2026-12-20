@@ -13055,84 +13055,156 @@ const RAW_DATA =
     if (!filtered || !filtered.length) { box.classList.add("hidden"); return; }
     const M = RAW_DATA.meta || {};
     const remDays = Math.max(1, 31 - Number(M.decDaysElapsed || 19));
+    const scaleW = wCurScale();
 
-    // 1. Top 3 Gap Target Harian
+    // 1. Sales Overall: Scope Pace + Top 3 Gap Target Harian
+    const totNet = filtered.reduce((a, m) => a + (m.net || 0), 0);
+    const totTgt = filtered.reduce((a, m) => a + (m.tgt || 0), 0);
+    const totAchv = totTgt > 0 ? totNet / totTgt : 0;
+    const totDailyNeed = totTgt > totNet ? (totTgt - totNet) / remDays : 0;
     const topGap = [...filtered]
       .filter((m) => m.tgt > m.net)
-      .map((m) => ({ n: m.raw.n, sap: m.raw.sap, gap: m.tgt - m.net, daily: (m.tgt - m.net) / remDays, estPct: m.estAchv }))
+      .map((m) => ({ n: m.raw.n, sap: m.raw.sap, gap: m.tgt - m.net, daily: (m.tgt - m.net) / remDays, achv: m.tgt > 0 ? m.net / m.tgt : 0 }))
       .sort((a, b) => b.gap - a.gap)
       .slice(0, 3);
 
-    // 2. Top 3 Lost Opportunity VAS (high iPhone/dev4 volume, low Bolttech AR)
-    const topVas = [...filtered]
-      .filter((m) => m.dev4 >= 10)
-      .map((m) => {
-        const missUnits = Math.max(0, Math.round(m.dev4 * 0.45 - m.tq));
-        return { n: m.raw.n, sap: m.raw.sap, tecAr: m.tecAr, telAr: m.telAr, missUnits, potVal: missUnits * (m.tecAsp || 2600000) };
-      })
-      .sort((a, b) => a.tecAr - b.tecAr || b.missUnits - a.missUnits)
+    // 2. Fokus Kategori (General: 5 Kategori Device Apple est W51 vs W50 + 3 Pilar VAS/ACC vs Target)
+    const devLabels = ["iPhone", "iPad", "Mac", "AirPods", "Apple Watch"];
+    const catIssues = [];
+    devLabels.forEach((lbl, ci) => {
+      let wPrev = 0, wCur = 0;
+      for (const m of filtered) {
+        const c5w = m.raw.c5w;
+        if (c5w && c5w.length >= 10) {
+          wPrev += (c5w[ci] && c5w[ci][0]) || 0;
+          wCur += (c5w[5 + ci] && c5w[5 + ci][0]) || 0;
+        }
+      }
+      const wEst = Math.round(wCur * scaleW);
+      if (wPrev > 0) {
+        const pct = (wEst / wPrev) - 1;
+        catIssues.push({
+          name: lbl,
+          sub: `${M.wPrevLabel || "W50"}: ${fNum(wPrev)} → est ${M.wCurLabel || "W51"}: ${fNum(wEst)}`,
+          badge: `${fSignedPct(pct, 0)} WtW`,
+          severity: pct < 0 ? Math.abs(pct) * 1.2 : -0.5,
+          isNeg: pct < 0
+        });
+      }
+    });
+    const totDev3 = filtered.reduce((a, m) => a + (m.ip || 0) + (m.mac || 0) + (m.ipad || 0), 0);
+    const totDev4 = filtered.reduce((a, m) => a + (m.dev4 || 0), 0);
+    const totIp = filtered.reduce((a, m) => a + (m.ip || 0), 0);
+    const totAccQ = filtered.reduce((a, m) => a + (m.accQ || 0), 0);
+    const totTq = filtered.reduce((a, m) => a + (m.tq || 0), 0);
+    const totTelQ = filtered.reduce((a, m) => a + (m.telQ || 0), 0);
+    const accAr = totDev3 > 0 ? totAccQ / totDev3 : 0;
+    const tecAr = totDev4 > 0 ? totTq / totDev4 : 0;
+    const opAr = totIp > 0 ? totTelQ / totIp : 0;
+    if (accAr < 1.8) catIssues.push({ name: "Aksesoris (ACC)", sub: `Target AR 180%`, badge: `AR ${fPct(accAr, 0)}`, severity: (1.8 - accAr) / 1.8 + 0.15, isNeg: true });
+    if (tecAr < 0.35) catIssues.push({ name: "Bolttech (VAS)", sub: `Target AR 35%`, badge: `AR ${fPct(tecAr)}`, severity: (0.35 - tecAr) / 0.35 + 0.2, isNeg: true });
+    if (opAr < 0.25) catIssues.push({ name: "Operator (Telco)", sub: `Target AR 25%`, badge: `AR ${fPct(opAr)}`, severity: (0.25 - opAr) / 0.25 + 0.15, isNeg: true });
+    const topCats = catIssues
+      .filter((x) => x.isNeg)
+      .sort((a, b) => b.severity - a.severity)
       .slice(0, 3);
 
-    // 3. Top 3 Fast-Moving Zero-Stock SKUs available in BI38/Area
-    const bi38Map = new Map();
-    const bi38Flat = (RAW_DATA.storeStock && RAW_DATA.storeStock.BI38) || [];
-    for (let i = 0; i < bi38Flat.length; i += 2) bi38Map.set(bi38Flat[i], bi38Flat[i + 1]);
+    // 3. Stok Potensial Device Apple (Stok Area banyak, Store = 0, ada sales 60d + Donor DOS tertinggi)
     const artCat = RAW_DATA.artCat || [];
+    const catNames = RAW_DATA.skuCats || [];
+    const skuO = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.o) || {};
     const skuN = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.n) || {};
-    const zeroFast = [];
+    const { map: areaStkMap, donorsByAi } = getScopeAreaStockMap();
+    const isAppleDevCat = (c) => c === "DEV:IPHONE" || c === "DEV:IPAD" || c === "DEV:MAC" || c === "DEV:WATCH" || c === "AIRPODS";
+    const zeroDev = [];
     for (const m of filtered) {
       const sap = m.raw.sap;
       const stkMap = new Map();
       const flat = (RAW_DATA.storeStock && RAW_DATA.storeStock[sap]) || [];
       for (let i = 0; i < flat.length; i += 2) stkMap.set(flat[i], flat[i + 1]);
-      const sls = skuN[sap] || [];
-      for (let i = 0; i < sls.length; i += 2) {
-        const ai = sls[i], q60 = sls[i + 1];
-        const stQ = stkMap.get(ai) || 0;
-        const biQ = bi38Map.get(ai) || 0;
-        if (stQ === 0 && q60 >= 3 && biQ > 0 && artCat[ai]) {
-          zeroFast.push({ store: m.raw.n, sap, desc: artCat[ai][1], q60, biQ });
-        }
+      const slsMap = new Map();
+      const addS = (arr) => { if (!arr) return; for (let i = 0; i < arr.length; i += 4) slsMap.set(arr[i], (slsMap.get(arr[i]) || 0) + (arr[i + 1] || 0)); };
+      addS(skuO[sap]);
+      addS(skuN[sap]);
+      for (const [ai, q60] of slsMap.entries()) {
+        if (q60 <= 0) continue;
+        if ((stkMap.get(ai) || 0) > 0) continue;
+        const meta = artCat[ai];
+        if (!meta) continue;
+        const cat = catNames[meta[3]] || "";
+        if (!isAppleDevCat(cat)) continue;
+        const areaQ = areaStkMap.get(ai) || 0;
+        if (areaQ < 3) continue;
+        const cands = donorsByAi.get(ai) || [];
+        const donor = cands.find((c) => c.sap !== sap && c.stk > 0);
+        if (!donor) continue;
+        zeroDev.push({
+          store: m.raw.n.replace(/^IBOX\s+/i, ""),
+          sap,
+          desc: meta[1],
+          q60,
+          areaQ,
+          donorName: donor.store.replace(/^IBOX\s+/i, ""),
+          donorStk: donor.stk,
+          score: (q60 * 12) + areaQ
+        });
       }
     }
-    const topStk = zeroFast.sort((a, b) => b.q60 - a.q60).slice(0, 3);
+    zeroDev.sort((a, b) => b.score - a.score);
+    const topStk = [];
+    const seenPair = new Set();
+    for (const item of zeroDev) {
+      if (seenPair.has(item.desc)) continue;
+      seenPair.add(item.desc);
+      topStk.push(item);
+      if (topStk.length >= 3) break;
+    }
 
     box.classList.remove("hidden");
     box.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-slate-900">Prioritas Eksekusi Hari Ini</h2>
-          <p class="text-[11px] text-[var(--muted-foreground)]">Ringkasan cepat sisa ${remDays} hari Desember · ${filtered.length} toko dalam scope aktif</p>
+          <p class="text-[11px] text-[var(--muted-foreground)]">Sisa ${remDays} hari Desember · ${filtered.length} toko · Achv Overall <strong>${fPct(totAchv)}</strong>${totDailyNeed > 0 ? ` · Butuh <strong>${fCur(totDailyNeed)}/hr</strong>` : ""}</p>
         </div>
         <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Executive Action</span>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs tabular-nums">
         <div class="rounded-xl border border-rose-200/80 bg-rose-50/50 dark:bg-rose-950/20 p-3 space-y-1.5">
-          <div class="font-bold text-rose-700 dark:text-rose-400">🎯 Gap Target Harian Terbesar</div>
+          <div class="font-bold text-rose-700 dark:text-rose-400">🎯 Sales Overall — Gap Target Harian</div>
           ${topGap.length ? topGap.map((x) => `
             <div class="flex items-center justify-between gap-2 text-[11px] border-t border-rose-200/50 pt-1">
-              <span class="truncate font-medium">${esc(x.n)}</span>
+              <div class="min-w-0">
+                <div class="truncate font-semibold">${esc(x.n)}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">Achv ${fPct(x.achv)}</div>
+              </div>
               <span class="font-bold text-rose-600 shrink-0">${fCur(x.daily)}/hr</span>
             </div>
           `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold">Semua toko on-track 100%!</div>`}
         </div>
         <div class="rounded-xl border border-amber-200/80 bg-amber-50/50 dark:bg-amber-950/20 p-3 space-y-1.5">
-          <div class="font-bold text-amber-700 dark:text-amber-400">⚡ Lost Opportunity VAS (Bolttech)</div>
-          ${topVas.length ? topVas.map((x) => `
+          <div class="font-bold text-amber-700 dark:text-amber-400">📊 Fokus Kategori — Perlu Push</div>
+          ${topCats.length ? topCats.map((x) => `
             <div class="flex items-center justify-between gap-2 text-[11px] border-t border-amber-200/50 pt-1">
-              <span class="truncate font-medium">${esc(x.n)}</span>
-              <span class="font-bold text-amber-700 dark:text-amber-400 shrink-0">AR ${fPct(x.tecAr)} · +${fCur(x.potVal)}</span>
+              <div class="min-w-0">
+                <div class="truncate font-semibold">${esc(x.name)}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc(x.sub)}</div>
+              </div>
+              <span class="font-bold text-amber-700 dark:text-amber-400 shrink-0">${esc(x.badge)}</span>
             </div>
-          `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold">AR VAS seluruh toko optimal!</div>`}
+          `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold">Seluruh kategori Device &amp; VAS tumbuh positif!</div>`}
         </div>
         <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 space-y-1.5">
-          <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok 0 Fast-Moving (Ada di BI38)</div>
+          <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device Apple (Store 0)</div>
           ${topStk.length ? topStk.map((x) => `
             <div class="flex items-center justify-between gap-2 text-[11px] border-t border-emerald-200/50 pt-1">
-              <span class="truncate font-medium" title="${esc(x.desc)}">${esc(x.sap)} · ${esc(x.desc)}</span>
-              <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">BI38: ${x.biQ}</span>
+              <div class="min-w-0">
+                <div class="truncate font-semibold" title="${esc(x.desc)}">${esc(x.desc)}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)] truncate">Kosong di <strong>${esc(x.store)}</strong> · Ambil: ${esc(x.donorName)} (${x.donorStk})</div>
+              </div>
+              <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">Area: ${x.areaQ}</span>
             </div>
-          `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)]">Tidak ada SKU kosong dengan stok BI38.</div>`}
+          `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)]">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`}
         </div>
       </div>
     `;
