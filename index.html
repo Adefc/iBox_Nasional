@@ -774,6 +774,50 @@
       border-color: rgba(244, 63, 94, 0.45);
     }
     table td, table th { font-variant-numeric: tabular-nums; }
+    /* Desktop View: larger, more readable typography & comfortable spacing */
+    html[data-view="desktop"], html[data-view="desktop"] body {
+      font-size: 15px !important;
+      line-height: 1.5;
+    }
+    html[data-view="desktop"] .mobile-cards-wrap { display: none !important; }
+    html[data-view="desktop"] .desktop-tbl-wrap { display: block !important; }
+    html[data-view="desktop"] #tabBarCard { display: flex !important; }
+    html[data-view="desktop"] #mobileBottomDock { display: none !important; }
+    html[data-view="desktop"] table { font-size: 13px !important; }
+    html[data-view="desktop"] table thead th { font-size: 12px !important; padding-top: 9px !important; padding-bottom: 9px !important; }
+    html[data-view="desktop"] table tbody td { padding-top: 7px !important; padding-bottom: 7px !important; }
+    html[data-view="desktop"] .card h2 { font-size: 15.5px !important; }
+    html[data-view="desktop"] .card p.text-\[11px\] { font-size: 12.5px !important; }
+    html[data-view="desktop"] .pill { font-size: 11.5px !important; padding: 4px 10px !important; }
+    html[data-view="desktop"] .nav-pill { font-size: 12.5px !important; padding: 6px 12px !important; }
+    html[data-view="desktop"] .seg-btn { font-size: 12px !important; padding: 5px 11px !important; }
+    html[data-view="desktop"] .ctrl { font-size: 12.5px !important; height: 34px !important; }
+    html[data-view="desktop"] .btn-fs,
+    html[data-view="desktop"] .btn-pdf-tbl,
+    html[data-view="desktop"] .btn-cap-hd { height: 30px !important; padding: 0 11px !important; font-size: 12px !important; }
+    /* Forced Mobile View (works even in PWA / Chrome Desktop-mode) */
+    html[data-view="mobile"], html[data-view="mobile"] body {
+      font-size: 14.5px !important;
+      padding-bottom: 84px !important;
+    }
+    html[data-view="mobile"] .mobile-cards-wrap { display: block !important; }
+    html[data-view="mobile"] .table-card:not(.is-fullscreen) .desktop-tbl-wrap { display: none !important; }
+    html[data-view="mobile"] .table-card.is-fullscreen .mobile-cards-wrap { display: none !important; }
+    html[data-view="mobile"] .table-card.is-fullscreen .desktop-tbl-wrap { display: block !important; }
+    html[data-view="mobile"] #tabBarCard { display: none !important; }
+    html[data-view="mobile"] #mobileBottomDock { display: flex !important; }
+    html[data-view="mobile"] #kpiCards,
+    html[data-view="mobile"] #r4hKpis,
+    html[data-view="mobile"] #catDemandCards { grid-template-columns: repeat(1, minmax(0, 1fr)) !important; }
+    html[data-view="mobile"] #filterStrip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    html[data-view="mobile"] .card { border-radius: 16px !important; padding: 13px !important; }
+    html[data-view="mobile"] header { flex-direction: column !important; }
+    html[data-view="mobile"] #idnMapCard { width: 100% !important; }
+    html[data-theme="dark"] #btnViewMode {
+      background-color: rgba(99, 102, 241, 0.2) !important;
+      border-color: rgba(129, 140, 248, 0.4) !important;
+      color: #c7d2fe !important;
+    }
   </style>
 </head>
 <body class="text-[var(--foreground)] min-h-screen">
@@ -1120,6 +1164,10 @@
           <button id="btnTheme" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors" title="Ganti Tema Dark / Light">
             <svg id="themeIconSun" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             <span id="themeBtnLabel">Light</span>
+          </button>
+          <button id="btnViewMode" type="button" class="pill bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors font-semibold" title="Ubah tampilan Desktop / Mobile">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+            <span id="viewModeLabel">Mobile View</span>
           </button>
           <span id="dataFreshPill" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 sm:py-1.5 text-[10.5px] font-semibold whitespace-nowrap"></span>
           <div class="relative">
@@ -14667,6 +14715,41 @@ const RAW_DATA =
       window.dispatchEvent(new Event("themechange"));
     };
     applyTheme("light");
+    const btnViewMode = $("btnViewMode");
+    const viewModeLbl = $("viewModeLabel");
+    const applyViewMode = (mode, save) => {
+      const m = mode === "mobile" ? "mobile" : "desktop";
+      document.documentElement.setAttribute("data-view", m);
+      const vp = document.querySelector('meta[name="viewport"]');
+      if (vp) {
+        const isSmallScreen = Math.min(window.screen.width || 1024, window.screen.height || 1024) < 768;
+        if (m === "mobile") {
+          vp.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=5.0");
+        } else {
+          vp.setAttribute("content", isSmallScreen ? "width=960, minimum-scale=0.25, maximum-scale=5.0, user-scalable=yes" : "width=device-width, initial-scale=1.0");
+        }
+      }
+      if (viewModeLbl) viewModeLbl.textContent = m === "mobile" ? "Desktop View" : "Mobile View";
+      if (btnViewMode) {
+        btnViewMode.title = m === "mobile" ? "Ubah ke tampilan Desktop" : "Ubah ke tampilan Mobile";
+      }
+      if (save) {
+        try { localStorage.setItem("ibox_view_mode", m); } catch (_) {}
+      }
+      setTimeout(() => { window.dispatchEvent(new Event("resize")); }, 120);
+    };
+    (() => {
+      let saved = null;
+      try { saved = localStorage.getItem("ibox_view_mode"); } catch (_) {}
+      const initMode = (saved === "mobile" || saved === "desktop") ? saved : (window.innerWidth < 768 ? "mobile" : "desktop");
+      applyViewMode(initMode, false);
+    })();
+    if (btnViewMode) {
+      btnViewMode.addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-view") || "desktop";
+        applyViewMode(cur === "mobile" ? "desktop" : "mobile", true);
+      });
+    }
     const btnStorePdf = $("btnStoreExportPdf");
     if (btnStorePdf) {
       btnStorePdf.addEventListener("click", () => {
