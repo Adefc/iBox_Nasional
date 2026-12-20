@@ -861,12 +861,24 @@
     html[data-view="mobile"] #catDemandCards,
     html[data-view="mobile"] #boltKpis,
     html[data-view="mobile"] #opKpis,
+    html[data-view="mobile"] #opProviderGrid,
     html[data-view="mobile"] #medKpis,
     html[data-view="mobile"] #dosCatCards,
     html[data-view="mobile"] #rankAccKpis,
     html[data-view="mobile"] #rankTecKpis,
     html[data-view="mobile"] #rankOpKpis,
     html[data-view="mobile"] #execPriorityCard > div { grid-template-columns: repeat(1, minmax(0, 1fr)) !important; }
+    html[data-view="mobile"] #opProviderSection table th,
+    html[data-view="mobile"] #opProviderSection table td {
+      white-space: nowrap !important;
+      font-size: 11px !important;
+      padding: 6px 7px !important;
+    }
+    html[data-view="mobile"] #opProvStoreTable .sticky-col-2 {
+      min-width: 135px !important;
+      max-width: 155px !important;
+      white-space: normal !important;
+    }
     html[data-view="mobile"] #filterStrip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     html[data-view="mobile"] .card { border-radius: 16px !important; padding: 13px !important; }
     html[data-view="mobile"] header { flex-direction: column !important; }
