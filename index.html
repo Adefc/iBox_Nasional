@@ -13413,6 +13413,90 @@ const RAW_DATA =
     const skuN = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.n) || {};
     const { map: areaStkMap, donorsByAi } = getScopeAreaStockMap();
     const isAppleDevCat = (c) => c === "DEV:IPHONE" || c === "DEV:IPAD" || c === "DEV:MAC" || c === "DEV:WATCH" || c === "AIRPODS";
+    const catLblMap = { "DEV:IPHONE": "iPhone", "DEV:IPAD": "iPad", "DEV:MAC": "Mac", "AIRPODS": "AirPods", "DEV:WATCH": "Apple Watch" };
+    const extractAppleSeries = (desc, catLbl) => {
+      const u = String(desc || "").toUpperCase().replace(/^PO\s+/, "").trim();
+      if (catLbl === "iPhone") {
+        const m = u.match(/IPHONE\s+(DUO|AIR|SE|[0-9]+[A-Z]*)(?:\s+(PRO\s+MAX|PRO|PLUS|MINI|AIR))?/);
+        if (m) return `iPhone ${m[1]}${m[2] ? " " + m[2].replace(/\s+/g, " ") : ""}`.replace(/\bPRO MAX\b/i, "Pro Max").replace(/\bPRO\b/i, "Pro").replace(/\bPLUS\b/i, "Plus").replace(/\bDUO\b/i, "Duo").replace(/\bAIR\b/i, "Air");
+        return "iPhone Lainnya";
+      }
+      if (catLbl === "iPad") {
+        if (/IPAD\s+PRO/.test(u)) { const sz = u.match(/PRO\s+(11|13)/); return sz ? `iPad Pro ${sz[1]}"` : "iPad Pro"; }
+        if (/IPAD\s+AIR/.test(u)) { const sz = u.match(/AIR\s+(11|13)/); return sz ? `iPad Air ${sz[1]}"` : "iPad Air"; }
+        if (/IPAD\s+MINI/.test(u)) return "iPad Mini";
+        const gen = u.match(/IPAD\s+(\d+|A16)/);
+        return gen ? `iPad ${gen[1]}` : "iPad";
+      }
+      if (catLbl === "Mac") {
+        if (/MACBOOK\s+NEO|MB\s+NEO/.test(u)) return "MacBook Neo";
+        if (/MACBOOK\s+AIR|\bMBA\b/.test(u)) { const sz = u.match(/\b(13|15)\b/); return sz ? `MacBook Air ${sz[1]}"` : "MacBook Air"; }
+        if (/MACBOOK\s+PRO|\bMBP\b/.test(u)) { const sz = u.match(/\b(14|16)\b/); return sz ? `MacBook Pro ${sz[1]}"` : "MacBook Pro"; }
+        if (/\bIMAC\b/.test(u)) return "iMac";
+        if (/MAC\s+MINI/.test(u)) return "Mac Mini";
+        if (/MAC\s+STUDIO/.test(u)) return "Mac Studio";
+        return "Mac Lainnya";
+      }
+      if (catLbl === "AirPods") {
+        if (/AIRPODS\s+PRO/.test(u)) return "AirPods Pro";
+        if (/AIRPODS\s+MAX/.test(u)) return "AirPods Max";
+        if (/AIRPODS\s+5/.test(u)) return "AirPods 5";
+        if (/AIRPODS\s*\(?4/.test(u)) return "AirPods 4";
+        if (/^BEA/.test(u) || /BEATS/.test(u)) return "Beats";
+        return "AirPods Lainnya";
+      }
+      if (catLbl === "Apple Watch" || catLbl === "Watch") {
+        const mu = u.match(/ULTRA\s*([0-9]*)/);
+        if (mu) return `Watch Ultra${mu[1] ? " " + mu[1] : ""}`;
+        const ms = u.match(/\bS(1[0-9]|[7-9])\b/);
+        if (ms) return `Watch S${ms[1]}`;
+        const mse = u.match(/\bSE\s*([0-9]*)\b/);
+        if (mse) return `Watch SE${mse[1] ? " " + mse[1] : ""}`;
+        return "Watch Lainnya";
+      }
+      return catLbl;
+    };
+    const extractCap = (desc) => {
+      const m = String(desc || "").toUpperCase().match(/\b(64GB|128GB|256GB|512GB|1TB|2TB|4TB)\b/);
+      return m ? m[1] : "";
+    };
+    const findLocalAlt = (targetAi, targetDesc, targetCat, catLbl, stkMap) => {
+      const tSeries = extractAppleSeries(targetDesc, catLbl);
+      const tCap = extractCap(targetDesc);
+      const cands = [];
+      for (const [cAi, cQty] of stkMap.entries()) {
+        if (cQty <= 0 || cAi === targetAi) continue;
+        const cm = artCat[cAi];
+        if (!cm) continue;
+        if ((catNames[cm[3]] || "") !== targetCat) continue;
+        if (extractAppleSeries(cm[1], catLbl) !== tSeries) continue;
+        const cCap = extractCap(cm[1]);
+        const sameCap = !!(tCap && cCap && cCap === tCap);
+        let variant = String(cm[1] || "").replace(/^PO\s+/i, "").replace(/^APP\s+/i, "").trim();
+        if (cCap) {
+          const idxCap = variant.toUpperCase().indexOf(cCap);
+          if (idxCap >= 0) {
+            const afterCap = variant.slice(idxCap + cCap.length).replace(/^[\s\-/]+/, "").trim();
+            variant = sameCap ? (afterCap || variant) : `${cCap}${afterCap ? " " + afterCap : ""}`;
+          }
+        } else {
+          variant = variant.replace(/^IPHONE\s+/i, "").replace(/^IPAD\s+/i, "").replace(/^WATCH\s+/i, "").trim();
+        }
+        if (variant.length > 28) variant = variant.slice(0, 27) + "…";
+        cands.push({ sameCap, qty: cQty, variant, cCap, desc: cm[1] });
+      }
+      if (!cands.length) return null;
+      cands.sort((a, b) => (b.sameCap - a.sameCap) || (b.qty - a.qty));
+      const sameCapList = cands.filter((x) => x.sameCap);
+      const picked = (sameCapList.length ? sameCapList : cands).slice(0, 2);
+      const isSame = sameCapList.length > 0;
+      const joined = picked.map((x) => `${x.variant} (${x.qty})`).join(", ");
+      return {
+        sameCap: isSame,
+        text: isSame ? `Warna lain${tCap ? " " + tCap : ""}: ${joined}` : `Varian lain: ${joined}`,
+        shortText: isSame ? `${tCap ? tCap + " " : ""}${joined}` : joined
+      };
+    };
     const zeroDev = [];
     for (const m of filtered) {
       const sap = m.raw.sap;
@@ -13438,12 +13522,13 @@ const RAW_DATA =
         const cands = donorsByAi.get(ai) || [];
         const donor = cands.find((c) => c.sap !== sap && c.stk > 0 && c.dosRank > (stDosRaw || 0));
         if (!donor) continue;
-        const catLblMap = { "DEV:IPHONE": "iPhone", "DEV:IPAD": "iPad", "DEV:MAC": "Mac", "AIRPODS": "AirPods", "DEV:WATCH": "Apple Watch" };
+        const cLbl = catLblMap[cat] || cat;
+        const localAlt = findLocalAlt(ai, meta[1], cat, cLbl, stkMap);
         zeroDev.push({
           store: m.raw.n.replace(/^IBOX\s+/i, ""),
           sap,
           ai,
-          catLbl: catLblMap[cat] || cat,
+          catLbl: cLbl,
           desc: meta[1],
           stStk,
           stDos: stDosRaw,
@@ -13452,6 +13537,7 @@ const RAW_DATA =
           donorName: donor.store.replace(/^IBOX\s+/i, ""),
           donorStk: donor.stk,
           donorDos: donor.dos,
+          localAlt,
           score: (stStk === 0 ? 500 : 0) + (q60 * 12) + areaQ + storeUrgency - ((stDosRaw || 0) * 10)
         });
       }
@@ -13561,6 +13647,7 @@ const RAW_DATA =
                     <div class="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium leading-snug">
                       Ambil dari: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})
                     </div>
+                    ${x.localAlt ? `<div class="text-[10px] text-indigo-700 dark:text-indigo-300 font-medium leading-snug">💡 Tawarkan stok toko: <strong>${esc(x.localAlt.text)}</strong></div>` : ""}
                   </div>
                 `;
               }).join("");
@@ -13667,6 +13754,7 @@ const RAW_DATA =
                     <div class="text-[10.5px] text-emerald-700 dark:text-emerald-400 leading-snug">
                       Ambil: <strong>${esc(x.donorName)}</strong> <span class="text-slate-500 dark:text-slate-400">(Stok ${x.donorStk} · ${dDos})</span>
                     </div>
+                    ${x.localAlt ? `<div class="text-[10.5px] text-indigo-700 dark:text-indigo-300 leading-snug">💡 Tawarkan stok toko: <strong>${esc(x.localAlt.text)}</strong></div>` : `<div class="text-[10px] text-slate-400 leading-snug">Alternatif toko: kosong (perlu mutasi)</div>`}
                   </div>`;
               }).join("");
               return `
@@ -13680,11 +13768,12 @@ const RAW_DATA =
                       <thead>
                         <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10.5px] uppercase tracking-wider">
                           <th class="py-2 px-2.5 w-9 font-bold">#</th>
-                          <th class="py-2 px-2.5 min-w-[200px] font-bold">Material / SKU Device Apple</th>
+                          <th class="py-2 px-2.5 min-w-[190px] font-bold">Material / SKU Device Apple</th>
                           <th class="py-2 px-2.5 text-center whitespace-nowrap font-bold">Stok / DOS</th>
                           <th class="py-2 px-2.5 text-right whitespace-nowrap font-bold">Sales 60d</th>
                           <th class="py-2 px-2.5 text-right whitespace-nowrap font-bold">Stok Area</th>
-                          <th class="py-2 px-2.5 min-w-[195px] font-bold">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
+                          <th class="py-2 px-2.5 min-w-[185px] font-bold">Rekomendasi Ambil Dari</th>
+                          <th class="py-2 px-2.5 min-w-[185px] font-bold">Alternatif Stok Toko (Tawarkan)</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-200/80 dark:divide-slate-700/80">
@@ -13694,6 +13783,9 @@ const RAW_DATA =
                           const dosBadge = x.stStk === 0
                             ? `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10.5px] font-extrabold whitespace-nowrap">0 · DOS 0</span>`
                             : `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold whitespace-nowrap">${x.stStk} · ${fDos(x.stDos)}</span>`;
+                          const altCell = x.localAlt
+                            ? `<span class="font-semibold text-indigo-700 dark:text-indigo-300">💡 ${esc(x.localAlt.text)}</span>`
+                            : `<span class="text-[10.5px] text-slate-400">Kosong di toko</span>`;
                           return `
                             <tr class="${zebra}">
                               <td class="py-2 px-2.5 text-slate-500 dark:text-slate-400 font-medium">${idx + 1}</td>
@@ -13705,6 +13797,7 @@ const RAW_DATA =
                                 <span class="font-bold text-emerald-700 dark:text-emerald-400">${esc(x.donorName)}</span>
                                 <span class="text-[10.5px] text-slate-500 dark:text-slate-400 whitespace-nowrap"> (Stok ${x.donorStk} · ${dDos})</span>
                               </td>
+                              <td class="py-2 px-2.5 text-[11px]">${altCell}</td>
                             </tr>`;
                         }).join("")}
                       </tbody>
@@ -13759,48 +13852,7 @@ const RAW_DATA =
               }
               const isAllCatMatrix = detCat === "ALL";
               const isCatSeriesMatrix = !isAllCatMatrix && currentSortedStores.length > 1;
-              const extractSeries = (desc, catLbl) => {
-                const u = String(desc || "").toUpperCase().replace(/^PO\s+/, "").trim();
-                if (catLbl === "iPhone") {
-                  const m = u.match(/IPHONE\s+(DUO|AIR|SE|[0-9]+[A-Z]*)(?:\s+(PRO\s+MAX|PRO|PLUS|MINI|AIR))?/);
-                  if (m) return `iPhone ${m[1]}${m[2] ? " " + m[2].replace(/\s+/g, " ") : ""}`.replace(/\bPRO MAX\b/i, "Pro Max").replace(/\bPRO\b/i, "Pro").replace(/\bPLUS\b/i, "Plus").replace(/\bDUO\b/i, "Duo").replace(/\bAIR\b/i, "Air");
-                  return "iPhone Lainnya";
-                }
-                if (catLbl === "iPad") {
-                  if (/IPAD\s+PRO/.test(u)) { const sz = u.match(/PRO\s+(11|13)/); return sz ? `iPad Pro ${sz[1]}"` : "iPad Pro"; }
-                  if (/IPAD\s+AIR/.test(u)) { const sz = u.match(/AIR\s+(11|13)/); return sz ? `iPad Air ${sz[1]}"` : "iPad Air"; }
-                  if (/IPAD\s+MINI/.test(u)) return "iPad Mini";
-                  const gen = u.match(/IPAD\s+(\d+|A16)/);
-                  return gen ? `iPad ${gen[1]}` : "iPad";
-                }
-                if (catLbl === "Mac") {
-                  if (/MACBOOK\s+NEO|MB\s+NEO/.test(u)) return "MacBook Neo";
-                  if (/MACBOOK\s+AIR|\bMBA\b/.test(u)) { const sz = u.match(/\b(13|15)\b/); return sz ? `MacBook Air ${sz[1]}"` : "MacBook Air"; }
-                  if (/MACBOOK\s+PRO|\bMBP\b/.test(u)) { const sz = u.match(/\b(14|16)\b/); return sz ? `MacBook Pro ${sz[1]}"` : "MacBook Pro"; }
-                  if (/\bIMAC\b/.test(u)) return "iMac";
-                  if (/MAC\s+MINI/.test(u)) return "Mac Mini";
-                  if (/MAC\s+STUDIO/.test(u)) return "Mac Studio";
-                  return "Mac Lainnya";
-                }
-                if (catLbl === "AirPods") {
-                  if (/AIRPODS\s+PRO/.test(u)) return "AirPods Pro";
-                  if (/AIRPODS\s+MAX/.test(u)) return "AirPods Max";
-                  if (/AIRPODS\s+5/.test(u)) return "AirPods 5";
-                  if (/AIRPODS\s*\(?4/.test(u)) return "AirPods 4";
-                  if (/^BEA/.test(u) || /BEATS/.test(u)) return "Beats";
-                  return "AirPods Lainnya";
-                }
-                if (catLbl === "Apple Watch") {
-                  const mu = u.match(/ULTRA\s*([0-9]*)/);
-                  if (mu) return `Watch Ultra${mu[1] ? " " + mu[1] : ""}`;
-                  const ms = u.match(/\bS(1[0-9]|[7-9])\b/);
-                  if (ms) return `Watch S${ms[1]}`;
-                  const mse = u.match(/\bSE\s*([0-9]*)\b/);
-                  if (mse) return `Watch SE${mse[1] ? " " + mse[1] : ""}`;
-                  return "Watch Lainnya";
-                }
-                return catLbl;
-              };
+              const extractSeries = extractAppleSeries;
 
               // Conflict-free smart allocation across ALL stores for Matrix modes (highest 60d sales wins limited stock first)
               const matrixAlloc = new Map(); // key: `${stName}||${colKey}` -> allocated item
@@ -13817,7 +13869,9 @@ const RAW_DATA =
                 for (const r of scopePool) {
                   detReqCntByAi.set(r.ai, (detReqCntByAi.get(r.ai) || 0) + 1);
                   const colKey = isAllCatMatrix ? r.catLbl : extractSeries(r.desc, r.catLbl);
-                  rawByStoreCol.set(`${r.store}||${colKey}`, true);
+                  const rcKey = `${r.store}||${colKey}`;
+                  const prevRaw = rawByStoreCol.get(rcKey);
+                  if (!prevRaw || r.q60 > prevRaw.q60) rawByStoreCol.set(rcKey, r);
                   if (isCatSeriesMatrix) seriesVol.set(colKey, (seriesVol.get(colKey) || 0) + (r.q60 || 0));
                 }
                 if (isCatSeriesMatrix) {
@@ -13863,7 +13917,7 @@ const RAW_DATA =
 
               const matrixCols = isAllCatMatrix ? catOrder : seriesCols;
               const isMatrixMode = isAllCatMatrix || isCatSeriesMatrix;
-              const finalW = isMatrixMode ? Math.min(1820, Math.max(1220, 155 + (matrixCols.length * 195))) : 1140;
+              const finalW = isMatrixMode ? Math.min(1820, Math.max(1220, 155 + (matrixCols.length * 195))) : 1240;
               sandbox = document.createElement("div");
               sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:${finalW}px;overflow:visible;zoom:1;`;
               const sheet = document.createElement("div");
@@ -13897,8 +13951,15 @@ const RAW_DATA =
                           ${matrixCols.map((c) => {
                             const top1 = matrixAlloc.get(`${stName}||${c}`);
                             if (!top1) {
-                              const hadRaw = rawByStoreCol.has(`${stName}||${c}`);
-                              const emptyTxt = hadRaw ? "Teralokasi" : "—";
+                              const rawTop = rawByStoreCol.get(`${stName}||${c}`);
+                              if (rawTop && rawTop.localAlt) {
+                                return `
+                                  <td style="padding:7px 7px;vertical-align:top;border-right:1px solid ${bdr};">
+                                    <div style="display:block;font-size:9px;color:${mut};margin-bottom:2px;">Stok area teralokasi</div>
+                                    <div style="display:block;font-size:9.5px;color:${isDark ? "#a5b4fc" : "#4338ca"};font-weight:700;line-height:1.3;">💡 Tawarkan: ${esc(rawTop.localAlt.shortText)}</div>
+                                  </td>`;
+                              }
+                              const emptyTxt = rawTop ? "Teralokasi" : "—";
                               return `<td style="padding:8px 7px;vertical-align:middle;text-align:center;border-right:1px solid ${bdr};color:${mut};font-size:9.5px;">${emptyTxt}</td>`;
                             }
                             const dDos = (top1.donorDos === null || top1.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(top1.donorDos)}`;
@@ -13907,11 +13968,15 @@ const RAW_DATA =
                               : `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:9px;font-weight:800;white-space:nowrap;">Stok ${top1.stStk} · ${fDos(top1.stDos)}</span>`;
                             const prioTag = top1.totalReq > 1 ? ` · <strong style="color:${isDark ? "#93c5fd" : "#1d4ed8"};">#${top1.prioRank}/${top1.totalReq}</strong>` : "";
                             const skuShort = isCatSeriesMatrix ? top1.desc.replace(/^IPHONE\s+/i, "") : top1.desc;
+                            const altLine = top1.localAlt
+                              ? `<div style="display:block;font-size:9px;color:${isDark ? "#a5b4fc" : "#4338ca"};font-weight:600;line-height:1.3;margin-top:2px;">💡 Alt: ${esc(top1.localAlt.shortText)}</div>`
+                              : "";
                             return `
                               <td style="padding:7px 7px;vertical-align:top;border-right:1px solid ${bdr};">
                                 <div style="display:block;font-size:10px;font-weight:700;color:${fg};line-height:1.35;margin-bottom:3px;word-break:break-word;">${esc(skuShort)}</div>
                                 <div style="display:block;font-size:9.5px;color:${mut};line-height:1.35;margin-bottom:2px;">${dosPill} · 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${fNum(top1.q60)}</strong> · Area: <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${fNum(top1.areaQ)}</strong>${prioTag}</div>
                                 <div style="display:block;font-size:9.5px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.3;">Ambil: <strong>${esc(top1.donorName)}</strong> (${top1.donorStk} · ${dDos})</div>
+                                ${altLine}
                               </td>`;
                           }).join("")}
                         </tr>`;
@@ -13933,32 +13998,37 @@ const RAW_DATA =
                       </div>
                       <table style="width:100%;border-collapse:collapse;background:${tblBg};border:1px solid ${bdr};font-size:11.5px;line-height:1.4;">
                         <thead>
-                          <tr style="background:${theadBg};border-bottom:1.5px solid ${bdr};color:${mut};font-size:10.5px;text-transform:uppercase;">
-                            <th style="padding:7px 9px;text-align:left;width:34px;font-weight:800;">#</th>
-                            <th style="padding:7px 9px;text-align:left;font-weight:800;">Material / SKU Device Apple</th>
-                            <th style="padding:7px 9px;text-align:center;width:105px;white-space:nowrap;font-weight:800;">Stok / DOS</th>
-                            <th style="padding:7px 9px;text-align:right;width:78px;white-space:nowrap;font-weight:800;">Sales 60d</th>
-                            <th style="padding:7px 9px;text-align:right;width:78px;white-space:nowrap;font-weight:800;">Stok Area</th>
-                            <th style="padding:7px 9px;text-align:left;width:320px;font-weight:800;">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
+                          <tr style="background:${theadBg};border-bottom:1.5px solid ${bdr};color:${mut};font-size:10px;text-transform:uppercase;">
+                            <th style="padding:7px 8px;text-align:left;width:30px;font-weight:800;">#</th>
+                            <th style="padding:7px 8px;text-align:left;font-weight:800;">Material / SKU Device Apple</th>
+                            <th style="padding:7px 8px;text-align:center;width:96px;white-space:nowrap;font-weight:800;">Stok / DOS</th>
+                            <th style="padding:7px 8px;text-align:right;width:68px;white-space:nowrap;font-weight:800;">60d</th>
+                            <th style="padding:7px 8px;text-align:right;width:68px;white-space:nowrap;font-weight:800;">Area</th>
+                            <th style="padding:7px 8px;text-align:left;width:255px;font-weight:800;">Rekomendasi Ambil Dari</th>
+                            <th style="padding:7px 8px;text-align:left;width:255px;font-weight:800;">Alternatif Stok Toko (Tawarkan)</th>
                           </tr>
                         </thead>
                         <tbody>
                           ${list.map((x, idx) => {
                             const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
                             const dosPill = x.stStk === 0
-                              ? `<span style="display:inline-block;padding:1.5px 8px;border-radius:999px;background:${isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6"};color:${isDark ? "#fda4af" : "#be123c"};font-size:10.5px;font-weight:800;white-space:nowrap;">0 · DOS 0</span>`
-                              : `<span style="display:inline-block;padding:1.5px 8px;border-radius:999px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:10.5px;font-weight:800;white-space:nowrap;">${x.stStk} · ${fDos(x.stDos)}</span>`;
+                              ? `<span style="display:inline-block;padding:1.5px 8px;border-radius:999px;background:${isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6"};color:${isDark ? "#fda4af" : "#be123c"};font-size:10px;font-weight:800;white-space:nowrap;">0 · DOS 0</span>`
+                              : `<span style="display:inline-block;padding:1.5px 8px;border-radius:999px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:10px;font-weight:800;white-space:nowrap;">${x.stStk} · ${fDos(x.stDos)}</span>`;
+                            const altCell = x.localAlt
+                              ? `<span style="font-weight:700;color:${isDark ? "#a5b4fc" : "#4338ca"};">💡 ${esc(x.localAlt.text)}</span>`
+                              : `<span style="font-size:10px;color:${mut};">Kosong di toko</span>`;
                             return `
                               <tr style="background:${idx % 2 === 1 ? zebraBg : tblBg};border-top:1px solid ${bdr};">
-                                <td style="padding:6px 9px;color:${mut};vertical-align:top;">${idx + 1}</td>
-                                <td style="padding:6px 9px;font-weight:700;color:${fg};vertical-align:top;">${esc(x.desc)}</td>
-                                <td style="padding:6px 9px;text-align:center;vertical-align:top;white-space:nowrap;">${dosPill}</td>
-                                <td style="padding:6px 9px;text-align:right;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};white-space:nowrap;vertical-align:top;">${fNum(x.q60)}</td>
-                                <td style="padding:6px 9px;text-align:right;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};white-space:nowrap;vertical-align:top;">${fNum(x.areaQ)}</td>
-                                <td style="padding:6px 9px;vertical-align:top;">
+                                <td style="padding:6px 8px;color:${mut};vertical-align:top;">${idx + 1}</td>
+                                <td style="padding:6px 8px;font-weight:700;color:${fg};vertical-align:top;">${esc(x.desc)}</td>
+                                <td style="padding:6px 8px;text-align:center;vertical-align:top;white-space:nowrap;">${dosPill}</td>
+                                <td style="padding:6px 8px;text-align:right;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};white-space:nowrap;vertical-align:top;">${fNum(x.q60)}</td>
+                                <td style="padding:6px 8px;text-align:right;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};white-space:nowrap;vertical-align:top;">${fNum(x.areaQ)}</td>
+                                <td style="padding:6px 8px;vertical-align:top;">
                                   <span style="font-weight:700;color:${isDark ? "#6ee7b7" : "#047857"};">${esc(x.donorName)}</span>
-                                  <span style="font-size:10.5px;color:${mut};white-space:nowrap;"> (Stok ${x.donorStk} · ${dDos})</span>
+                                  <span style="font-size:10px;color:${mut};white-space:nowrap;"> (${x.donorStk} · ${dDos})</span>
                                 </td>
+                                <td style="padding:6px 8px;font-size:10.5px;vertical-align:top;">${altCell}</td>
                               </tr>`;
                           }).join("")}
                         </tbody>
@@ -14183,6 +14253,7 @@ const RAW_DATA =
             const areaQ = areaStkMap.get(ai) || 0;
             if (areaQ <= 0) continue;
             demandCountByAi.set(ai, (demandCountByAi.get(ai) || 0) + 1);
+            const localAlt = isAppleDevCat(cat) ? findLocalAlt(ai, meta[1], cat, catLbl, stkMap) : null;
             allUrgentDemands.push({
               sap,
               sName,
@@ -14192,7 +14263,8 @@ const RAW_DATA =
               stStk,
               stDos: stDos || 0,
               q60,
-              areaQ
+              areaQ,
+              localAlt
             });
           }
         }
@@ -14278,6 +14350,9 @@ const RAW_DATA =
                     const dosBg = x.stStk === 0 ? (isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6") : (isDark ? "rgba(245,158,11,0.22)" : "#fef3c7");
                     const dosFg = x.stStk === 0 ? (isDark ? "#fda4af" : "#be123c") : (isDark ? "#fcd34d" : "#b45309");
                     const prioTag = x.totalReq > 1 ? ` · <strong style="color:${isDark ? "#93c5fd" : "#1d4ed8"};">Prioritas #${x.prioRank}/${x.totalReq} toko</strong>` : "";
+                    const altLine = x.localAlt
+                      ? `<div style="display:block;font-size:9.5px;color:${isDark ? "#a5b4fc" : "#4338ca"};font-weight:600;line-height:1.35;margin-top:2px;">💡 Alt. Toko: <strong>${esc(x.localAlt.text)}</strong></div>`
+                      : "";
                     return `
                       <div style="display:block;${idx ? `border-top:1px dashed ${bdr};padding-top:7px;margin-top:7px;` : ""}">
                         <div style="display:block;margin-bottom:3px;line-height:1.3;">
@@ -14286,6 +14361,7 @@ const RAW_DATA =
                         <div style="display:block;font-size:11px;font-weight:700;color:${fg};line-height:1.4;margin-bottom:3px;word-break:break-word;">${idx + 1}. ${esc(x.desc)}</div>
                         <div style="display:block;font-size:10px;color:${mut};line-height:1.35;margin-bottom:2px;">Sales 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${x.q60}</strong> · Stok Area: <strong style="color:${isDark ? "#6ee7b7" : "#059669"};">${x.areaQ}</strong>${prioTag}</div>
                         <div style="display:block;font-size:10px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.35;">Ambil: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})</div>
+                        ${altLine}
                       </div>`;
                   }).join("")}
                 </div>
