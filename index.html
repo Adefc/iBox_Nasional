@@ -3428,6 +3428,32 @@
     </div>
   </div>
 
+  <!-- Fullscreen Detail Modal: Stok Potensial Device Apple by Store & Category -->
+  <div id="execStkDetailModal" class="hidden fixed inset-0 z-[88] bg-slate-950/70 backdrop-blur-sm overflow-y-auto p-2 sm:p-4">
+    <div id="execStkDetCaptureArea" class="card table-card w-full max-w-5xl mx-auto p-3.5 sm:p-5 space-y-3 shadow-2xl !rounded-2xl my-2">
+      <div class="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border)] pb-3">
+        <div class="min-w-0">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📦 Detail Stok Potensial Device Apple (By Store &amp; Category)</h3>
+          <p id="execStkDetMeta" class="text-[11px] text-[var(--muted-foreground)] mt-0.5"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <select id="execStkDetStoreSel" class="ctrl no-cap !h-[30px] !text-[11px] max-w-[190px]"></select>
+          <button id="btnCapExecStkDetail" type="button" class="btn-fs btn-cap-hd">📷 Capture HD</button>
+          <button id="btnCloseExecStkDetail" type="button" class="btn-fs">✕ Tutup</button>
+        </div>
+      </div>
+      <div class="no-cap flex flex-wrap items-center gap-1.5">
+        <button type="button" data-detcat="ALL" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Semua</button>
+        <button type="button" data-detcat="iPhone" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">iPhone</button>
+        <button type="button" data-detcat="iPad" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">iPad</button>
+        <button type="button" data-detcat="Mac" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Mac</button>
+        <button type="button" data-detcat="AirPods" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">AirPods</button>
+        <button type="button" data-detcat="Apple Watch" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Apple Watch</button>
+      </div>
+      <div id="execStkDetBody" class="space-y-3"></div>
+    </div>
+  </div>
+
   <!-- Floating Back-to-Top Button & Global Toast -->
   <button id="btnBackToTop" type="button" title="Kembali ke atas" aria-label="Kembali ke atas" class="hidden fixed right-3.5 bottom-20 md:bottom-6 z-40 w-10 h-10 rounded-full bg-slate-900/90 text-white shadow-xl border border-white/20 flex items-center justify-center text-base font-bold cursor-pointer hover:bg-orange-600 transition-all">↑</button>
   <div id="appToast" role="status" aria-live="polite" class="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[99] opacity-0 translate-y-2 transition-all duration-200 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold shadow-2xl border border-white/15 whitespace-nowrap"></div>
@@ -13326,9 +13352,11 @@ const RAW_DATA =
         const cands = donorsByAi.get(ai) || [];
         const donor = cands.find((c) => c.sap !== sap && c.stk > 0);
         if (!donor) continue;
+        const catLblMap = { "DEV:IPHONE": "iPhone", "DEV:IPAD": "iPad", "DEV:MAC": "Mac", "AIRPODS": "AirPods", "DEV:WATCH": "Apple Watch" };
         zeroDev.push({
           store: m.raw.n.replace(/^IBOX\s+/i, ""),
           sap,
+          catLbl: catLblMap[cat] || cat,
           desc: meta[1],
           q60,
           areaQ,
@@ -13411,10 +13439,13 @@ const RAW_DATA =
         <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-1.5 flex-wrap">
             <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok Potensial Device (${filteredStk.length})</div>
-            <select id="execStkStoreFilter" class="text-[10.5px] font-semibold rounded-full border border-emerald-300 bg-white/90 dark:bg-slate-900/70 px-2 py-0.5 max-w-[165px] cursor-pointer">
-              <option value="ALL">Semua Store (${zeroDev.length})</option>
-              ${stkStoreOpts.map((o) => `<option value="${esc(o.sap)}" ${selStkStore === o.sap ? "selected" : ""}>${esc(o.store)} (${o.cnt})</option>`).join("")}
-            </select>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <select id="execStkStoreFilter" class="text-[10.5px] font-semibold rounded-full border border-emerald-300 bg-white/90 dark:bg-slate-900/70 px-2 py-0.5 max-w-[155px] cursor-pointer">
+                <option value="ALL">Semua Store (${zeroDev.length})</option>
+                ${stkStoreOpts.map((o) => `<option value="${esc(o.sap)}" ${selStkStore === o.sap ? "selected" : ""}>${esc(o.store)} (${o.cnt})</option>`).join("")}
+              </select>
+              <button id="btnExecStkDetail" type="button" class="text-[10.5px] font-bold rounded-full border border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700 px-2.5 py-0.5 cursor-pointer whitespace-nowrap">🔍 Lihat Detail</button>
+            </div>
           </div>
           <div class="max-h-[250px] overflow-y-auto pr-1 space-y-1">
             ${topStk.length ? (() => {
@@ -13458,6 +13489,120 @@ const RAW_DATA =
       stkSel.addEventListener("change", () => {
         STATE.execStkStore = stkSel.value;
         renderExecPriority(getFilteredStores());
+      });
+    }
+    const btnStkDet = $("btnExecStkDetail");
+    if (btnStkDet) {
+      btnStkDet.addEventListener("click", () => {
+        const modal = $("execStkDetailModal");
+        if (!modal) return;
+        let detStore = selStkStore;
+        let detCat = "ALL";
+        const catOrder = ["iPhone", "iPad", "Mac", "AirPods", "Apple Watch"];
+        const catBadgeCls = {
+          "iPhone": "bg-blue-500/15 text-blue-700 dark:text-blue-300",
+          "iPad": "bg-teal-500/15 text-teal-700 dark:text-teal-300",
+          "Mac": "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
+          "AirPods": "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+          "Apple Watch": "bg-pink-500/15 text-pink-700 dark:text-pink-300"
+        };
+        const renderDetBody = () => {
+          const storeSelEl = $("execStkDetStoreSel");
+          if (storeSelEl) {
+            storeSelEl.innerHTML = `<option value="ALL">Semua Store (${zeroDev.length})</option>` +
+              stkStoreOpts.map((o) => `<option value="${esc(o.sap)}" ${detStore === o.sap ? "selected" : ""}>${esc(o.store)} (${o.cnt})</option>`).join("");
+          }
+          modal.querySelectorAll("[data-detcat]").forEach((b) => {
+            const active = b.dataset.detcat === detCat;
+            b.classList.toggle("bg-emerald-600", active);
+            b.classList.toggle("text-white", active);
+            b.classList.toggle("border-emerald-600", active);
+          });
+          const rows = zeroDev.filter((x) => (detStore === "ALL" || x.sap === detStore) && (detCat === "ALL" || x.catLbl === detCat));
+          const byStore = new Map();
+          for (const r of rows) {
+            if (!byStore.has(r.store)) byStore.set(r.store, new Map());
+            const cm = byStore.get(r.store);
+            if (!cm.has(r.catLbl)) cm.set(r.catLbl, []);
+            cm.get(r.catLbl).push(r);
+          }
+          const sortedStores = [...byStore.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+          const metaEl = $("execStkDetMeta");
+          if (metaEl) {
+            const stLbl = detStore === "ALL" ? `${sortedStores.length} Store` : ((stkStoreCounts.get(detStore) && stkStoreCounts.get(detStore).store) || detStore);
+            metaEl.textContent = `${stLbl} · Kategori: ${detCat === "ALL" ? "Semua Device Apple" : detCat} · ${rows.length} SKU stok 0 (DOS 0) tersedia di Area`;
+          }
+          const bodyEl = $("execStkDetBody");
+          if (!bodyEl) return;
+          bodyEl.innerHTML = sortedStores.length ? sortedStores.map(([stName, cm]) => {
+            const totalSt = [...cm.values()].reduce((a, l) => a + l.length, 0);
+            const catBlocks = catOrder.filter((c) => cm.has(c)).map((c) => {
+              const list = cm.get(c).sort((a, b) => (b.q60 - a.q60) || (b.areaQ - a.areaQ));
+              return `
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2 py-0.5 rounded-md text-[10.5px] font-bold ${catBadgeCls[c] || "bg-slate-100 text-slate-700"}">${esc(c)} (${list.length} SKU)</span>
+                  </div>
+                  <div class="overflow-x-auto rounded-lg border border-[var(--border)]">
+                    <table class="w-full text-left border-collapse text-[11px] tabular-nums">
+                      <thead>
+                        <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                          <th class="py-1.5 px-2 w-8">#</th>
+                          <th class="py-1.5 px-2 min-w-[210px]">Material / SKU Device Apple</th>
+                          <th class="py-1.5 px-2 text-right whitespace-nowrap">Sales 60d</th>
+                          <th class="py-1.5 px-2 text-right whitespace-nowrap">Stok Area</th>
+                          <th class="py-1.5 px-2 min-w-[180px]">Rekomendasi Ambil Dari (DOS Tertinggi)</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-[var(--border)]">
+                        ${list.map((x, idx) => {
+                          const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                          return `
+                            <tr>
+                              <td class="py-1.5 px-2 text-[var(--muted-foreground)]">${idx + 1}</td>
+                              <td class="py-1.5 px-2 font-semibold text-slate-900">${esc(x.desc)}</td>
+                              <td class="py-1.5 px-2 text-right font-bold text-rose-600 whitespace-nowrap">${fNum(x.q60)}</td>
+                              <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${fNum(x.areaQ)}</td>
+                              <td class="py-1.5 px-2">
+                                <span class="font-bold text-emerald-700">${esc(x.donorName)}</span>
+                                <span class="text-[10px] text-[var(--muted-foreground)]"> (Stok ${x.donorStk} · ${dDos})</span>
+                              </td>
+                            </tr>`;
+                        }).join("")}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>`;
+            }).join("");
+            return `
+              <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/40 p-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
+                  <div class="text-xs font-extrabold text-slate-900">🏪 ${esc(stName)}</div>
+                  <span class="pill bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${totalSt} SKU Kosong</span>
+                </div>
+                ${catBlocks}
+              </div>`;
+          }).join("") : `<div class="py-8 text-center text-xs text-[var(--muted-foreground)]">Tidak ada SKU Device Apple kosong pada filter ini.</div>`;
+        };
+        const storeSelEl = $("execStkDetStoreSel");
+        if (storeSelEl) storeSelEl.onchange = () => { detStore = storeSelEl.value; renderDetBody(); };
+        modal.querySelectorAll("[data-detcat]").forEach((b) => {
+          b.onclick = () => { detCat = b.dataset.detcat; renderDetBody(); };
+        });
+        const closeBtn = $("btnCloseExecStkDetail");
+        if (closeBtn) closeBtn.onclick = () => modal.classList.add("hidden");
+        modal.onclick = (e) => { if (e.target === modal) modal.classList.add("hidden"); };
+        const capDetBtn = $("btnCapExecStkDetail");
+        if (capDetBtn) {
+          capDetBtn.onclick = () => {
+            const cardEl = $("execStkDetCaptureArea");
+            if (cardEl && typeof window.captureCardHD === "function") {
+              window.captureCardHD(cardEl, capDetBtn);
+            }
+          };
+        }
+        renderDetBody();
+        modal.classList.remove("hidden");
       });
     }
     const btnCapExec = $("btnCapExecPriority");
@@ -16120,7 +16265,7 @@ const RAW_DATA =
         const clone = card.cloneNode(true);
         clone.classList.remove("is-fullscreen");
         clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;opacity:1;`;
-        clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd").forEach((b) => b.remove());
+        clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd, .no-cap").forEach((b) => b.remove());
         clone.querySelectorAll(".mobile-cards-wrap").forEach((m) => { m.style.display = "none"; });
         clone.querySelectorAll(".desktop-tbl-wrap, .scroll-x").forEach((s) => {
           s.style.display = "block";
