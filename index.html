@@ -886,6 +886,18 @@
       border-color: rgba(129, 140, 248, 0.4) !important;
       color: #c7d2fe !important;
     }
+    .cap-hd-sandbox { zoom: 1 !important; }
+    .cap-hd-sandbox .mobile-cards-wrap { display: none !important; }
+    .cap-hd-sandbox .desktop-tbl-wrap,
+    .cap-hd-sandbox .scroll-x { display: block !important; overflow: visible !important; max-height: none !important; width: max-content !important; min-width: 100% !important; }
+    .cap-hd-sandbox .sticky-col,
+    .cap-hd-sandbox .sticky-col-idx,
+    .cap-hd-sandbox .sticky-col-2,
+    .cap-hd-sandbox thead,
+    .cap-hd-sandbox thead th { position: static !important; box-shadow: none !important; }
+    .cap-hd-sandbox .btn-fs,
+    .cap-hd-sandbox .btn-pdf-tbl,
+    .cap-hd-sandbox .btn-cap-hd { display: none !important; }
   </style>
 </head>
 <body class="text-[var(--foreground)] min-h-screen">
@@ -15686,31 +15698,54 @@ const RAW_DATA =
         capBtn.type = "button";
         capBtn.className = "btn-fs btn-cap-hd";
         capBtn.textContent = "📷 Capture HD";
-        capBtn.title = "Capture tabel HD untuk paste ke WhatsApp";
+        capBtn.title = "Capture tabel HD penuh untuk paste ke WhatsApp";
         capBtn.addEventListener("click", async () => {
           const card = capBtn.closest(".table-card");
           if (!card) return;
           const orig = capBtn.textContent;
           capBtn.textContent = "⏳ Capturing...";
           capBtn.disabled = true;
-          const isFs = card.classList.contains("is-fullscreen");
-          const scrollers = isFs ? [] : [...card.querySelectorAll(".scroll-x")];
-          const prevStyles = scrollers.map((el) => [el.style.overflow, el.style.maxHeight]);
-          scrollers.forEach((el) => { el.style.overflow = "visible"; el.style.maxHeight = "none"; });
-          const hideBtns = [...card.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd")];
-          const prevVis = hideBtns.map((b) => b.style.visibility);
-          hideBtns.forEach((b) => { b.style.visibility = "hidden"; });
+          const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+          const bgCol = isDark ? "#0f172a" : "#ffffff";
+          const prevBodyZoom = document.body.style.zoom;
+          let sandbox = null;
           try {
             const lib = await loadLib();
-            const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-            const w = isFs ? card.clientWidth : card.scrollWidth;
-            const h = isFs ? card.clientHeight : card.scrollHeight;
-            const blob = await lib.toBlob(card, {
-              pixelRatio: 3,
-              backgroundColor: isDark ? "#0f172a" : "#ffffff",
-              width: w,
-              height: h,
-              style: { margin: "0" }
+            document.body.style.zoom = "1";
+            sandbox = document.createElement("div");
+            sandbox.className = "cap-hd-sandbox";
+            sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;`;
+            const clone = card.cloneNode(true);
+            clone.classList.remove("is-fullscreen");
+            clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;`;
+            clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd").forEach((b) => b.remove());
+            clone.querySelectorAll(".mobile-cards-wrap").forEach((m) => { m.style.display = "none"; });
+            clone.querySelectorAll(".desktop-tbl-wrap, .scroll-x").forEach((s) => {
+              s.style.display = "block";
+              s.style.overflow = "visible";
+              s.style.maxHeight = "none";
+              s.style.width = "max-content";
+              s.style.minWidth = "100%";
+            });
+            clone.querySelectorAll("table").forEach((t) => {
+              t.style.width = "max-content";
+              t.style.minWidth = "100%";
+            });
+            sandbox.appendChild(clone);
+            document.body.appendChild(sandbox);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const tblWidths = [...clone.querySelectorAll("table")].map((t) => Math.ceil(t.scrollWidth) + 40);
+            const finalW = Math.ceil(Math.max(clone.scrollWidth, ...tblWidths, 960));
+            clone.style.width = `${finalW}px`;
+            await new Promise((r) => requestAnimationFrame(r));
+            const finalH = Math.ceil(clone.scrollHeight);
+            const pxRatio = (finalW * finalH) > 2800000 ? 2 : 3;
+            const blob = await lib.toBlob(clone, {
+              pixelRatio: pxRatio,
+              backgroundColor: bgCol,
+              width: finalW,
+              height: finalH,
+              style: { margin: "0", transform: "none" }
             });
             let copied = false;
             if (navigator.clipboard && window.ClipboardItem) {
@@ -15728,11 +15763,12 @@ const RAW_DATA =
             capBtn.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
             setTimeout(() => { capBtn.textContent = orig; }, 2000);
           } catch (e) {
+            console.error("Capture HD error:", e);
             capBtn.textContent = "✕ Gagal";
             setTimeout(() => { capBtn.textContent = orig; }, 2000);
           } finally {
-            hideBtns.forEach((b, i) => { b.style.visibility = prevVis[i]; });
-            scrollers.forEach((el, i) => { el.style.overflow = prevStyles[i][0]; el.style.maxHeight = prevStyles[i][1]; });
+            if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
+            document.body.style.zoom = prevBodyZoom;
             capBtn.disabled = false;
           }
         });
