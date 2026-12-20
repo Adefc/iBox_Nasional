@@ -13442,6 +13442,7 @@ const RAW_DATA =
         zeroDev.push({
           store: m.raw.n.replace(/^IBOX\s+/i, ""),
           sap,
+          ai,
           catLbl: catLblMap[cat] || cat,
           desc: meta[1],
           stStk,
@@ -13763,6 +13764,47 @@ const RAW_DATA =
               const sheet = document.createElement("div");
               sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:20px 22px 16px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.38;`;
 
+              // Conflict-free smart allocation across ALL stores for All-Category Matrix (highest 60d sales wins limited stock first)
+              const matrixAlloc = new Map(); // key: `${stName}||${catLbl}` -> allocated item
+              if (isAllCatMatrix) {
+                const detDonorPool = new Map();
+                for (const [ai, list] of donorsByAi.entries()) {
+                  detDonorPool.set(ai, list.map((d) => ({ ...d, avail: d.stk })));
+                }
+                const detReqCntByAi = new Map();
+                for (const r of zeroDev) detReqCntByAi.set(r.ai, (detReqCntByAi.get(r.ai) || 0) + 1);
+                const sortedAll = [...zeroDev].sort((a, b) =>
+                  (b.q60 - a.q60) ||
+                  ((a.stStk === 0 ? 0 : 1) - (b.stStk === 0 ? 0 : 1)) ||
+                  ((a.stDos || 0) - (b.stDos || 0)) ||
+                  (b.areaQ - a.areaQ)
+                );
+                const detAllocRankByAi = new Map();
+                for (const d of sortedAll) {
+                  const key = `${d.store}||${d.catLbl}`;
+                  if (matrixAlloc.has(key)) continue;
+                  const pool = detDonorPool.get(d.ai) || [];
+                  const donor = pool.find((c) =>
+                    c.sap !== d.sap &&
+                    c.avail > 0 &&
+                    c.dosRank > (d.stDos || 0) &&
+                    (c.avail > 1 || d.q60 > c.s60)
+                  );
+                  if (!donor) continue;
+                  donor.avail -= 1;
+                  const rankIdx = (detAllocRankByAi.get(d.ai) || 0) + 1;
+                  detAllocRankByAi.set(d.ai, rankIdx);
+                  matrixAlloc.set(key, {
+                    ...d,
+                    donorName: donor.store.replace(/^IBOX\s+/i, ""),
+                    donorStk: donor.stk,
+                    donorDos: donor.dos,
+                    prioRank: rankIdx,
+                    totalReq: detReqCntByAi.get(d.ai) || 1
+                  });
+                }
+              }
+
               const bodyHtml = isAllCatMatrix ? (currentSortedStores.length ? `
                 <table style="width:100%;border-collapse:collapse;background:${tblBg};border:1px solid ${bdr};font-size:10.5px;table-layout:fixed;">
                   <thead>
@@ -13787,19 +13829,21 @@ const RAW_DATA =
                             <div style="font-size:9.5px;color:${mut};margin-top:3px;line-height:1.3;">${allStRows.length} SKU (${zSt} DOS 0 · ${lSt} &lt;5h)</div>
                           </td>
                           ${catOrder.map((c) => {
-                            const rawList = cm.get(c);
-                            if (!rawList || !rawList.length) {
-                              return `<td style="padding:8px 8px;vertical-align:middle;text-align:center;border-right:1px solid ${bdr};color:${mut};font-size:10px;">✓ Aman</td>`;
+                            const top1 = matrixAlloc.get(`${stName}||${c}`);
+                            if (!top1) {
+                              const rawList = cm.get(c);
+                              const emptyTxt = (rawList && rawList.length) ? "Stok area teralokasi" : "✓ Aman";
+                              return `<td style="padding:8px 8px;vertical-align:middle;text-align:center;border-right:1px solid ${bdr};color:${mut};font-size:9.5px;">${emptyTxt}</td>`;
                             }
-                            const top1 = [...rawList].sort((a, b) => (b.q60 - a.q60) || ((a.stStk === 0 ? 0 : 1) - (b.stStk === 0 ? 0 : 1)) || ((a.stDos || 0) - (b.stDos || 0)) || (b.areaQ - a.areaQ))[0];
                             const dDos = (top1.donorDos === null || top1.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(top1.donorDos)}`;
                             const dosPill = top1.stStk === 0
                               ? `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6"};color:${isDark ? "#fda4af" : "#be123c"};font-size:9px;font-weight:800;white-space:nowrap;">DOS 0</span>`
                               : `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:9px;font-weight:800;white-space:nowrap;">Stok ${top1.stStk} · ${fDos(top1.stDos)}</span>`;
+                            const prioTag = top1.totalReq > 1 ? ` · <strong style="color:${isDark ? "#93c5fd" : "#1d4ed8"};">#${top1.prioRank}/${top1.totalReq}</strong>` : "";
                             return `
                               <td style="padding:7px 8px;vertical-align:top;border-right:1px solid ${bdr};">
                                 <div style="display:block;font-size:10px;font-weight:700;color:${fg};line-height:1.35;margin-bottom:3px;word-break:break-word;">${esc(top1.desc)}</div>
-                                <div style="display:block;font-size:9.5px;color:${mut};line-height:1.35;margin-bottom:2px;">${dosPill} · 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${fNum(top1.q60)}</strong> · Area: <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${fNum(top1.areaQ)}</strong></div>
+                                <div style="display:block;font-size:9.5px;color:${mut};line-height:1.35;margin-bottom:2px;">${dosPill} · 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${fNum(top1.q60)}</strong> · Area: <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${fNum(top1.areaQ)}</strong>${prioTag}</div>
                                 <div style="display:block;font-size:9.5px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.3;">Ambil: <strong>${esc(top1.donorName)}</strong> (${top1.donorStk} · ${dDos})</div>
                               </td>`;
                           }).join("")}
