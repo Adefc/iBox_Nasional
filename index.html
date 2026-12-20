@@ -13487,7 +13487,9 @@ const RAW_DATA =
             });
           }
           sandbox = document.createElement("div");
-          sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;width:1140px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;zoom:1;font-variant-numeric:tabular-nums;`;
+          sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:1140px;overflow:visible;zoom:1;`;
+          const sheet = document.createElement("div");
+          sheet.style.cssText = `position:static;width:1140px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:22px 24px 18px;border-radius:18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;`;
           const cardBox = (borderCol, tintBg, titleColor, title, badge, bodyHtml, extraCnt) => `
             <div style="border:1px solid ${borderCol};background:${tintBg};border-radius:14px;padding:12px 13px;display:flex;flex-direction:column;gap:8px;min-width:0;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid ${borderCol};padding-bottom:7px;">
@@ -13526,7 +13528,7 @@ const RAW_DATA =
             </div>`;
           }).join("") : `<div style="font-size:11.5px;color:${mut};">Tidak ada Device Apple kosong dengan stok area melimpah.</div>`;
 
-          sandbox.innerHTML = `
+          sheet.innerHTML = `
             <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1.5px solid ${bdr};padding-bottom:12px;margin-bottom:14px;">
               <div>
                 <div style="font-size:18px;font-weight:800;letter-spacing:-0.01em;color:${fg};">Prioritas Eksekusi Hari Ini — iBox Analytics</div>
@@ -13544,15 +13546,17 @@ const RAW_DATA =
               <span>Sales s/d ${esc(M.maxDate || "2026-12-19")} · Stock ${esc(M.stockDate || "2026-12-20")}</span>
             </div>
           `;
+          sandbox.appendChild(sheet);
           document.documentElement.appendChild(sandbox);
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           const finalW = 1140;
-          const finalH = Math.ceil(sandbox.scrollHeight);
-          const blob = await window.htmlToImage.toBlob(sandbox, {
+          const finalH = Math.ceil(sheet.scrollHeight);
+          const blob = await window.htmlToImage.toBlob(sheet, {
             pixelRatio: 2.5,
             backgroundColor: bg,
             width: finalW,
-            height: finalH
+            height: finalH,
+            style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
           });
           let copied = false;
           if (navigator.clipboard && window.ClipboardItem) {
@@ -15999,10 +16003,10 @@ const RAW_DATA =
         const lib = await loadLib();
         sandbox = document.createElement("div");
         sandbox.className = "cap-hd-sandbox";
-        sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;zoom:1;`;
+        sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;zoom:1;`;
         const clone = card.cloneNode(true);
         clone.classList.remove("is-fullscreen");
-        clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;`;
+        clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;opacity:1;`;
         clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd").forEach((b) => b.remove());
         clone.querySelectorAll(".mobile-cards-wrap").forEach((m) => { m.style.display = "none"; });
         clone.querySelectorAll(".desktop-tbl-wrap, .scroll-x").forEach((s) => {
@@ -16030,7 +16034,7 @@ const RAW_DATA =
           backgroundColor: bgCol,
           width: finalW,
           height: finalH,
-          style: { margin: "0", transform: "none" }
+          style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
         });
         let copied = false;
         if (navigator.clipboard && window.ClipboardItem) {
