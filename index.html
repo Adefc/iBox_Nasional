@@ -721,22 +721,71 @@
     }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
-    /* UI/UX Polish: Solid sticky columns + shadow + uniform action buttons */
-    .sticky-col-idx, .sticky-col-2, .sticky-col {
-      background-color: var(--card, #ffffff);
+    /* UI/UX Polish: 100% opaque solid sticky columns & headers (no transparency bleed-through on scroll) */
+    table thead,
+    table thead th {
+      background-color: #f8fafc !important;
       background-clip: padding-box;
+    }
+    html[data-theme="dark"] table thead,
+    html[data-theme="dark"] table thead th {
+      background-color: #161b26 !important;
+    }
+    .sticky-col-idx, .sticky-col-2, .sticky-col {
+      background-color: #ffffff !important;
+      background-clip: padding-box;
+      z-index: 15;
+    }
+    thead th.sticky-col-idx, thead th.sticky-col-2, thead th.sticky-col {
+      background-color: #f8fafc !important;
+      z-index: 25 !important;
+    }
+    tbody tr:nth-child(even):not(.row-total) .sticky-col,
+    tbody tr:nth-child(even):not(.row-total) .sticky-col-idx,
+    tbody tr:nth-child(even):not(.row-total) .sticky-col-2 {
+      background-color: #fffaf5 !important;
+    }
+    tbody tr:hover .sticky-col,
+    tbody tr:hover .sticky-col-idx,
+    tbody tr:hover .sticky-col-2 {
+      background-color: #ffedd5 !important;
+    }
+    tbody tr.row-total .sticky-col,
+    tbody tr.row-total .sticky-col-idx,
+    tbody tr.row-total .sticky-col-2 {
+      background-color: #fff7ed !important;
     }
     html[data-theme="dark"] .sticky-col-idx,
     html[data-theme="dark"] .sticky-col-2,
     html[data-theme="dark"] .sticky-col {
-      background-color: #0f172a;
+      background-color: #161b26 !important;
+    }
+    html[data-theme="dark"] thead th.sticky-col-idx,
+    html[data-theme="dark"] thead th.sticky-col-2,
+    html[data-theme="dark"] thead th.sticky-col {
+      background-color: #161b26 !important;
+    }
+    html[data-theme="dark"] tbody tr:nth-child(even):not(.row-total) .sticky-col,
+    html[data-theme="dark"] tbody tr:nth-child(even):not(.row-total) .sticky-col-idx,
+    html[data-theme="dark"] tbody tr:nth-child(even):not(.row-total) .sticky-col-2 {
+      background-color: #1c212e !important;
+    }
+    html[data-theme="dark"] tbody tr:hover .sticky-col,
+    html[data-theme="dark"] tbody tr:hover .sticky-col-idx,
+    html[data-theme="dark"] tbody tr:hover .sticky-col-2 {
+      background-color: #262f42 !important;
+    }
+    html[data-theme="dark"] tbody tr.row-total .sticky-col,
+    html[data-theme="dark"] tbody tr.row-total .sticky-col-idx,
+    html[data-theme="dark"] tbody tr.row-total .sticky-col-2 {
+      background-color: #242129 !important;
     }
     .sticky-col-2, .sticky-col {
-      box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.14);
+      box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.16);
     }
     html[data-theme="dark"] .sticky-col-2,
     html[data-theme="dark"] .sticky-col {
-      box-shadow: 4px 0 10px -4px rgba(0, 0, 0, 0.55);
+      box-shadow: 4px 0 10px -4px rgba(0, 0, 0, 0.6);
     }
     .btn-fs, .btn-pdf-tbl, .btn-cap-hd {
       display: inline-flex;
