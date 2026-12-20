@@ -753,6 +753,27 @@
       background-color: #0f172a !important;
       border-color: rgba(148, 163, 184, 0.25) !important;
     }
+    html[data-theme="dark"] .card .text-slate-900 { color: #f1f5f9 !important; }
+    html[data-theme="dark"] .card .text-slate-800 { color: #e2e8f0 !important; }
+    html[data-theme="dark"] .card .text-slate-700 { color: #cbd5e1 !important; }
+    html[data-theme="dark"] .card .bg-white,
+    html[data-theme="dark"] .card .bg-white\/80,
+    html[data-theme="dark"] .card .bg-white\/90 {
+      background-color: #1e293b !important;
+      color: #f1f5f9;
+    }
+    html[data-theme="dark"] .card .bg-slate-50,
+    html[data-theme="dark"] .card .bg-slate-100 {
+      background-color: rgba(30, 41, 59, 0.75) !important;
+    }
+    html[data-theme="dark"] #btnRankAccCoach:not(.bg-rose-600),
+    html[data-theme="dark"] #btnRankTecCoach:not(.bg-rose-600),
+    html[data-theme="dark"] #btnRankOpCoach:not(.bg-rose-600) {
+      background-color: rgba(225, 29, 72, 0.16);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+    table td, table th { font-variant-numeric: tabular-nums; }
   </style>
 </head>
 <body class="text-[var(--foreground)] min-h-screen">
@@ -1211,18 +1232,21 @@
           <button class="nav-pill active" data-tab="overview">1. Overview</button>
           <button class="nav-pill" data-tab="rank">2. Rank 230</button>
           <button class="nav-pill" data-tab="top10">3. Top 10</button>
+          <span class="h-4 w-px bg-[var(--border)] mx-0.5 shrink-0" aria-hidden="true"></span>
           <button class="nav-pill" data-tab="vas">4. Productivity VAS & Acc</button>
           <button class="nav-pill" data-tab="bolttech">5. Bolttech</button>
           <button class="nav-pill" data-tab="operator">6. Operator</button>
           <button class="nav-pill" data-tab="medpoin">7. Medpoin</button>
           <button class="nav-pill" data-tab="skustaff">8. Penetrasi Acc</button>
           <button class="nav-pill" data-tab="acc">9. ACC Weekly</button>
+          <span class="h-4 w-px bg-[var(--border)] mx-0.5 shrink-0" aria-hidden="true"></span>
           <button class="nav-pill" data-tab="dos">10. Stock &amp; DOS</button>
           <button class="nav-pill" data-tab="racing">11. Racing &apos;27</button>
           <button class="nav-pill" data-tab="reg4hist">12. Reg 4 Hist</button>
           <button class="nav-pill" data-tab="competitor">13. Kompetitor</button>
           <button class="nav-pill" data-tab="promoibox">14. Promo iBox</button>
           <button class="nav-pill" data-tab="livereport">15. Live 2 Jam</button>
+          <span class="h-4 w-px bg-[var(--border)] mx-0.5 shrink-0" aria-hidden="true"></span>
           <button class="nav-pill" data-tab="rankacc">16. Ranking Acc</button>
           <button class="nav-pill" data-tab="ranktec">17. Ranking Bolttech</button>
           <button class="nav-pill" data-tab="rankop">18. Ranking Operator</button>
@@ -1233,6 +1257,7 @@
 
       <!-- TAB 1: V35 Asymmetric 2/3 Left Workspace + 1/3 Dark Monitor Right Rail -->
       <section id="tab-overview" class="tab-panel space-y-4">
+        <div id="execPriorityCard" class="card p-4 space-y-3 hidden"></div>
         <div id="menu1FeedOverview"></div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
 
@@ -1245,7 +1270,7 @@
               <div class="card p-4 lg:col-span-8 flex flex-col justify-between space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 id="velTitle" class="text-sm font-bold text-slate-900">Operational Velocity (1 Okt – 29 Nov)</h2>
+                    <h2 id="velTitle" class="text-sm font-bold text-slate-900">Operational Velocity (1 Okt – 19 Des)</h2>
                     <p id="velSub" class="text-[11px] text-[var(--muted-foreground)]">Highlight W49 vs W50 + 7d Moving Avg · Hover untuk breakdown Region 1–6</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
@@ -1523,35 +1548,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -1615,35 +1612,7 @@
         </div>
       </div>
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
       <div id="prodAccBox" class="card table-card p-4 space-y-3"></div>
     </section>
@@ -1662,7 +1631,7 @@
         <div id="skuCard" class="card table-card p-4 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 id="skuHdr" class="text-sm font-bold">Top 50 Artikel / SKU Nasional (Okt – 29 Nov)</h2>
+              <h2 id="skuHdr" class="text-sm font-bold">Top 50 Artikel / SKU Nasional (1 Okt – 19 Des)</h2>
               <p id="skuSub" class="text-[11px] text-[var(--muted-foreground)]">Pilih kategori (All Top 50, ACC Apple, ACC Non-Apple, Operator &amp; 3 Provider)</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
@@ -1712,7 +1681,7 @@
           <div id="eroPersonalKpis" class="hidden space-y-3"></div>
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 id="staffHdr" class="text-sm font-bold">Top 45 Frontliners Nasional (Okt – 29 Nov)</h2>
+              <h2 id="staffHdr" class="text-sm font-bold">Top 45 Frontliners Nasional (1 Okt – 19 Des)</h2>
               <p class="text-[11px] text-[var(--muted-foreground)]">Dilengkapi unit iPhone, ACC, Bolttech &amp; Operator terjual</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
@@ -1741,35 +1710,7 @@
         </div>
       </div>
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -2037,35 +1978,7 @@
         </div>
       </div>
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -2141,49 +2054,21 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
 
     <!-- TAB 9: ACC Weekly Comparison (1 Okt - 29 Nov, Region sampai Store) -->
     <section id="tab-acc" class="tab-panel hidden space-y-4">
-      <div class="print-only border-b border-slate-300 pb-1.5 mb-2 font-bold text-sm text-slate-900">Slide 9 — ACC Weekly Comparison (AR% &amp; SOB% · 1 Okt – Nov MTD · Region sampai Store)</div>
+      <div class="print-only border-b border-slate-300 pb-1.5 mb-2 font-bold text-sm text-slate-900">Slide 9 — ACC Weekly Comparison (AR% &amp; SOB% · 1 Okt – 19 Des MTD · Region sampai Store)</div>
       <div id="accKpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4"></div>
 
       <!-- Weekly Controls & Dual-Metric Trajectory Chart -->
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Perkembangan Mingguan ACC — AR% &amp; SOB% (1 Okt – Nov)</h2>
+            <h2 class="text-sm font-bold text-slate-900">Perkembangan Mingguan ACC — AR% &amp; SOB% (1 Okt – 19 Des)</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">AR ACC = Qty ACC (excl. AirPods &amp; Watch) &divide; Device (iP+iPad+Mac) · SOB ACC = Value ACC &divide; Omset Sales</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 max-w-full">
@@ -2267,35 +2152,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -2385,6 +2242,7 @@
               <button class="seg-btn" data-dsmode="LOW">Waspada (&lt;20h)</button>
               <button class="seg-btn" data-dsmode="OVER60">Segera Jual (&gt;60h)</button>
               <button class="seg-btn" data-dsmode="ZERO_STK">Stok 0 (Ada Sales)</button>
+              <button class="seg-btn" data-dsmode="MUTASI">Rekomendasi Mutasi</button>
               <button class="seg-btn" data-dsmode="ALL">Semua</button>
             </div>
             <span id="dosStoreMeta" class="text-xs text-[var(--muted-foreground)] tabular-nums font-medium"></span>
@@ -2465,35 +2323,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -2574,35 +2404,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -2747,41 +2549,36 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
 
     <!-- TAB 13: Competitor Promo & Price List vs iBox PL -->
     <section id="tab-competitor" class="tab-panel hidden space-y-4">
+      <div class="card p-4 space-y-2.5 bg-gradient-to-r from-indigo-50/70 via-white to-emerald-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 border border-indigo-200/70">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">💡 Sales Talking Point — Menutup Selisih Harga Kompetitor</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Panduan cepat ERO &amp; SL saat customer membandingkan harga iBox dengan Traditional / Modern Channel</p>
+          </div>
+          <span class="pill bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Year End Playbook</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px]">
+          <div class="rounded-xl border border-[var(--border)] bg-white/80 dark:bg-slate-800/60 p-2.5">
+            <div class="font-bold text-indigo-700 dark:text-indigo-300">1. Selisih Rp 500rb – 1,5 Jt (Traditional)</div>
+            <p class="text-[var(--muted-foreground)] mt-1 leading-snug">Tutup dengan <b>Ekstra Diskon Bank s/d Rp 2 Jt</b> (4 Des–3 Jan) + <b>BCA Waive Free 1 Bln Cicilan</b> — total net di iBox sering lebih murah &amp; bebas risiko garansi non-resmi.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-white/80 dark:bg-slate-800/60 p-2.5">
+            <div class="font-bold text-emerald-700 dark:text-emerald-300">2. Value Proteksi &amp; Bundling (vs Digimap/Hello)</div>
+            <p class="text-[var(--muted-foreground)] mt-1 leading-snug">Tonjolkan <b>TecProtec (Bolttech) 24M</b> + <b>PWP Aksesoris mulai Rp 5rb–12rb</b> + <b>Trade-In iPhone 16 mulai Rp 10,799 Jt</b> + poin <b>MyEraspace</b>.</p>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] bg-white/80 dark:bg-slate-800/60 p-2.5">
+            <div class="font-bold text-amber-700 dark:text-amber-300">3. Kemudahan Cicilan 0% &amp; PayLater</div>
+            <p class="text-[var(--muted-foreground)] mt-1 leading-snug">Cicilan <b>0% hingga 24 bulan</b> semua bank utama + <b>Kredivo &amp; Indodana</b> (gratis 1x cicilan / 0% s/d 31 Des) yang tidak tersedia di toko tradisional.</p>
+          </div>
+        </div>
+      </div>
       <div id="compKpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
 
       <div class="card table-card p-4 space-y-3">
@@ -2966,35 +2763,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -3125,35 +2894,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -3171,6 +2912,7 @@
               <button class="seg-btn active" data-rscope="STORE">By Store</button>
               <button class="seg-btn" data-rscope="TSH">All ERO TSH</button>
             </div>
+            <button id="btnRankAccCoach" type="button" class="h-[28px] px-2.5 rounded-full text-[11px] font-bold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer whitespace-nowrap" title="Filter ERO dengan AR ACC < 180% atau tidak jual >= 2 hari">⚠ Need Coaching</button>
             <input id="rankAccSearch" type="text" placeholder="Cari nama ERO / toko..." class="ctrl w-full sm:w-44" />
             <button type="button" class="btn-fs">⛶ Fullscreen</button>
           </div>
@@ -3201,35 +2943,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -3247,6 +2961,7 @@
               <button class="seg-btn active" data-rscope="STORE">By Store</button>
               <button class="seg-btn" data-rscope="TSH">All ERO TSH</button>
             </div>
+            <button id="btnRankTecCoach" type="button" class="h-[28px] px-2.5 rounded-full text-[11px] font-bold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer whitespace-nowrap" title="Filter ERO dengan AR Bolttech < 35% atau tidak jual >= 2 hari">⚠ Need Coaching</button>
             <input id="rankTecSearch" type="text" placeholder="Cari nama ERO / toko..." class="ctrl w-full sm:w-44" />
             <button type="button" class="btn-fs">⛶ Fullscreen</button>
           </div>
@@ -3282,35 +2997,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -3328,6 +3015,7 @@
               <button class="seg-btn active" data-rscope="STORE">By Store</button>
               <button class="seg-btn" data-rscope="TSH">All ERO TSH</button>
             </div>
+            <button id="btnRankOpCoach" type="button" class="h-[28px] px-2.5 rounded-full text-[11px] font-bold border border-rose-300 text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer whitespace-nowrap" title="Filter ERO dengan AR Operator < 25% atau tidak jual >= 2 hari">⚠ Need Coaching</button>
             <input id="rankOpSearch" type="text" placeholder="Cari nama ERO / toko..." class="ctrl w-full sm:w-44" />
             <button type="button" class="btn-fs">⛶ Fullscreen</button>
           </div>
@@ -3357,35 +3045,7 @@
       </div>
 
 
-      <!-- Insentif Bolttech SL & TSH (Khusus adefajri & SL Store-Isolated) -->
-      <div id="boltIncSection" class="card table-card p-4 space-y-3 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-sm font-bold text-slate-900">Insentif Bolttech — Regular Monthly Racing (iBox)</h2>
-            <p id="boltIncSub" class="text-[11px] text-[var(--muted-foreground)]">Skema iBox per unit (12m/24m berdasarkan Revenue Achv%) + Additional Incentive Attachment Rate</p>
-          </div>
-          <span id="boltIncBadge" class="pill text-[10px] bg-orange-50 text-orange-700 border border-orange-200/70"></span>
-        </div>
-        <div id="boltTshIncBox" class="hidden"></div>
-        <div class="scroll-x max-h-[460px]">
-          <table class="w-full text-left border-collapse text-xs" id="boltIncTable">
-            <thead class="sticky top-0 bg-[var(--card)] z-10">
-              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[190px]">Nama Toko / Store Leader</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Rev Achv%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Bolttech AR%</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">12m / 24m</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif Unit SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Add. AR% SL</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Insentif SL MTD</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap">Estimasi Insentif SL</th>
-              </tr>
-            </thead>
-            <tbody id="boltIncBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-          </table>
-        </div>
-      </div>
+      
 
     </section>
 
@@ -7027,7 +6687,7 @@ const RAW_DATA =
     if ($("skuCard")) $("skuCard").classList.toggle("hidden", !!isEro);
     if ($("staffCard")) $("staffCard").classList.toggle("xl:col-span-2", !!isEro);
     if ($("staffSearch")) $("staffSearch").classList.toggle("hidden", !!isEro);
-    if ($("staffHdr")) $("staffHdr").textContent = isEro ? `Overview Pencapaian Pribadi — ${AUTH_SESSION.name} (${AUTH_SESSION.sap})` : "Top 45 Frontliners Nasional (Okt – 29 Nov)";
+    if ($("staffHdr")) $("staffHdr").textContent = isEro ? `Overview Pencapaian Pribadi — ${AUTH_SESSION.name} (${AUTH_SESSION.sap})` : "Top 45 Frontliners Nasional (1 Okt – 19 Des)";
 
     const fq = isEro ? "" : STATE.staffSearch.trim().toLowerCase();
     let staff = [];
@@ -9225,6 +8885,7 @@ const RAW_DATA =
         if (dMode === "LOW" && !(dos !== null && dos < 20)) continue;
         if (dMode === "OVER60" && !(dos !== null && dos !== Infinity && dos > 60)) continue;
         if (dMode === "ZERO_STK" && !(stk === 0 && s60 > 0)) continue;
+        if (dMode === "MUTASI" && !(s60 > 0 && dos !== null && dos < 10)) continue;
         storeMatRows.push({ ai, sap, store: s.n, reg: s.r, tsh: s.tsh || "-", art, desc, br, cat, stk, s60, dos });
       }
     }
@@ -9267,7 +8928,10 @@ const RAW_DATA =
       const dos = calcDos(r.stk, r.s60);
       return addSortFields({ ...r, dos }, whMap.get(r.ai) || [0, 0], (natMat.get(r.ai) || {}).dos ?? null);
     });
-    const enrichedStoreRows = storeMatRows.map((r) => addSortFields(r, whMap.get(r.ai) || [0, 0], (natMat.get(r.ai) || {}).dos ?? null));
+    let enrichedStoreRows = storeMatRows.map((r) => addSortFields(r, whMap.get(r.ai) || [0, 0], (natMat.get(r.ai) || {}).dos ?? null));
+    if (dMode === "MUTASI") {
+      enrichedStoreRows = enrichedStoreRows.filter((r) => (r.bi38 || 0) > 0 || (r.areaStk || 0) > (r.stk || 0) + 3);
+    }
     sortDosRows(matRows, STATE.dosMatSort);
     sortDosRows(enrichedStoreRows, STATE.dosStoreSort);
     return { catCards, matRows, storeMatRows: enrichedStoreRows, areaLabel };
@@ -13225,9 +12889,99 @@ const RAW_DATA =
     }
   }
 
+  function renderExecPriority(filtered) {
+    const box = $("execPriorityCard");
+    if (!box) return;
+    if (!filtered || !filtered.length) { box.classList.add("hidden"); return; }
+    const M = RAW_DATA.meta || {};
+    const remDays = Math.max(1, 31 - Number(M.decDaysElapsed || 19));
+
+    // 1. Top 3 Gap Target Harian
+    const topGap = [...filtered]
+      .filter((m) => m.tgt > m.net)
+      .map((m) => ({ n: m.raw.n, sap: m.raw.sap, gap: m.tgt - m.net, daily: (m.tgt - m.net) / remDays, estPct: m.estAchv }))
+      .sort((a, b) => b.gap - a.gap)
+      .slice(0, 3);
+
+    // 2. Top 3 Lost Opportunity VAS (high iPhone/dev4 volume, low Bolttech AR)
+    const topVas = [...filtered]
+      .filter((m) => m.dev4 >= 10)
+      .map((m) => {
+        const missUnits = Math.max(0, Math.round(m.dev4 * 0.45 - m.tq));
+        return { n: m.raw.n, sap: m.raw.sap, tecAr: m.tecAr, telAr: m.telAr, missUnits, potVal: missUnits * (m.tecAsp || 2600000) };
+      })
+      .sort((a, b) => a.tecAr - b.tecAr || b.missUnits - a.missUnits)
+      .slice(0, 3);
+
+    // 3. Top 3 Fast-Moving Zero-Stock SKUs available in BI38/Area
+    const bi38Map = new Map();
+    const bi38Flat = (RAW_DATA.storeStock && RAW_DATA.storeStock.BI38) || [];
+    for (let i = 0; i < bi38Flat.length; i += 2) bi38Map.set(bi38Flat[i], bi38Flat[i + 1]);
+    const artCat = RAW_DATA.artCat || [];
+    const skuN = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.n) || {};
+    const zeroFast = [];
+    for (const m of filtered) {
+      const sap = m.raw.sap;
+      const stkMap = new Map();
+      const flat = (RAW_DATA.storeStock && RAW_DATA.storeStock[sap]) || [];
+      for (let i = 0; i < flat.length; i += 2) stkMap.set(flat[i], flat[i + 1]);
+      const sls = skuN[sap] || [];
+      for (let i = 0; i < sls.length; i += 2) {
+        const ai = sls[i], q60 = sls[i + 1];
+        const stQ = stkMap.get(ai) || 0;
+        const biQ = bi38Map.get(ai) || 0;
+        if (stQ === 0 && q60 >= 3 && biQ > 0 && artCat[ai]) {
+          zeroFast.push({ store: m.raw.n, sap, desc: artCat[ai][1], q60, biQ });
+        }
+      }
+    }
+    const topStk = zeroFast.sort((a, b) => b.q60 - a.q60).slice(0, 3);
+
+    box.classList.remove("hidden");
+    box.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Prioritas Eksekusi Hari Ini</h2>
+          <p class="text-[11px] text-[var(--muted-foreground)]">Ringkasan cepat sisa ${remDays} hari Desember · ${filtered.length} toko dalam scope aktif</p>
+        </div>
+        <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">Executive Action</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs tabular-nums">
+        <div class="rounded-xl border border-rose-200/80 bg-rose-50/50 dark:bg-rose-950/20 p-3 space-y-1.5">
+          <div class="font-bold text-rose-700 dark:text-rose-400">🎯 Gap Target Harian Terbesar</div>
+          ${topGap.length ? topGap.map((x) => `
+            <div class="flex items-center justify-between gap-2 text-[11px] border-t border-rose-200/50 pt-1">
+              <span class="truncate font-medium">${esc(x.n)}</span>
+              <span class="font-bold text-rose-600 shrink-0">${fCur(x.daily)}/hr</span>
+            </div>
+          `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold">Semua toko on-track 100%!</div>`}
+        </div>
+        <div class="rounded-xl border border-amber-200/80 bg-amber-50/50 dark:bg-amber-950/20 p-3 space-y-1.5">
+          <div class="font-bold text-amber-700 dark:text-amber-400">⚡ Lost Opportunity VAS (Bolttech)</div>
+          ${topVas.length ? topVas.map((x) => `
+            <div class="flex items-center justify-between gap-2 text-[11px] border-t border-amber-200/50 pt-1">
+              <span class="truncate font-medium">${esc(x.n)}</span>
+              <span class="font-bold text-amber-700 dark:text-amber-400 shrink-0">AR ${fPct(x.tecAr)} · +${fCur(x.potVal)}</span>
+            </div>
+          `).join("") : `<div class="text-[11px] text-emerald-600 font-semibold">AR VAS seluruh toko optimal!</div>`}
+        </div>
+        <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 dark:bg-emerald-950/20 p-3 space-y-1.5">
+          <div class="font-bold text-emerald-700 dark:text-emerald-400">📦 Stok 0 Fast-Moving (Ada di BI38)</div>
+          ${topStk.length ? topStk.map((x) => `
+            <div class="flex items-center justify-between gap-2 text-[11px] border-t border-emerald-200/50 pt-1">
+              <span class="truncate font-medium" title="${esc(x.desc)}">${esc(x.sap)} · ${esc(x.desc)}</span>
+              <span class="font-bold text-emerald-700 dark:text-emerald-400 shrink-0">BI38: ${x.biQ}</span>
+            </div>
+          `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)]">Tidak ada SKU kosong dengan stok BI38.</div>`}
+        </div>
+      </div>
+    `;
+  }
+
   function renderAll() {
     if (typeof window.refreshNotificationAlerts === "function") window.refreshNotificationAlerts();
     const filtered = getFilteredStores();
+    try { renderExecPriority(filtered); } catch (e) { console.error(e); }
     ANIM.filtered = filtered;
     renderIdnMap(filtered);
     $("tabHint").textContent = `${filtered.length} toko · ${pLabel()} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}`;
@@ -13699,10 +13453,23 @@ const RAW_DATA =
         renderRankAcc(getFilteredStores());
       });
     });
+    const coachBtn = $("btnRankAccCoach");
+    if (coachBtn && !coachBtn.dataset.bound) {
+      coachBtn.dataset.bound = "1";
+      coachBtn.addEventListener("click", () => {
+        STATE.rankAccCoach = !STATE.rankAccCoach;
+        renderRankAcc(getFilteredStores());
+      });
+    }
+    if (coachBtn) {
+      coachBtn.classList.toggle("bg-rose-600", !!STATE.rankAccCoach);
+      coachBtn.classList.toggle("text-white", !!STATE.rankAccCoach);
+      coachBtn.classList.toggle("border-rose-600", !!STATE.rankAccCoach);
+    }
     const sortCfg = STATE.rankAccSort;
     const q = (STATE.rankAccSearch || "").trim().toLowerCase();
     const rows = getEroRankingRows(filtered)
-      .filter((r) => (r.av > 0 || r.salesAll > 0) && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q)))
+      .filter((r) => (r.av > 0 || r.salesAll > 0) && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q)) && (!STATE.rankAccCoach || r.accAr < 1.8 || getEroStatusGap(r.lastSale) >= 2))
       .sort((a, b) => {
         if (sortCfg.key === "name") return sortCfg.dir * String(a.name || "").localeCompare(String(b.name || ""));
         if (sortCfg.key === "status") return sortCfg.dir * (getEroStatusGap(a.lastSale) - getEroStatusGap(b.lastSale));
@@ -13795,10 +13562,23 @@ const RAW_DATA =
     if (!$("rankTecBody")) return;
     bindRankSortHeaders("#rankTecTable", "data-sort-tec", "rankTecSort", "tv", renderRankTec);
     updateRankSortHeaders("#rankTecTable", "data-sort-tec", STATE.rankTecSort, "tv");
+    const coachBtn = $("btnRankTecCoach");
+    if (coachBtn && !coachBtn.dataset.bound) {
+      coachBtn.dataset.bound = "1";
+      coachBtn.addEventListener("click", () => {
+        STATE.rankTecCoach = !STATE.rankTecCoach;
+        renderRankTec(getFilteredStores());
+      });
+    }
+    if (coachBtn) {
+      coachBtn.classList.toggle("bg-rose-600", !!STATE.rankTecCoach);
+      coachBtn.classList.toggle("text-white", !!STATE.rankTecCoach);
+      coachBtn.classList.toggle("border-rose-600", !!STATE.rankTecCoach);
+    }
     const q = (STATE.rankTecSearch || "").trim().toLowerCase();
-    const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8));
+    const remD = Math.max(1, 31 - ((RAW_DATA.meta && (RAW_DATA.meta.decDaysElapsed || RAW_DATA.meta.decDays)) || 19));
     const rows = sortRankRows(
-      getEroRankingRows(filtered).filter((r) => r.dev4 > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q))),
+      getEroRankingRows(filtered).filter((r) => r.dev4 > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q)) && (!STATE.rankTecCoach || r.tecAr < 0.35 || getEroStatusGap(r.tecLast) >= 2)),
       STATE.rankTecSort, "tv",
       (r, k) => {
         if (k === "name") return r.name || "";
@@ -13835,12 +13615,12 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap">${fPct(r.tecContrib)}</td>
         <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${r.stTgt > 0 ? fCur(r.stTgt) : "—"}</td>
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${r.stTgt > 0 ? (r.stEstAchv >= 1 ? "var(--success)" : (r.stEstAchv >= 0.8 ? "var(--warning)" : "var(--error)")) : "var(--muted-foreground)"}">${r.stTgt > 0 ? fPct(r.stEstAchv) : "—"}</td>
-        <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap ${r.stTgt > 0 && (r.stTgt * 1.2) > r.tv ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${(() => { if (r.stTgt <= 0) return "—"; const remD = Math.max(1, 31 - ((RAW_DATA.meta && RAW_DATA.meta.decDays) || 8)); const g = Math.max(0, (r.stTgt * 1.2) - r.tv); return g > 0 ? fCur(g / remD) : "—"; })()}</td>
+        <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap ${r.stTgt > 0 && (r.stTgt * 1.2) > r.tv ? "bg-amber-500/15 text-amber-400" : "text-emerald-600"}">${(() => { if (r.stTgt <= 0) return "—"; const g = Math.max(0, (r.stTgt * 1.2) - r.tv); return g > 0 ? fCur(g / remD) : "—"; })()}</td>
         <td class="py-1.5 px-2 text-right font-bold text-slate-700 whitespace-nowrap">${((r.tecRate || 0.015) * 100).toFixed(1).replace(".0", "")}%</td>
         <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${fCur(r.tecIncMtd || 0)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fCur(r.tecIncEst || 0)}</td>
       </tr>
-    `).join("") || `<tr><td colspan="13" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Bolttech ERO.</td></tr>`;
+    `).join("") || `<tr><td colspan="18" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Bolttech ERO.</td></tr>`;
     renderMobilePaged("rankTecMobileWrap", rows, (r, i) => mCardRow(
       `${i + 1}.`, r.name, `${r.sap} · ${r.sName}`,
       `<div class="font-bold text-xs text-orange-600">${fCur(r.tv)}</div><div class="text-[10px] text-indigo-700 font-bold">AR ${fPct(r.tecAr)} · 24m ${fPct(r.tec24Mix, 0)}</div>`,
@@ -13856,9 +13636,22 @@ const RAW_DATA =
     if (!$("rankOpBody")) return;
     bindRankSortHeaders("#rankOpTable", "data-sort-op", "rankOpSort", "telV", renderRankOp);
     updateRankSortHeaders("#rankOpTable", "data-sort-op", STATE.rankOpSort, "telV");
+    const coachBtn = $("btnRankOpCoach");
+    if (coachBtn && !coachBtn.dataset.bound) {
+      coachBtn.dataset.bound = "1";
+      coachBtn.addEventListener("click", () => {
+        STATE.rankOpCoach = !STATE.rankOpCoach;
+        renderRankOp(getFilteredStores());
+      });
+    }
+    if (coachBtn) {
+      coachBtn.classList.toggle("bg-rose-600", !!STATE.rankOpCoach);
+      coachBtn.classList.toggle("text-white", !!STATE.rankOpCoach);
+      coachBtn.classList.toggle("border-rose-600", !!STATE.rankOpCoach);
+    }
     const q = (STATE.rankOpSearch || "").trim().toLowerCase();
     const rows = sortRankRows(
-      getEroRankingRows(filtered).filter((r) => r.dev4 > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q))),
+      getEroRankingRows(filtered).filter((r) => r.dev4 > 0 && (!q || `${r.name} ${r.sap} ${r.sName} ${r.code}`.toLowerCase().includes(q)) && (!STATE.rankOpCoach || r.telAr < 0.25 || getEroStatusGap(r.opLast) >= 2)),
       STATE.rankOpSort, "telV",
       (r, k) => {
         if (k === "name") return r.name || "";
@@ -13894,7 +13687,7 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${fCur(r.opIncMtd || 0)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fCur(r.opIncEst || 0)}</td>
       </tr>
-    `).join("") || `<tr><td colspan="11" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Operator ERO.</td></tr>`;
+    `).join("") || `<tr><td colspan="12" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Operator ERO.</td></tr>`;
     renderMobilePaged("rankOpMobileWrap", rows, (r, i) => mCardRow(
       `${i + 1}.`, r.name, `${r.sap} · ${r.sName}`,
       `<div class="font-bold text-xs text-sky-700">${fCur(r.telV)}</div><div class="text-[10px] text-indigo-700 font-bold">AR ${fPct(r.telAr)} · ${fNum(r.telQ)} SIM</div>`,
@@ -13926,7 +13719,7 @@ const RAW_DATA =
     if ($("rankWCurHdr")) $("rankWCurHdr").textContent = M.wCurLabel || "W48";
     $("velTitle").textContent = `Operational Velocity (${rl})`;
     $("skuHdr").textContent = `Top 50 Artikel / SKU Nasional (${rl})`;
-    $("staffHdr").textContent = `Top 45 Frontliners Nasional (Okt – ${M.novDaysElapsed} Nov)`;
+    $("staffHdr").textContent = `Top 45 Frontliners Nasional (${rl})`;
 
     if (STATE.tsh !== "ALL" && !RAW_DATA.stores.some((s) => s.tsh === STATE.tsh)) {
       STATE.region = "ALL"; STATE.lob = "ALL"; STATE.tsh = "ALL";
