@@ -13967,11 +13967,37 @@ const RAW_DATA =
         const catWtwHtml = buildCatGroupsHtml("WTW");
         const catMomHtml = buildCatGroupsHtml("MTD");
 
-        // 3. Stok iPhone Kosong (DOS 0, Sales 60d terbanyak, Top 3 per store)
-        const iphoneByStore = new Map();
+        // 3. Smart Alokasi Stok Urgent (All Device & Aksesoris · DOS 0 / <5h · Conflict-Free Allocation by Sales 60d)
+        const urgentCatLbl = {
+          "DEV:IPHONE": "iPhone",
+          "DEV:IPAD": "iPad",
+          "DEV:MAC": "Mac",
+          "DEV:WATCH": "Watch",
+          "AIRPODS": "AirPods",
+          "ACC:APPLE": "Acc Apple",
+          "ACC:NON_APPLE": "Acc 3rd",
+          "ACC": "Acc"
+        };
+        const urgentCatColors = {
+          "iPhone": { bgL: "#dbeafe", fgL: "#1d4ed8", bgD: "rgba(59,130,246,0.22)", fgD: "#93c5fd" },
+          "iPad": { bgL: "#ccfbf1", fgL: "#0f766e", bgD: "rgba(20,184,166,0.22)", fgD: "#5eead4" },
+          "Mac": { bgL: "#e0e7ff", fgL: "#4338ca", bgD: "rgba(99,102,241,0.22)", fgD: "#a5b4fc" },
+          "AirPods": { bgL: "#fef3c7", fgL: "#b45309", bgD: "rgba(245,158,11,0.22)", fgD: "#fcd34d" },
+          "Watch": { bgL: "#fce7f3", fgL: "#be185d", bgD: "rgba(236,72,153,0.22)", fgD: "#f9a8d4" },
+          "Acc Apple": { bgL: "#f3e8ff", fgL: "#7e22ce", bgD: "rgba(168,85,247,0.22)", fgD: "#d8b4fe" },
+          "Acc 3rd": { bgL: "#f1f5f9", fgL: "#334155", bgD: "rgba(148,163,184,0.22)", fgD: "#cbd5e1" },
+          "Acc": { bgL: "#f1f5f9", fgL: "#334155", bgD: "rgba(148,163,184,0.22)", fgD: "#cbd5e1" }
+        };
+        // Mutable donor pool per SKU so limited stock (e.g. 1 unit) is allocated ONLY to highest-priority store(s)
+        const remDonorPool = new Map();
+        for (const [ai, list] of donorsByAi.entries()) {
+          remDonorPool.set(ai, list.map((d) => ({ ...d, avail: d.stk })));
+        }
+        // Gather ALL urgent demands across all stores in active scope (DOS 0 or DOS < 5 hari, q60 >= 3)
+        const allUrgentDemands = [];
+        const demandCountByAi = new Map();
         for (const m of filtered) {
           const sap = m.raw.sap;
-          if (selStkStore !== "ALL" && sap !== selStkStore) continue;
           const sName = m.raw.n.replace(/^IBOX\s+/i, "");
           const stkMap = new Map();
           const flat = (RAW_DATA.storeStock && RAW_DATA.storeStock[sap]) || [];
@@ -13980,32 +14006,69 @@ const RAW_DATA =
           const addS = (arr) => { if (!arr) return; for (let i = 0; i < arr.length; i += 4) slsMap.set(arr[i], (slsMap.get(arr[i]) || 0) + (arr[i + 1] || 0)); };
           addS(skuO[sap]);
           addS(skuN[sap]);
-          const list = [];
           for (const [ai, q60] of slsMap.entries()) {
-            if (q60 <= 0) continue;
-            if ((stkMap.get(ai) || 0) > 0) continue; // DOS 0 only
+            if (q60 < 3) continue;
+            const stStk = stkMap.get(ai) || 0;
+            const stDos = stStk === 0 ? 0 : calcDos(stStk, q60);
+            if (stStk > 0 && (stDos === null || stDos === Infinity || stDos >= 5)) continue;
             const meta = artCat[ai];
             if (!meta) continue;
             const cat = catNames[meta[3]] || "";
-            if (cat !== "DEV:IPHONE") continue; // iPhone only
+            const catLbl = urgentCatLbl[cat];
+            if (!catLbl) continue;
             const areaQ = areaStkMap.get(ai) || 0;
             if (areaQ <= 0) continue;
-            const cands = donorsByAi.get(ai) || [];
-            const donor = cands.find((c) => c.sap !== sap && c.stk > 0);
-            if (!donor) continue;
-            list.push({
+            demandCountByAi.set(ai, (demandCountByAi.get(ai) || 0) + 1);
+            allUrgentDemands.push({
+              sap,
+              sName,
+              ai,
+              catLbl,
               desc: meta[1],
+              stStk,
+              stDos: stDos || 0,
               q60,
-              areaQ,
-              donorName: donor.store.replace(/^IBOX\s+/i, ""),
-              donorStk: donor.stk,
-              donorDos: donor.dos
+              areaQ
             });
           }
-          list.sort((a, b) => (b.q60 - a.q60) || (b.areaQ - a.areaQ));
-          if (list.length) iphoneByStore.set(sName, list.slice(0, 3));
         }
-        const iphoneStores = [...iphoneByStore.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+        // Sort globally: highest 60d sales wins contested stock first; tie-break by DOS 0 then lowest DOS
+        allUrgentDemands.sort((a, b) =>
+          (b.q60 - a.q60) ||
+          ((a.stStk === 0 ? 0 : 1) - (b.stStk === 0 ? 0 : 1)) ||
+          (a.stDos - b.stDos) ||
+          (b.areaQ - a.areaQ)
+        );
+        const allocByStore = new Map();
+        const allocRankByAi = new Map();
+        for (const d of allUrgentDemands) {
+          const curList = allocByStore.get(d.sName) || [];
+          if (curList.length >= 3) continue;
+          const pool = remDonorPool.get(d.ai) || [];
+          const donor = pool.find((c) =>
+            c.sap !== d.sap &&
+            c.avail > 0 &&
+            c.dosRank > d.stDos &&
+            (c.avail > 1 || d.q60 > c.s60)
+          );
+          if (!donor) continue;
+          donor.avail -= 1;
+          const rankIdx = (allocRankByAi.get(d.ai) || 0) + 1;
+          allocRankByAi.set(d.ai, rankIdx);
+          const totalReq = demandCountByAi.get(d.ai) || 1;
+          curList.push({
+            ...d,
+            donorName: donor.store.replace(/^IBOX\s+/i, ""),
+            donorStk: donor.stk,
+            donorDos: donor.dos,
+            prioRank: rankIdx,
+            totalReq
+          });
+          allocByStore.set(d.sName, curList);
+        }
+        const urgentStores = [...allocByStore.entries()]
+          .filter(([stName, items]) => selStkStore === "ALL" || (items[0] && items[0].sap === selStkStore))
+          .sort((a, b) => a[0].localeCompare(b[0]));
 
         let sandbox = null;
         try {
@@ -14038,24 +14101,32 @@ const RAW_DATA =
               </table>` : `<div style="font-size:11px;color:#059669;font-weight:600;padding:4px 0;">Semua toko positif / on-track!</div>`}
             </div>`;
 
-          const cols = iphoneStores.length === 1 ? 1 : (iphoneStores.length === 2 ? 2 : 3);
-          const iphoneGridHtml = iphoneStores.length ? `
+          const cols = urgentStores.length === 1 ? 1 : (urgentStores.length === 2 ? 2 : 3);
+          const urgentGridHtml = urgentStores.length ? `
             <div style="display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:10px;align-items:stretch;">
-              ${iphoneStores.map(([stName, items]) => `
+              ${urgentStores.map(([stName, items]) => `
                 <div style="background:${bg};border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#bbf7d0"};border-radius:10px;padding:10px 12px;box-sizing:border-box;">
                   <div style="font-size:12px;font-weight:800;color:${isDark ? "#6ee7b7" : "#065f46"};border-bottom:1px solid ${bdr};padding-bottom:5px;margin-bottom:7px;line-height:1.3;">${esc(stName)}</div>
                   ${items.map((x, idx) => {
                     const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                    const cc = urgentCatColors[x.catLbl] || { bgL: "#f1f5f9", fgL: "#334155", bgD: "#334155", fgD: "#e2e8f0" };
+                    const dosTxt = x.stStk === 0 ? "DOS 0" : `Stok ${x.stStk} · ${fDos(x.stDos)}`;
+                    const dosBg = x.stStk === 0 ? (isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6") : (isDark ? "rgba(245,158,11,0.22)" : "#fef3c7");
+                    const dosFg = x.stStk === 0 ? (isDark ? "#fda4af" : "#be123c") : (isDark ? "#fcd34d" : "#b45309");
+                    const prioTag = x.totalReq > 1 ? ` · <strong style="color:${isDark ? "#93c5fd" : "#1d4ed8"};">Prioritas #${x.prioRank}/${x.totalReq} toko</strong>` : "";
                     return `
                       <div style="display:block;${idx ? `border-top:1px dashed ${bdr};padding-top:7px;margin-top:7px;` : ""}">
+                        <div style="display:block;margin-bottom:3px;line-height:1.3;">
+                          <span style="display:inline-block;padding:1px 6px;border-radius:4px;background:${isDark ? cc.bgD : cc.bgL};color:${isDark ? cc.fgD : cc.fgL};font-size:9.5px;font-weight:800;white-space:nowrap;margin-right:4px;">${esc(x.catLbl)}</span><span style="display:inline-block;padding:1px 6px;border-radius:4px;background:${dosBg};color:${dosFg};font-size:9.5px;font-weight:800;white-space:nowrap;">${dosTxt}</span>
+                        </div>
                         <div style="display:block;font-size:11px;font-weight:700;color:${fg};line-height:1.4;margin-bottom:3px;word-break:break-word;">${idx + 1}. ${esc(x.desc)}</div>
-                        <div style="display:block;font-size:10px;color:${mut};line-height:1.35;margin-bottom:2px;">Sales 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${x.q60}</strong> · Stok Area: <strong style="color:${isDark ? "#6ee7b7" : "#059669"};">${x.areaQ}</strong></div>
+                        <div style="display:block;font-size:10px;color:${mut};line-height:1.35;margin-bottom:2px;">Sales 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${x.q60}</strong> · Stok Area: <strong style="color:${isDark ? "#6ee7b7" : "#059669"};">${x.areaQ}</strong>${prioTag}</div>
                         <div style="display:block;font-size:10px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.35;">Ambil: <strong>${esc(x.donorName)}</strong> (Stok ${x.donorStk} · ${dDos})</div>
                       </div>`;
                   }).join("")}
                 </div>
               `).join("")}
-            </div>` : `<div style="font-size:11.5px;color:${mut};">Tidak ada iPhone stok 0 (DOS 0) yang tersedia di area.</div>`;
+            </div>` : `<div style="font-size:11.5px;color:${mut};">Tidak ada SKU urgent (DOS &lt; 5 hari) yang dapat dialokasikan di area.</div>`;
 
           sheet.innerHTML = `
             <table style="width:100%;border-collapse:collapse;border-bottom:1.5px solid ${bdr};margin-bottom:14px;">
@@ -14102,11 +14173,11 @@ const RAW_DATA =
             <div style="border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};background:${isDark ? "rgba(6,78,59,0.18)" : "#ecfdf5"};border-radius:14px;padding:13px 15px;">
               <table style="width:100%;border-collapse:collapse;border-bottom:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};margin-bottom:10px;">
                 <tr>
-                  <td style="padding-bottom:7px;font-size:13.5px;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};">📦 Stok iPhone Kosong (DOS 0 · Top 3 Sales Terbanyak per Store)</td>
-                  <td style="padding-bottom:7px;text-align:right;white-space:nowrap;"><span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;background:${bg};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};">${esc(selStoreLbl)} · ${iphoneStores.length} Store</span></td>
+                  <td style="padding-bottom:7px;font-size:13.5px;font-weight:800;color:${isDark ? "#6ee7b7" : "#047857"};">📦 Smart Alokasi Stok Urgent (All Kategori · DOS &lt; 5h · Anti-Bentrok Donor)</td>
+                  <td style="padding-bottom:7px;text-align:right;white-space:nowrap;"><span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;background:${bg};color:${isDark ? "#6ee7b7" : "#047857"};border:1px solid ${isDark ? "rgba(16,185,129,0.35)" : "#a7f3d0"};">${esc(selStoreLbl)} · ${urgentStores.length} Store</span></td>
                 </tr>
               </table>
-              ${iphoneGridHtml}
+              ${urgentGridHtml}
             </div>
             <table style="width:100%;border-collapse:collapse;border-top:1px solid ${bdr};margin-top:12px;font-size:10px;color:${mut};">
               <tr>
