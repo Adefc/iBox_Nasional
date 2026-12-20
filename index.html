@@ -4,6 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0d1117" />
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "1419a786-6c10-4270-a367-5dac1f554961",
+        serviceWorkerParam: { scope: "/iBox_Nasional/" },
+        serviceWorkerPath: "OneSignalSDKWorker.js"
+      });
+    });
+  </script>
   <meta name="description" content="iBox Indonesia — National Commercial &amp; VAS Cockpit: Region 1-6, ACC, Bolttech, Operator, Medpoin, Top 50 SKU &amp; Staff." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffb27a'/%3E%3Cstop offset='55%25' stop-color='%23f27424'/%3E%3Cstop offset='100%25' stop-color='%23c2500e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' dominant-baseline='middle' fill='%23220e02' font-family='system-ui,sans-serif' font-weight='800' font-size='26'%3EiB%3C/text%3E%3C/svg%3E" />
   <title>iBox Indonesia — National Commercial &amp; VAS Cockpit (V35)</title>
@@ -709,6 +721,38 @@
     }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
+    /* UI/UX Polish: Solid sticky columns + shadow + uniform action buttons */
+    .sticky-col-idx, .sticky-col-2, .sticky-col {
+      background-color: var(--card, #ffffff);
+      background-clip: padding-box;
+    }
+    html[data-theme="dark"] .sticky-col-idx,
+    html[data-theme="dark"] .sticky-col-2,
+    html[data-theme="dark"] .sticky-col {
+      background-color: #0f172a;
+    }
+    .sticky-col-2, .sticky-col {
+      box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.14);
+    }
+    html[data-theme="dark"] .sticky-col-2,
+    html[data-theme="dark"] .sticky-col {
+      box-shadow: 4px 0 10px -4px rgba(0, 0, 0, 0.55);
+    }
+    .btn-fs, .btn-pdf-tbl, .btn-cap-hd {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 10px;
+      font-size: 11px;
+      line-height: 1;
+      white-space: nowrap;
+      border-radius: 9999px;
+    }
+    html[data-theme="dark"] #notifDropdown {
+      background-color: #0f172a !important;
+      border-color: rgba(148, 163, 184, 0.25) !important;
+    }
   </style>
 </head>
 <body class="text-[var(--foreground)] min-h-screen">
@@ -1056,6 +1100,20 @@
             <svg id="themeIconSun" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
             <span id="themeBtnLabel">Light</span>
           </button>
+          <span id="dataFreshPill" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 sm:py-1.5 text-[10.5px] font-semibold whitespace-nowrap"></span>
+          <div class="relative">
+            <button id="btnNotifBell" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors relative" title="Notifikasi & Alert Dashboard">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="notifBadge" class="hidden -ml-1 px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[9.5px] font-bold leading-tight">0</span>
+            </button>
+            <div id="notifDropdown" class="hidden fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-h-[420px] overflow-y-auto rounded-2xl border border-[var(--border)] bg-white dark:bg-slate-900 shadow-2xl z-[90] p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                <span class="font-bold text-[var(--foreground)]">Notifikasi &amp; Alert</span>
+                <button id="btnNotifTest" type="button" class="hidden text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer">Test Notif</button>
+              </div>
+              <div id="notifList" class="space-y-1.5"></div>
+            </div>
+          </div>
           <span id="authUserPill" class="pill bg-orange-500/15 border border-orange-400/30 text-orange-400 px-2.5 py-1 sm:py-1.5 font-semibold hidden"></span>
           <button id="btnLogout" type="button" class="pill bg-rose-500/15 border border-rose-400/40 text-rose-400 hover:bg-rose-500/25 px-2.5 py-1 sm:py-1.5 font-semibold cursor-pointer transition-colors hidden" title="Log Out / Ganti Akun">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
@@ -1112,6 +1170,40 @@
           <svg id="idnMapSvg" viewBox="0 0 560 205" class="w-full flex-1 min-h-[104px] max-h-[155px] rounded-xl border border-[var(--border)]/70 bg-slate-900/5" preserveAspectRatio="xMidYMid meet" aria-label="Peta Coverage iBox Indonesia"></svg>
         </div>
       </header>
+
+      <!-- Install App Prompt Banner (Android & iOS) -->
+      <div id="installPromptBanner" class="hidden card !rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-emerald-50/90 border border-emerald-200/80">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-emerald-600/15 text-emerald-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          </div>
+          <div class="text-xs leading-snug">
+            <span class="font-bold text-slate-900">Install iBox Analytics</span>
+            <span id="installPromptText" class="text-slate-600"> — Pasang di Home Screen untuk akses cepat &amp; terima notifikasi.</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <button id="btnInstallLater" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60 cursor-pointer">Not now</button>
+          <button id="btnInstallApp" type="button" class="hidden px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm cursor-pointer">Install</button>
+        </div>
+      </div>
+
+      <!-- Browser Notification Prompt Banner -->
+      <div id="notifPromptBanner" class="hidden card !rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 bg-indigo-50/90 border border-indigo-200/80">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-8 h-8 rounded-full bg-blue-600/15 text-blue-700 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div class="text-xs leading-snug">
+            <span class="font-bold text-slate-900">Enable browser notifications</span>
+            <span class="text-slate-600"> — Dapatkan alert instan untuk update sales harian, ERO belum jualan Bolttech/Operator, &amp; stok kritis.</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 ml-auto">
+          <button id="btnNotifLater" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60 cursor-pointer">Not now</button>
+          <button id="btnNotifEnable" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-sm cursor-pointer">Enable</button>
+        </div>
+      </div>
 
       <!-- Horizontal Pill Tabs (Below Header/Recon/Map on Desktop/Tablet; Mobile uses Floating Bottom App Dock) -->
       <div id="tabBarCard" class="card !rounded-[18px] px-2.5 py-1.5 hidden md:flex flex-row items-center justify-between gap-2">
@@ -13116,6 +13208,7 @@ const RAW_DATA =
   }
 
   function renderAll() {
+    if (typeof window.refreshNotificationAlerts === "function") window.refreshNotificationAlerts();
     const filtered = getFilteredStores();
     ANIM.filtered = filtered;
     renderIdnMap(filtered);
@@ -14092,8 +14185,9 @@ const RAW_DATA =
     const closeAllFullscreen = () => {
       document.querySelectorAll(".table-card.is-fullscreen").forEach((c) => {
         c.classList.remove("is-fullscreen");
-        const b = c.querySelector(".btn-fs");
-        if (b) b.textContent = "⛶ Fullscreen";
+        c.querySelectorAll(".btn-fs:not(.btn-pdf-tbl):not(.btn-cap-hd)").forEach((b) => {
+          b.textContent = "⛶ Fullscreen";
+        });
       });
       $("fsBackdrop").classList.remove("open");
     };
@@ -15376,8 +15470,195 @@ const RAW_DATA =
     obs.observe(document.body, { childList: true, subtree: true });
   }
 
+  function initInstallPrompt() {
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    if (isStandalone) return;
+    const banner = $("installPromptBanner");
+    const txt = $("installPromptText");
+    const btnInstall = $("btnInstallApp");
+    const btnLater = $("btnInstallLater");
+    if (!banner) return;
+
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (btnInstall) btnInstall.classList.remove("hidden");
+      banner.classList.remove("hidden");
+    });
+
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIos) {
+      if (txt) txt.textContent = " — Tap ikon Share (↑) lalu pilih 'Add to Home Screen' agar bisa terima notifikasi.";
+      banner.classList.remove("hidden");
+    }
+    if (btnLater) btnLater.addEventListener("click", () => banner.classList.add("hidden"));
+    if (btnInstall) {
+      btnInstall.addEventListener("click", async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        banner.classList.add("hidden");
+      });
+    }
+  }
+
+  function initNotifications() {
+    const bell = $("btnNotifBell");
+    const badge = $("notifBadge");
+    const dropdown = $("notifDropdown");
+    const listEl = $("notifList");
+    const banner = $("notifPromptBanner");
+    const btnEnable = $("btnNotifEnable");
+    const btnLater = $("btnNotifLater");
+    const btnTest = $("btnNotifTest");
+    const freshPill = $("dataFreshPill");
+    if (!bell || !listEl) return;
+
+    const maxDs = (RAW_DATA.meta && RAW_DATA.meta.maxDate) || "2026-12-19";
+    const stkDs = (RAW_DATA.meta && RAW_DATA.meta.stockDate) || "2026-12-20";
+    if (freshPill) {
+      freshPill.textContent = `Sales s/d ${maxDs.slice(8,10)} Des · Stok ${stkDs.slice(8,10)} Des`;
+      freshPill.classList.remove("hidden");
+    }
+
+    const sendNotif = (title, body) => {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body, icon: "icon-192.png" });
+      }
+    };
+
+    const refreshAlerts = () => {
+      const sess = typeof AUTH_SESSION !== "undefined" ? AUTH_SESSION : null;
+      const role = sess ? sess.role : "ALL";
+      const scopeSaps = new Set(
+        (typeof getFilteredStores === "function" ? getFilteredStores() : [])
+          .map((m) => m.raw && m.raw.sap)
+          .filter(Boolean)
+      );
+      if (sess && sess.sap) scopeSaps.add(sess.sap);
+
+      const alerts = [
+        { title: "Data Sales Terupdate", msg: `Acuan sales s/d ${maxDs} · Stok s/d ${stkDs} sudah aktif.`, type: "info" }
+      ];
+
+      if (role === "ERO" && sess && sess.nik) {
+        const me = (RAW_DATA.allStaff || []).find((r) => String(r[0]) === String(sess.nik));
+        if (me) {
+          const mySales = Number(me[15] || 0);
+          const tecArr = (me[31] && me[31][2]) || [0, 0, 0];
+          const myTecQ = (tecArr[0] || 0) + (tecArr[1] || 0);
+          const myTecV = Math.round((tecArr[2] || 0) * 1.11);
+          const telArr = (me[32] && me[32][2]) || [0, 0, 0, 0, 0, 0];
+          const myOpQ = (telArr[0] || 0) + (telArr[2] || 0) + (telArr[4] || 0);
+          const myOpV = Math.round(((telArr[1] || 0) + (telArr[3] || 0) + (telArr[5] || 0)) * 1.11);
+          alerts.push({
+            title: `Pencapaian Kamu s/d ${maxDs}`,
+            msg: `Sales: ${fCur(mySales)} · Bolttech: ${myTecQ} unit (${fCur(myTecV)}) · Operator: ${myOpQ} unit (${fCur(myOpV)})`,
+            type: "info"
+          });
+          const gTec = me[27] ? Math.floor((new Date(maxDs) - new Date(me[27])) / 86400000) : 99;
+          const gOp = me[28] ? Math.floor((new Date(maxDs) - new Date(me[28])) / 86400000) : 99;
+          if (gTec >= 2) alerts.push({ title: `Belum jual Bolttech ${gTec} hari`, msg: `Terakhir jual Bolttech: ${me[27] || "-"}. Yuk kejar hari ini!`, type: "warn" });
+          if (gOp >= 2) alerts.push({ title: `Belum jual Operator ${gOp} hari`, msg: `Terakhir jual Operator: ${me[28] || "-"}. Yuk kejar hari ini!`, type: "warn" });
+        }
+      } else {
+        const gapEros = (RAW_DATA.allStaff || []).filter((r) => {
+          if (scopeSaps.size > 0 && !scopeSaps.has(r[2])) return false;
+          const ls = r[29] || "";
+          const lt = r[27] || "";
+          if (!ls || Math.floor((new Date(maxDs) - new Date(ls)) / 86400000) >= 7) return false;
+          return lt && Math.floor((new Date(maxDs) - new Date(lt)) / 86400000) >= 3;
+        });
+        if (gapEros.length > 0) {
+          alerts.push({ title: `${gapEros.length} ERO Gap Bolttech ≥ 3 hari`, msg: "Cek menu Review ERO / Ranking Bolttech untuk follow up.", type: "warn" });
+        }
+        const zeroOpSto = (RAW_DATA.stores || []).filter((s) => {
+          if (scopeSaps.size > 0 && !scopeSaps.has(s.sap)) return false;
+          return Array.isArray(s.dec) && (s.dec[14] || 0) + (s.dec[16] || 0) + (s.dec[18] || 0) === 0;
+        });
+        if (zeroOpSto.length > 0) {
+          alerts.push({ title: `${zeroOpSto.length} Toko 0 Operator MTD`, msg: "Ada toko di scope kamu yang belum mencatat penjualan Operator di Desember.", type: "warn" });
+        }
+      }
+
+      if (badge) {
+        badge.textContent = String(alerts.length);
+        badge.classList.remove("hidden");
+      }
+      listEl.innerHTML = alerts.map((a) => `
+        <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/60">
+          <div class="font-bold text-[var(--foreground)]">${esc(a.title)}</div>
+          <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5 leading-snug">${esc(a.msg)}</div>
+        </div>
+      `).join("");
+
+      if (btnTest) {
+        const isAde = sess && (sess.role === "TSH" || sess.user === "adefajri" || /ade\s*fajri/i.test(sess.name || ""));
+        btnTest.classList.toggle("hidden", !isAde);
+      }
+    };
+    window.refreshNotificationAlerts = refreshAlerts;
+    refreshAlerts();
+
+    bell.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (dropdown) dropdown.classList.toggle("hidden");
+    });
+    document.addEventListener("click", (e) => {
+      if (dropdown && !dropdown.contains(e.target) && !bell.contains(e.target)) {
+        dropdown.classList.add("hidden");
+      }
+    });
+
+    if (btnTest) {
+      btnTest.addEventListener("click", () => {
+        if ("Notification" in window && Notification.permission === "granted") {
+          sendNotif("iBox Analytics", `Data update s/d ${maxDs} aktif.`);
+        } else if ("Notification" in window && Notification.permission !== "denied") {
+          Notification.requestPermission().then((p) => {
+            if (p === "granted") sendNotif("iBox Analytics", "Notifikasi browser berhasil diaktifkan!");
+          });
+        }
+      });
+    }
+
+    if (banner && "Notification" in window && Notification.permission === "default") {
+      banner.classList.remove("hidden");
+    }
+    if (btnLater && banner) {
+      btnLater.addEventListener("click", () => banner.classList.add("hidden"));
+    }
+    if (btnEnable && banner) {
+      btnEnable.addEventListener("click", async () => {
+        try {
+          if ("Notification" in window) {
+            const perm = await Notification.requestPermission();
+            banner.classList.add("hidden");
+            if (perm === "granted") {
+              sendNotif("iBox Analytics", `Notifikasi aktif! Data terupdate s/d ${maxDs}.`);
+              if (window.OneSignalDeferred) {
+                window.OneSignalDeferred.push((OneSignal) => OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optIn && OneSignal.User.PushSubscription.optIn());
+              }
+            }
+          } else {
+            banner.classList.add("hidden");
+          }
+        } catch (e) {
+          banner.classList.add("hidden");
+        }
+      });
+    }
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
   init();
   try { initCaptureHD(); } catch (e) { console.error(e); }
+  try { initInstallPrompt(); } catch (e) { console.error(e); }
+  try { initNotifications(); } catch (e) { console.error(e); }
 })();
 </script>
 </body>
