@@ -988,6 +988,15 @@
       grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
       gap: 10px !important;
     }
+    /* Lihat Detail Modal: crisp mobile card list on Mobile View, full table on Desktop View */
+    .det-mob-cards { display: none; }
+    .det-desk-tbl { display: block; }
+    html[data-view="mobile"] #execStkDetailModal { padding: 8px !important; }
+    html[data-view="mobile"] #execStkDetCaptureArea { padding: 12px !important; overflow-x: hidden !important; max-width: 100% !important; }
+    html[data-view="mobile"] .det-mob-cards { display: block !important; }
+    html[data-view="mobile"] .det-desk-tbl { display: none !important; }
+    html[data-view="desktop"] .det-mob-cards { display: none !important; }
+    html[data-view="desktop"] .det-desk-tbl { display: block !important; }
     /* Mobile All-Menu Sheet Buttons & Toast */
     .mob-sheet-btn {
       padding: 8px 6px;
@@ -3471,16 +3480,18 @@
 
   <!-- Fullscreen Detail Modal: Stok Potensial Device Apple by Store & Category -->
   <div id="execStkDetailModal" class="hidden fixed inset-0 z-[88] bg-slate-950/75 backdrop-blur-sm overflow-y-auto p-2.5 sm:p-5">
-    <div id="execStkDetCaptureArea" class="w-full max-w-5xl mx-auto rounded-2xl bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl p-4 sm:p-5 space-y-3.5 my-2">
-      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 dark:border-slate-700 pb-3">
-        <div class="min-w-0">
-          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-snug">📦 Detail Stok Potensial Device Apple (By Store &amp; Category)</h3>
-          <p id="execStkDetMeta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></p>
+    <div id="execStkDetCaptureArea" class="w-full max-w-5xl mx-auto rounded-2xl bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl p-3.5 sm:p-5 space-y-3 my-2 box-border overflow-x-hidden">
+      <div class="space-y-2.5 border-b border-slate-200 dark:border-slate-700 pb-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-snug">📦 Detail Stok Potensial Device (DOS &lt; 5 Hari)</h3>
+            <p id="execStkDetMeta" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug"></p>
+          </div>
+          <button id="btnCloseExecStkDetail" type="button" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap">✕ Tutup</button>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <select id="execStkDetStoreSel" class="ctrl !h-[32px] !text-[11px] !bg-white dark:!bg-slate-800 !border-slate-300 dark:!border-slate-600 max-w-[200px]"></select>
-          <button id="btnCapExecStkDetail" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm transition-colors cursor-pointer">📷 Capture HD</button>
-          <button id="btnCloseExecStkDetail" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold transition-colors cursor-pointer">✕ Tutup</button>
+        <div class="flex items-center gap-2 w-full">
+          <select id="execStkDetStoreSel" class="ctrl flex-1 min-w-0 !h-[34px] !text-[11.5px] !bg-white dark:!bg-slate-800 !border-slate-300 dark:!border-slate-600 sm:max-w-[260px]"></select>
+          <button id="btnCapExecStkDetail" type="button" class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 h-[34px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-bold shadow-sm transition-colors cursor-pointer whitespace-nowrap">📷 Capture HD</button>
         </div>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
@@ -3491,7 +3502,7 @@
         <button type="button" data-detcat="AirPods" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">AirPods</button>
         <button type="button" data-detcat="Apple Watch" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors">Apple Watch</button>
       </div>
-      <div id="execStkDetBody" class="space-y-3.5"></div>
+      <div id="execStkDetBody" class="space-y-3"></div>
     </div>
   </div>
 
@@ -13634,12 +13645,33 @@ const RAW_DATA =
             const lSt = totalSt - zSt;
             const catBlocks = catOrder.filter((c) => cm.has(c)).map((c) => {
               const list = cm.get(c).sort((a, b) => ((a.stStk === 0 ? 0 : 1) - (b.stStk === 0 ? 0 : 1)) || ((a.stDos || 0) - (b.stDos || 0)) || (b.q60 - a.q60) || (b.areaQ - a.areaQ));
+              const mobCardsHtml = list.map((x, idx) => {
+                const dDos = (x.donorDos === null || x.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(x.donorDos)}`;
+                const dosBadge = x.stStk === 0
+                  ? `<span class="shrink-0 px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold whitespace-nowrap">0 · DOS 0</span>`
+                  : `<span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold whitespace-nowrap">Stok ${x.stStk} · ${fDos(x.stDos)}</span>`;
+                return `
+                  <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="text-[11.5px] font-bold text-slate-900 dark:text-slate-100 leading-snug min-w-0">${idx + 1}. ${esc(x.desc)}</div>
+                      ${dosBadge}
+                    </div>
+                    <div class="flex items-center justify-between gap-2 text-[10.5px] tabular-nums border-t border-slate-100 dark:border-slate-800 pt-1">
+                      <span class="text-slate-500 dark:text-slate-400">Sales 60d: <strong class="text-rose-600 dark:text-rose-400 font-extrabold">${fNum(x.q60)}</strong></span>
+                      <span class="text-slate-500 dark:text-slate-400">Stok Area: <strong class="text-emerald-700 dark:text-emerald-400 font-extrabold">${fNum(x.areaQ)}</strong></span>
+                    </div>
+                    <div class="text-[10.5px] text-emerald-700 dark:text-emerald-400 leading-snug">
+                      Ambil: <strong>${esc(x.donorName)}</strong> <span class="text-slate-500 dark:text-slate-400">(Stok ${x.donorStk} · ${dDos})</span>
+                    </div>
+                  </div>`;
+              }).join("");
               return `
                 <div class="space-y-1.5">
                   <div class="flex items-center justify-between">
                     <span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold ${catBadgeCls[c] || "bg-slate-100 text-slate-700 border-slate-200"}">${esc(c)} · ${list.length} SKU</span>
                   </div>
-                  <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+                  <div class="det-mob-cards space-y-1.5">${mobCardsHtml}</div>
+                  <div class="det-desk-tbl overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900">
                     <table class="w-full text-left border-collapse text-[11.5px] tabular-nums">
                       <thead>
                         <tr class="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10.5px] uppercase tracking-wider">
