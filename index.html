@@ -12768,10 +12768,13 @@ const RAW_DATA =
         const prevMoLbl = isDecPer ? "Nov" : "Okt";
         const curMoHdr = isDecPer ? "Sales Des" : (isOctPer ? "Sales Okt" : (isNovPer ? "Sales Nov" : "Sales Total"));
         return `
-          <div class="card-soft p-3.5 space-y-2.5">
+          <div class="card-soft table-card p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
-              <div class="font-bold whitespace-nowrap">Review Pencapaian ERO Toko Ini (${pLabel()} · ${eroList.length} ERO)</div>
-              <span class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums whitespace-nowrap">${taxStr} · Acuan data s/d ${fmtShortD(maxDs)} · Komparasi Month (${prevMoLbl}) &amp; Week (${RAW_DATA.meta.wPrevLabel || RAW_DATA.meta.prevWeek || "W50"}→est ${RAW_DATA.meta.wCurLabel || RAW_DATA.meta.curWeek || "W51"})</span>
+              <div class="min-w-0">
+                <div class="font-bold">Review Pencapaian ERO — ${esc(s.n)} (${pLabel()} · ${eroList.length} ERO)</div>
+                <div class="text-[10.5px] text-[var(--muted-foreground)] tabular-nums">${taxStr} · Acuan data s/d ${fmtShortD(maxDs)} · Komparasi Month (${prevMoLbl}) &amp; Week (${RAW_DATA.meta.wPrevLabel || RAW_DATA.meta.prevWeek || "W50"}→est ${RAW_DATA.meta.wCurLabel || RAW_DATA.meta.curWeek || "W51"})</div>
+              </div>
+              <button type="button" class="btn-fs btn-cap-hd shrink-0" onclick="window.captureCardHD && window.captureCardHD(this.closest('.table-card'), this)">📷 Capture HD</button>
             </div>
             <div class="scroll-x">
               <table class="w-full text-left border-collapse text-[10.5px] tabular-nums">
@@ -15735,6 +15738,79 @@ const RAW_DATA =
       s.onerror = rej;
       document.head.appendChild(s);
     });
+    const runCapture = async (card, capBtn) => {
+      if (!card || !capBtn) return;
+      const orig = capBtn.textContent;
+      capBtn.textContent = "⏳ Capturing...";
+      capBtn.disabled = true;
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const bgCol = isDark ? "#0f172a" : "#ffffff";
+      const prevBodyZoom = document.body.style.zoom;
+      let sandbox = null;
+      try {
+        const lib = await loadLib();
+        document.body.style.zoom = "1";
+        sandbox = document.createElement("div");
+        sandbox.className = "cap-hd-sandbox";
+        sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;`;
+        const clone = card.cloneNode(true);
+        clone.classList.remove("is-fullscreen");
+        clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;`;
+        clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd").forEach((b) => b.remove());
+        clone.querySelectorAll(".mobile-cards-wrap").forEach((m) => { m.style.display = "none"; });
+        clone.querySelectorAll(".desktop-tbl-wrap, .scroll-x").forEach((s) => {
+          s.style.display = "block";
+          s.style.overflow = "visible";
+          s.style.maxHeight = "none";
+          s.style.width = "max-content";
+          s.style.minWidth = "100%";
+        });
+        clone.querySelectorAll("table").forEach((t) => {
+          t.style.width = "max-content";
+          t.style.minWidth = "100%";
+        });
+        sandbox.appendChild(clone);
+        document.body.appendChild(sandbox);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const tblWidths = [...clone.querySelectorAll("table")].map((t) => Math.ceil(t.scrollWidth) + 40);
+        const finalW = Math.ceil(Math.max(clone.scrollWidth, ...tblWidths, 960));
+        clone.style.width = `${finalW}px`;
+        await new Promise((r) => requestAnimationFrame(r));
+        const finalH = Math.ceil(clone.scrollHeight);
+        const pxRatio = (finalW * finalH) > 2800000 ? 2 : 3;
+        const blob = await lib.toBlob(clone, {
+          pixelRatio: pxRatio,
+          backgroundColor: bgCol,
+          width: finalW,
+          height: finalH,
+          style: { margin: "0", transform: "none" }
+        });
+        let copied = false;
+        if (navigator.clipboard && window.ClipboardItem) {
+          try {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+            copied = true;
+          } catch (_) {}
+        }
+        if (!copied) {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `ibox_capture_hd_${Date.now()}.png`;
+          a.click();
+        }
+        capBtn.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
+        setTimeout(() => { capBtn.textContent = orig; }, 2000);
+      } catch (e) {
+        console.error("Capture HD error:", e);
+        capBtn.textContent = "✕ Gagal";
+        setTimeout(() => { capBtn.textContent = orig; }, 2000);
+      } finally {
+        if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
+        document.body.style.zoom = prevBodyZoom;
+        capBtn.disabled = false;
+      }
+    };
+    window.captureCardHD = runCapture;
     const injectButtons = () => {
       document.querySelectorAll(".table-card .btn-fs:not(.btn-pdf-tbl):not(.btn-cap-hd)").forEach((fsBtn) => {
         if (fsBtn.parentElement && fsBtn.parentElement.querySelector(".btn-cap-hd")) return;
@@ -15743,79 +15819,7 @@ const RAW_DATA =
         capBtn.className = "btn-fs btn-cap-hd";
         capBtn.textContent = "📷 Capture HD";
         capBtn.title = "Capture tabel HD penuh untuk paste ke WhatsApp";
-        capBtn.addEventListener("click", async () => {
-          const card = capBtn.closest(".table-card");
-          if (!card) return;
-          const orig = capBtn.textContent;
-          capBtn.textContent = "⏳ Capturing...";
-          capBtn.disabled = true;
-          const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-          const bgCol = isDark ? "#0f172a" : "#ffffff";
-          const prevBodyZoom = document.body.style.zoom;
-          let sandbox = null;
-          try {
-            const lib = await loadLib();
-            document.body.style.zoom = "1";
-            sandbox = document.createElement("div");
-            sandbox.className = "cap-hd-sandbox";
-            sandbox.style.cssText = `position:fixed;left:-99999px;top:0;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;`;
-            const clone = card.cloneNode(true);
-            clone.classList.remove("is-fullscreen");
-            clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;`;
-            clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd").forEach((b) => b.remove());
-            clone.querySelectorAll(".mobile-cards-wrap").forEach((m) => { m.style.display = "none"; });
-            clone.querySelectorAll(".desktop-tbl-wrap, .scroll-x").forEach((s) => {
-              s.style.display = "block";
-              s.style.overflow = "visible";
-              s.style.maxHeight = "none";
-              s.style.width = "max-content";
-              s.style.minWidth = "100%";
-            });
-            clone.querySelectorAll("table").forEach((t) => {
-              t.style.width = "max-content";
-              t.style.minWidth = "100%";
-            });
-            sandbox.appendChild(clone);
-            document.body.appendChild(sandbox);
-            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-            const tblWidths = [...clone.querySelectorAll("table")].map((t) => Math.ceil(t.scrollWidth) + 40);
-            const finalW = Math.ceil(Math.max(clone.scrollWidth, ...tblWidths, 960));
-            clone.style.width = `${finalW}px`;
-            await new Promise((r) => requestAnimationFrame(r));
-            const finalH = Math.ceil(clone.scrollHeight);
-            const pxRatio = (finalW * finalH) > 2800000 ? 2 : 3;
-            const blob = await lib.toBlob(clone, {
-              pixelRatio: pxRatio,
-              backgroundColor: bgCol,
-              width: finalW,
-              height: finalH,
-              style: { margin: "0", transform: "none" }
-            });
-            let copied = false;
-            if (navigator.clipboard && window.ClipboardItem) {
-              try {
-                await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-                copied = true;
-              } catch (_) {}
-            }
-            if (!copied) {
-              const a = document.createElement("a");
-              a.href = URL.createObjectURL(blob);
-              a.download = `ibox_capture_hd_${Date.now()}.png`;
-              a.click();
-            }
-            capBtn.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
-            setTimeout(() => { capBtn.textContent = orig; }, 2000);
-          } catch (e) {
-            console.error("Capture HD error:", e);
-            capBtn.textContent = "✕ Gagal";
-            setTimeout(() => { capBtn.textContent = orig; }, 2000);
-          } finally {
-            if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
-            document.body.style.zoom = prevBodyZoom;
-            capBtn.disabled = false;
-          }
-        });
+        capBtn.addEventListener("click", () => runCapture(capBtn.closest(".table-card"), capBtn));
         fsBtn.parentElement.insertBefore(capBtn, fsBtn);
       });
     };
