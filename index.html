@@ -13440,6 +13440,7 @@ const RAW_DATA =
       const m = String(desc || "").toUpperCase().match(/\b(64GB|128GB|256GB|512GB|1TB|2TB|4TB)\b/);
       return m ? m[1] : "";
     };
+    const isDemoSku = (desc, cat) => cat === "DEMO" || /\b(DEMO|LDU|DISPLAY|DUMMY|NOT FOR SALE|EX-?DISPLAY)\b/i.test(String(desc || ""));
     const findLocalAlt = (targetAi, targetDesc, targetCat, catLbl, stkMap) => {
       const tSeries = extractAppleSeries(targetDesc, catLbl);
       const tCap = extractCap(targetDesc);
@@ -13448,7 +13449,9 @@ const RAW_DATA =
         if (cQty <= 0 || cAi === targetAi) continue;
         const cm = artCat[cAi];
         if (!cm) continue;
-        if ((catNames[cm[3]] || "") !== targetCat) continue;
+        const cCat = catNames[cm[3]] || "";
+        if (cCat !== targetCat) continue;
+        if (isDemoSku(cm[1], cCat)) continue;
         if (extractAppleSeries(cm[1], catLbl) !== tSeries) continue;
         const cCap = extractCap(cm[1]);
         const sameCap = !!(tCap && cCap && cCap === tCap);
@@ -13496,7 +13499,7 @@ const RAW_DATA =
         const meta = artCat[ai];
         if (!meta) continue;
         const cat = catNames[meta[3]] || "";
-        if (!isAppleDevCat(cat)) continue;
+        if (!isAppleDevCat(cat) || isDemoSku(meta[1], cat)) continue;
         const areaQ = areaStkMap.get(ai) || 0;
         if (areaQ < 3) continue;
         const cands = donorsByAi.get(ai) || [];
@@ -14228,6 +14231,7 @@ const RAW_DATA =
             const meta = artCat[ai];
             if (!meta) continue;
             const cat = catNames[meta[3]] || "";
+            if (isDemoSku(meta[1], cat)) continue;
             const catLbl = urgentCatLbl[cat];
             if (!catLbl) continue;
             const areaQ = areaStkMap.get(ai) || 0;
