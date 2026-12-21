@@ -200,6 +200,15 @@ console.log(scripts.length);
     else:
         passed &= ok("No stale 2026-12-08 date fallback in JS")
 
+    ero_dates = raw.get("ero7d", {}).get("dates", [])
+    if len(ero_dates) == 7:
+        exp_7d = f"{ero_dates[0].split()[0]}–{ero_dates[-1].split()[0]}"
+        stale_7d = [m for m in re.findall(r"7 Hari \((\d+[–-]\d+)\)", no_raw) if m != exp_7d]
+        if stale_7d:
+            passed &= fail(f"Stale 7 Hari header(s) found: {stale_7d} (expected {exp_7d})")
+        else:
+            passed &= ok(f"All 7 Hari headers synced to ({exp_7d})")
+
     for marker, label in [
         ("window.captureCardHD", "Capture HD handler"),
         ("findLocalAlt", "Local store alternative recommendation"),
