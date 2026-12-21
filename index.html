@@ -13360,10 +13360,10 @@ const RAW_DATA =
         const wCurValEst = wCurValRaw * scaleW;
         const wtwPct = wPrevVal > 0 ? (wCurValEst / wPrevVal) - 1 : null;
 
-        const novQ = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[0]) || 0), 0) : 0;
-        const decQ = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][0] || 0) : 0;
-        const decEstQ = Math.round(decQ * decScale);
-        const mtdPct = novQ > 0 ? (decEstQ / novQ) - 1 : null;
+        const novVal = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[valIdx]) || 0), 0) : 0;
+        const decVal = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][valIdx] || 0) : 0;
+        const decEstVal = decVal * decScale;
+        const mtdPct = novVal > 0 ? (decEstVal / novVal) - 1 : null;
 
         if (catMode === "WTW") {
           if (wPrevVal > 0 && wtwPct !== null && wtwPct < 0) {
@@ -13374,11 +13374,11 @@ const RAW_DATA =
             });
           }
         } else {
-          if (novQ >= 3 && mtdPct !== null && mtdPct < 0) {
+          if (novVal > 0 && mtdPct !== null && mtdPct < 0) {
             catStoreRows.push({
               sap: s.sap, store: sName, cat: devLabels[ci], catCls: catColors[ci],
-              pct: mtdPct, sub: `Nov: ${fNum(novQ)} → est Des: ${fNum(decEstQ)}`,
-              baseVol: novQ
+              pct: mtdPct, sub: `Nov: ${fCur(novVal)} → est Des: ${fCur(decEstVal)}`,
+              baseVol: novVal
             });
           }
         }
@@ -14143,13 +14143,13 @@ const RAW_DATA =
                 items.push({ store: sName, pct, isZero, sub: `${wPrevLbl}: ${fCur(wPrevVal)} → ${wCurDispLbl}: ${fCur(wCurValEst)}`, baseVol: wPrevVal });
               }
             } else {
-              const novQ = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[0]) || 0), 0) : 0;
-              const decQ = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][0] || 0) : 0;
-              const decEstQ = Math.round(decQ * decScale);
-              const pct = novQ > 0 ? (decEstQ / novQ) - 1 : (decQ === 0 ? -1 : 0);
-              const isZero = decQ === 0;
-              if (isZero || (novQ >= 3 && pct < 0)) {
-                items.push({ store: sName, pct, isZero, sub: `Nov: ${fNum(novQ)} → est Des: ${fNum(decEstQ)}`, baseVol: novQ });
+              const novVal = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[valIdx]) || 0), 0) : 0;
+              const decVal = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][valIdx] || 0) : 0;
+              const decEstVal = decVal * decScale;
+              const pct = novVal > 0 ? (decEstVal / novVal) - 1 : (decVal === 0 ? -1 : 0);
+              const isZero = decVal === 0;
+              if (isZero || (novVal > 0 && pct < 0)) {
+                items.push({ store: sName, pct, isZero, sub: `Nov: ${fCur(novVal)} → est Des: ${fCur(decEstVal)}`, baseVol: novVal });
               }
             }
           }
@@ -14172,7 +14172,7 @@ const RAW_DATA =
                       <div style="font-size:11px;font-weight:700;color:${fg};line-height:1.35;">${esc(x.store)}</div>
                       <div style="font-size:9.5px;color:${mut};line-height:1.3;">${esc(x.sub)}</div>
                     </td>
-                    <td style="padding:3px 0 3px 8px;text-align:right;vertical-align:middle;white-space:nowrap;font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};">${x.isZero ? (mode === "WTW" ? "Rp 0" : "0 unit") : fSignedPct(x.pct, 0)}</td>
+                    <td style="padding:3px 0 3px 8px;text-align:right;vertical-align:middle;white-space:nowrap;font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};">${x.isZero ? "Rp 0" : fSignedPct(x.pct, 0)}</td>
                   </tr>
                 `).join("")}
               </table>
@@ -14385,7 +14385,7 @@ const RAW_DATA =
                   ${catWtwHtml}
                 </div>
                 <div style="background:${bg};border:1px solid ${isDark ? "rgba(245,158,11,0.3)" : "#fde68a"};border-radius:10px;padding:10px 12px;">
-                  <div style="font-size:11px;font-weight:800;color:${isDark ? "#fcd34d" : "#92400e"};margin-bottom:4px;text-transform:uppercase;">2. MoM% Minus (est Des vs Nov)</div>
+                  <div style="font-size:11px;font-weight:800;color:${isDark ? "#fcd34d" : "#92400e"};margin-bottom:4px;text-transform:uppercase;">2. MoM% Minus by Value (est Des vs Nov)</div>
                   ${catMomHtml}
                 </div>
               </div>
