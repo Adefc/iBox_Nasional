@@ -173,6 +173,14 @@ console.log(scripts.length);
     else:
         passed &= ok(f"Ade Fajri allStaff == stores.dec (iP={st_ip}, Bolttech={st_tec}, Operator={st_tel})")
 
+    # Verify allStaff Dec MTD 5-cat (r[23]) matches stores.c5d (iPhone, iPad, Mac, AirPods, Watch)
+    st_c5d_5 = [sum((s["c5d"][i][0] if s.get("c5d") and len(s["c5d"]) >= 5 else 0) for s in ade_stores) for i in range(5)]
+    sf_c5d_5 = [sum((r[23][i] if len(r) > 23 and len(r[23]) >= 5 else 0) for r in ade_staff) for i in range(5)]
+    if not all(abs(a - b) <= 2 for a, b in zip(st_c5d_5, sf_c5d_5)):
+        passed &= fail(f"Ade Fajri allStaff Dec MTD 5-cat ({sf_c5d_5}) != stores.c5d ({st_c5d_5})")
+    else:
+        passed &= ok(f"Ade Fajri allStaff Dec MTD 5-cat == stores.c5d ({sf_c5d_5})")
+
     # Verify allStaff w50/w51 [2..6] matches stores.c5w [0..4] / [5..9] qty (<=2 tol for blank-NIK returns; catches any AirPods/Watch index shift)
     st_w50_5 = [sum((s["c5w"][i][0] if s.get("c5w") and len(s["c5w"]) >= 10 else 0) for s in ade_stores) for i in range(5)]
     st_w51_5 = [sum((s["c5w"][5 + i][0] if s.get("c5w") and len(s["c5w"]) >= 10 else 0) for s in ade_stores) for i in range(5)]
@@ -184,6 +192,14 @@ console.log(scripts.length);
         passed &= fail(f"Ade Fajri allStaff w50/w51 5-cat ({sf_w50_5} / {sf_w51_5}) != stores.c5w ({st_w50_5} / {st_w51_5})")
     else:
         passed &= ok(f"Ade Fajri allStaff w50/w51 5-cat == stores.c5w (W50={sf_w50_5}, W51={sf_w51_5})")
+
+    # Verify allStaff Bolttech 12M + 24M == total Bolttech
+    sf_t12 = sum((r[31][2][0] if len(r) > 31 and len(r[31]) >= 3 else 0) for r in ade_staff)
+    sf_t24 = sum((r[31][2][1] if len(r) > 31 and len(r[31]) >= 3 else 0) for r in ade_staff)
+    if sf_t12 + sf_t24 != sf_tec:
+        passed &= fail(f"Ade Fajri allStaff Bolttech 12M({sf_t12})+24M({sf_t24}) != total({sf_tec})")
+    else:
+        passed &= ok(f"Ade Fajri allStaff Bolttech 12M+24M == total ({sf_t12}+{sf_t24}={sf_tec})")
 
     # storeSkus.d iPhone check
     cat_names = raw["skuCats"]
