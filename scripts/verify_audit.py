@@ -173,6 +173,18 @@ console.log(scripts.length);
     else:
         passed &= ok(f"Ade Fajri allStaff == stores.dec (iP={st_ip}, Bolttech={st_tec}, Operator={st_tel})")
 
+    # Verify allStaff w50/w51 [2..6] matches stores.c5w [0..4] / [5..9] qty (<=2 tol for blank-NIK returns; catches any AirPods/Watch index shift)
+    st_w50_5 = [sum((s["c5w"][i][0] if s.get("c5w") and len(s["c5w"]) >= 10 else 0) for s in ade_stores) for i in range(5)]
+    st_w51_5 = [sum((s["c5w"][5 + i][0] if s.get("c5w") and len(s["c5w"]) >= 10 else 0) for s in ade_stores) for i in range(5)]
+    sf_w50_5 = [sum((r[24][2 + i] if len(r) > 24 and len(r[24]) >= 7 else 0) for r in ade_staff) for i in range(5)]
+    sf_w51_5 = [sum((r[25][2 + i] if len(r) > 25 and len(r[25]) >= 7 else 0) for r in ade_staff) for i in range(5)]
+    w50_ok = all(abs(a - b) <= 2 for a, b in zip(st_w50_5, sf_w50_5))
+    w51_ok = all(abs(a - b) <= 2 for a, b in zip(st_w51_5, sf_w51_5))
+    if not (w50_ok and w51_ok):
+        passed &= fail(f"Ade Fajri allStaff w50/w51 5-cat ({sf_w50_5} / {sf_w51_5}) != stores.c5w ({st_w50_5} / {st_w51_5})")
+    else:
+        passed &= ok(f"Ade Fajri allStaff w50/w51 5-cat == stores.c5w (W50={sf_w50_5}, W51={sf_w51_5})")
+
     # storeSkus.d iPhone check
     cat_names = raw["skuCats"]
     art_cat = raw["artCat"]
