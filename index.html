@@ -13347,16 +13347,18 @@ const RAW_DATA =
       "bg-amber-500/15 text-amber-700 dark:text-amber-300",
       "bg-pink-500/15 text-pink-700 dark:text-pink-300"
     ];
+    const valIdx = STATE.tax === "WT" ? 2 : 1;
+    const wCurDispLbl = scaleW === 1 ? wCurLbl : `est ${wCurLbl}`;
     const catStoreRows = [];
     for (const m of filtered) {
       const s = m.raw;
       const sName = s.n.replace(/^IBOX\s+/i, "");
       for (let ci = 0; ci < 5; ci++) {
         const c5w = s.c5w;
-        const wPrev = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][0] || 0) : 0;
-        const wCurRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][0] || 0) : 0;
-        const wCurEst = Math.round(wCurRaw * scaleW);
-        const wtwPct = wPrev > 0 ? (wCurEst / wPrev) - 1 : null;
+        const wPrevVal = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][valIdx] || 0) : 0;
+        const wCurValRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][valIdx] || 0) : 0;
+        const wCurValEst = wCurValRaw * scaleW;
+        const wtwPct = wPrevVal > 0 ? (wCurValEst / wPrevVal) - 1 : null;
 
         const novQ = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[0]) || 0), 0) : 0;
         const decQ = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][0] || 0) : 0;
@@ -13364,11 +13366,11 @@ const RAW_DATA =
         const mtdPct = novQ > 0 ? (decEstQ / novQ) - 1 : null;
 
         if (catMode === "WTW") {
-          if (wPrev >= 2 && wtwPct !== null && wtwPct < 0) {
+          if (wPrevVal > 0 && wtwPct !== null && wtwPct < 0) {
             catStoreRows.push({
               sap: s.sap, store: sName, cat: devLabels[ci], catCls: catColors[ci],
-              pct: wtwPct, sub: `${wPrevLbl}: ${fNum(wPrev)} → est ${wCurLbl}: ${fNum(wCurEst)}`,
-              baseVol: wPrev
+              pct: wtwPct, sub: `${wPrevLbl}: ${fCur(wPrevVal)} → ${wCurDispLbl}: ${fCur(wCurValEst)}`,
+              baseVol: wPrevVal
             });
           }
         } else {
@@ -14124,7 +14126,7 @@ const RAW_DATA =
         const bot3Est = [...allStorePerf].filter((x) => x.tgt > 0 && x.estAchv < 1).sort((a, b) => a.estAchv - b.estAchv).slice(0, 3);
         const bot3Wtw = [...allStorePerf].filter((x) => x.w2w < 0).sort((a, b) => a.w2w - b.w2w).slice(0, 3);
 
-        // 2. Kategori Device by Store: BOTH WtW% (W51 vs W50) AND MoM% (est Des vs Nov)
+        // 2. Kategori Device by Store: WtW% BY VALUE (W51 vs W50) AND MoM% (est Des vs Nov)
         const buildCatGroupsHtml = (mode) => devLabels.map((lbl, ci) => {
           const items = [];
           for (const m of filtered) {
@@ -14132,13 +14134,13 @@ const RAW_DATA =
             const sName = s.n.replace(/^IBOX\s+/i, "");
             if (mode === "WTW") {
               const c5w = s.c5w;
-              const wPrev = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][0] || 0) : 0;
-              const wCurRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][0] || 0) : 0;
-              const wCurEst = Math.round(wCurRaw * scaleW);
-              const pct = wPrev > 0 ? (wCurEst / wPrev) - 1 : (wCurRaw === 0 ? -1 : 0);
-              const isZero = wCurRaw === 0;
-              if (isZero || (wPrev >= 2 && pct < 0)) {
-                items.push({ store: sName, pct, isZero, sub: `${wPrevLbl}: ${fNum(wPrev)} → est ${wCurLbl}: ${fNum(wCurEst)}`, baseVol: wPrev });
+              const wPrevVal = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][valIdx] || 0) : 0;
+              const wCurValRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][valIdx] || 0) : 0;
+              const wCurValEst = wCurValRaw * scaleW;
+              const pct = wPrevVal > 0 ? (wCurValEst / wPrevVal) - 1 : (wCurValRaw === 0 ? -1 : 0);
+              const isZero = wCurValRaw === 0;
+              if (isZero || (wPrevVal > 0 && pct < 0)) {
+                items.push({ store: sName, pct, isZero, sub: `${wPrevLbl}: ${fCur(wPrevVal)} → ${wCurDispLbl}: ${fCur(wCurValEst)}`, baseVol: wPrevVal });
               }
             } else {
               const novQ = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[0]) || 0), 0) : 0;
@@ -14170,7 +14172,7 @@ const RAW_DATA =
                       <div style="font-size:11px;font-weight:700;color:${fg};line-height:1.35;">${esc(x.store)}</div>
                       <div style="font-size:9.5px;color:${mut};line-height:1.3;">${esc(x.sub)}</div>
                     </td>
-                    <td style="padding:3px 0 3px 8px;text-align:right;vertical-align:middle;white-space:nowrap;font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};">${x.isZero ? "0 unit" : fSignedPct(x.pct, 0)}</td>
+                    <td style="padding:3px 0 3px 8px;text-align:right;vertical-align:middle;white-space:nowrap;font-size:11px;font-weight:800;color:${isDark ? "#fda4af" : "#e11d48"};">${x.isZero ? (mode === "WTW" ? "Rp 0" : "0 unit") : fSignedPct(x.pct, 0)}</td>
                   </tr>
                 `).join("")}
               </table>
@@ -14379,7 +14381,7 @@ const RAW_DATA =
               </table>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
                 <div style="background:${bg};border:1px solid ${isDark ? "rgba(245,158,11,0.3)" : "#fde68a"};border-radius:10px;padding:10px 12px;">
-                  <div style="font-size:11px;font-weight:800;color:${isDark ? "#fcd34d" : "#92400e"};margin-bottom:4px;text-transform:uppercase;">1. WtW% Minus (${wCurLbl} vs ${wPrevLbl})</div>
+                  <div style="font-size:11px;font-weight:800;color:${isDark ? "#fcd34d" : "#92400e"};margin-bottom:4px;text-transform:uppercase;">1. WtW% Minus by Value (${wCurLbl} vs ${wPrevLbl})</div>
                   ${catWtwHtml}
                 </div>
                 <div style="background:${bg};border:1px solid ${isDark ? "rgba(245,158,11,0.3)" : "#fde68a"};border-radius:10px;padding:10px 12px;">
