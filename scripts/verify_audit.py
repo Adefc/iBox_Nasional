@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""
+Mandatory Automated Audit & Reconciliation Gate for iBox Nasional Dashboard.
+Exits with code 0 ONLY if ALL data, formula, syntax, date, and UI/UX checks pass.
+Run before every git commit/push!
+"""
+import json
+import re
+import subprocess
+import sys
+from collections import defaultdict
+
+HTML_PATH = "/home/antigravity/iBox_Nasional/index.html"
+
+
+def fail(msg):
+    print(f"  [FAIL] {msg}")
+    return False
+
+
+def ok(msg):
+    print(f"  [OK]   {msg}")
+    return True
+
+
+def main():
+    passed = True
+    print("=== iBox Nasional Mandatory Audit Gate ===")
+    html = open(HTML_PATH, encoding="utf-8").read()
+
+    # 1. JS Syntax check via Node
+    node_code = r"""
+const fs = require("fs");
+const html = fs.readFileSync(process.argv[1], "utf8");
+const scripts = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)];
+if (!scripts.length) { console.error("No inline scripts found"); process.exit(1); }
+scripts.forEach((m, i) => { new Function(m[1]); });
+console.log(scripts.length);
+"""
+    res = subprocess.run(["node", "-e", node_code, HTML_PATH], capture_output=True, text=True)
+    if res.returncode != 0:
+        passed &= fail(f"JS syntax error: {res.stderr.strip()}")
+    else:
+        passed &= ok(f"JS syntax valid ({res.stdout.strip()} inline script blocks)")
+
+    # Extract RAW_DATA
+    m_raw = re.search(r"const\s+RAW_DATA\s*=\s*(\{.*?\});\s*\n", html, re.S)
+    if not m_raw:
+        fail("RAW_DATA JSON not found in index.html")
+        sys.exit(1)
+    raw = json.loads(m_raw.group(1))
+    meta = raw["meta"]
+    max_date = meta.get("maxDate", "")
+    latest_date = meta.get("latestDate", "")
+
+    # 2. Meta & Daily date sync
+    if not max_date or max_date != latest_date:
+        passed &= fail(f"meta.maxDate ({max_date}) != meta.latestDate ({latest_date})")
+    else:
+        passed &= ok(f"meta.maxDate == meta.latestDate == {max_date}")
+
+    daily_dec = [d for d in raw["daily"] if d["d"].startswith(max_date[:7])]
+    if not daily_dec or daily_dec[-1]["d"] != max_date:
+        passed &= fail(f"RAW_DATA.daily last date ({daily_dec[-1]['d'] if daily_dec else 'NONE'}) != {max_date}")
+    else:
+        passed &= ok(f"RAW_DATA.daily covers {len(daily_dec)} days up to {max_date}")
+
+    # Check for multi-org pollution spikes in daily (normal iBox daily iP is < 5500, tel < 4500)
+    spikes = [(d["d"], d["ip"], d["tel"]) for d in daily_dec if d["ip"] > 5500 or d["tel"] > 4500]
+    if spikes:
+        passed &= fail(f"Possible multi-org (Erafone/NASA) spike in RAW_DATA.daily: {spikes}")
+    else:
+        passed &= ok("RAW_DATA.daily clean (no multi-org Erafone/NASA spikes)")
+
+    # 3. Operator 3-way reconciliation across ALL stores & Area Ade Fajri
+    stores = raw["stores"]
+    ade_saps = {s["sap"] for s in stores if s.get("tsh") and "ade fajri" in s["tsh"].lower()}
+    op_dly = raw.get("opDly", {})
+    op_skus = raw.get("opSkus", [])
+
+    # Aggregate opSkus for active month ("dec")
+    sku_by_sap = defaultdict(lambda: [0, 0, 0, 0, 0, 0])  # isq,isv,xlq,xlv,tsq,tsv
+    bad_tenors = set()
+    for r in op_skus:
+        if r[0] != "dec":
+            continue
+        sap, prov, ten, q, v = r[1], r[2], r[3], r[6], r[7]
+        if ten not in ("6M", "12M", "24M", "Lainnya"):
+            bad_tenors.add(ten)
+        arr = sku_by_sap[sap]
+        if prov == "ISAT":
+            arr[0] += q; arr[1] += v
+        elif prov == "XL":
+            arr[2] += q; arr[3] += v
+        elif prov == "TSEL":
+            arr[4] += q; arr[5] += v
+
+    if bad_tenors:
+        passed &= fail(f"Invalid opSkus tenor labels found: {bad_tenors} (expected 6M/12M/24M/Lainnya)")
+    else:
+        passed &= ok("opSkus tenor labels clean (6M/12M/24M/Lainnya)")
+
+    # Aggregate opDly for Dec 1..max_date and active week
+    w_cur_start = "2026-12-14"  # W51 start
+    dly_by_sap = defaultdict(lambda: [0, 0, 0])       # ts, is, xl
+    dly_wcur_by_sap = defaultdict(lambda: [0, 0, 0])  # ts, is, xl
+    for sap, dm in op_dly.items():
+        for dt, vals in dm.items():
+            if max_date[:7] + "-01" <= dt <= max_date:
+                dly_by_sap[sap][0] += vals[0]
+                dly_by_sap[sap][1] += vals[1]
+                dly_by_sap[sap][2] += vals[2]
+                if w_cur_start <= dt <= max_date:
+                    dly_wcur_by_sap[sap][0] += vals[0]
+                    dly_wcur_by_sap[sap][1] += vals[1]
+                    dly_wcur_by_sap[sap][2] += vals[2]
+
+    mismatches_sku = []
+    mismatches_dly = []
+    mismatches_vas = []
+    for s in stores:
+        sap = s["sap"]
+        d = s["dec"]
+        isq, isv, xlq, xlv, tsq, tsv, telq, telv = d[14:22]
+        if telq != isq + xlq + tsq or telv != isv + xlv + tsv:
+            mismatches_sku.append((sap, "tel_sum_mismatch"))
+        sk = sku_by_sap[sap]
+        if [isq, isv, xlq, xlv, tsq, tsv] != sk:
+            mismatches_sku.append((sap, [isq, isv, xlq, xlv, tsq, tsv], sk))
+        dl = dly_by_sap[sap]
+        if [tsq, isq, xlq] != dl:
+            mismatches_dly.append((sap, [tsq, isq, xlq], dl))
+        vw = s.get("vas_w")
+        if vw and len(vw) >= 10:
+            # vw[7]=ISAT, vw[8]=XL, vw[9]=TSEL
+            if [vw[9][2], vw[7][2], vw[8][2]] != dly_wcur_by_sap[sap]:
+                mismatches_vas.append((sap, [vw[9][2], vw[7][2], vw[8][2]], dly_wcur_by_sap[sap]))
+
+    if mismatches_sku:
+        passed &= fail(f"stores.dec vs opSkus mismatch on {len(mismatches_sku)} stores (first 3: {mismatches_sku[:3]})")
+    else:
+        passed &= ok(f"stores.dec[14..21] == opSkus dec (Qty & Value Rp) across ALL {len(stores)} stores")
+
+    if mismatches_dly:
+        passed &= fail(f"stores.dec vs opDly mismatch on {len(mismatches_dly)} stores (first 3: {mismatches_dly[:3]})")
+    else:
+        passed &= ok(f"stores.dec[14..18] == opDly (1-{max_date[-2:]} Des) across ALL {len(stores)} stores")
+
+    if mismatches_vas:
+        passed &= fail(f"stores.vas_w W_cur vs opDly W_cur mismatch on {len(mismatches_vas)} stores (first 3: {mismatches_vas[:3]})")
+    else:
+        passed &= ok(f"stores.vas_w active week == opDly active week across ALL {len(stores)} stores")
+
+    # 4. Area Ade Fajri Staff & storeSkus reconciliation
+    ade_stores = [s for s in stores if s["sap"] in ade_saps]
+    st_ip = sum(s["dec"][4] for s in ade_stores)
+    st_tec = sum(s["dec"][12] for s in ade_stores)
+    st_tel = sum(s["dec"][20] for s in ade_stores)
+    st_isq = sum(s["dec"][14] for s in ade_stores)
+    st_isv = sum(s["dec"][15] for s in ade_stores)
+    st_xlq = sum(s["dec"][16] for s in ade_stores)
+    st_xlv = sum(s["dec"][17] for s in ade_stores)
+    st_tsq = sum(s["dec"][18] for s in ade_stores)
+    st_tsv = sum(s["dec"][19] for s in ade_stores)
+
+    ade_staff = [r for r in raw.get("allStaff", []) if r[2] in ade_saps]
+    sf_ip = sum(r[17] for r in ade_staff)
+    sf_tec = sum(r[19] for r in ade_staff)
+    sf_tel = sum(r[20] for r in ade_staff)
+
+    if (st_ip, st_tec, st_tel) != (sf_ip, sf_tec, sf_tel):
+        passed &= fail(f"Ade Fajri allStaff ({sf_ip},{sf_tec},{sf_tel}) != stores.dec ({st_ip},{st_tec},{st_tel})")
+    else:
+        passed &= ok(f"Ade Fajri allStaff == stores.dec (iP={st_ip}, Bolttech={st_tec}, Operator={st_tel})")
+
+    # storeSkus.d iPhone check
+    cat_names = raw["skuCats"]
+    art_cat = raw["artCat"]
+    ip_ais = {i for i, a in enumerate(art_cat) if cat_names[a[3]] == "DEV:IPHONE"}
+    sk_ip = 0
+    for sap in ade_saps:
+        flat = raw.get("storeSkus", {}).get("d", {}).get(sap, [])
+        for i in range(0, len(flat), 4):
+            if flat[i] in ip_ais:
+                sk_ip += flat[i + 1]
+    if sk_ip != st_ip:
+        passed &= fail(f"Ade Fajri storeSkus.d iPhone ({sk_ip}) != stores.dec ({st_ip})")
+    else:
+        passed &= ok(f"Ade Fajri storeSkus.d iPhone == stores.dec ({sk_ip})")
+
+    # 5. Guard against known JS/UI regressions
+    no_raw = html[:m_raw.start(1)] + html[m_raw.end(1):]
+    if 'pKey === "TSEL" ? 1.11 : 1' in no_raw:
+        passed &= fail("Double-taxed TSEL (* 1.11) regression found in JS!")
+    else:
+        passed &= ok("No double-taxed TSEL (* 1.11) in JS")
+
+    if 'RAW_DATA.meta.latestDate) || "2026-12-08"' in no_raw:
+        passed &= fail("Stale 2026-12-08 fallback found in JS!")
+    else:
+        passed &= ok("No stale 2026-12-08 date fallback in JS")
+
+    for marker, label in [
+        ("window.captureCardHD", "Capture HD handler"),
+        ("findLocalAlt", "Local store alternative recommendation"),
+        ('html[data-view="mobile"]', "Mobile precision CSS rules"),
+    ]:
+        if marker not in no_raw:
+            passed &= fail(f"Missing critical UI/UX feature: {label}")
+        else:
+            passed &= ok(f"UI/UX feature intact: {label}")
+
+    print("\n--- Area Ade Fajri Operator MTD Summary ---")
+    print(f"  ISAT : {st_isq:>3} pcs | Rp {st_isv:>13,}")
+    print(f"  XL   : {st_xlq:>3} pcs | Rp {st_xlv:>13,}")
+    print(f"  TSEL : {st_tsq:>3} pcs | Rp {st_tsv:>13,}")
+    print(f"  TOTAL: {st_tel:>3} pcs | Rp {st_isv+st_xlv+st_tsv:>13,} (iP={st_ip}, AR={st_tel/st_ip*100:.1f}%)")
+
+    if not passed:
+        print("\nAUDIT FAILED! Fix all [FAIL] items before committing/pushing.")
+        sys.exit(1)
+    print("\nALL AUDIT CHECKS PASSED 100%!")
+
+
+if __name__ == "__main__":
+    main()
