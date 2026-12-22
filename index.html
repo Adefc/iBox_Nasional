@@ -17578,13 +17578,13 @@ const RAW_DATA =
       const w = act.offsetWidth;
       const h = act.offsetHeight;
       if (w > 0 && h > 0) {
-        host.classList.add("ux-pill-ready");
+        if (!host.classList.contains("ux-pill-ready")) host.classList.add("ux-pill-ready");
         pill.style.opacity = "1";
         pill.style.width = `${w}px`;
         pill.style.height = `${h}px`;
         pill.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
       } else {
-        host.classList.remove("ux-pill-ready");
+        if (host.classList.contains("ux-pill-ready")) host.classList.remove("ux-pill-ready");
         pill.style.opacity = "0";
       }
     };
@@ -17593,7 +17593,7 @@ const RAW_DATA =
       const act = host.querySelector(`:scope > ${itemSel}.active`);
       let pill = host.querySelector(`:scope > .${pillCls}`);
       if (!act) {
-        host.classList.remove("ux-pill-ready");
+        if (host.classList.contains("ux-pill-ready")) host.classList.remove("ux-pill-ready");
         if (pill) pill.style.opacity = "0";
         return;
       }
@@ -17607,43 +17607,38 @@ const RAW_DATA =
       const w = act.offsetWidth;
       const h = act.offsetHeight;
       if (w > 0 && h > 0) {
-        host.classList.add("ux-pill-ready");
+        if (!host.classList.contains("ux-pill-ready")) host.classList.add("ux-pill-ready");
         pill.style.opacity = "1";
         pill.style.width = `${w}px`;
         pill.style.height = `${h}px`;
         pill.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
       } else {
-        host.classList.remove("ux-pill-ready");
+        if (host.classList.contains("ux-pill-ready")) host.classList.remove("ux-pill-ready");
         pill.style.opacity = "0";
       }
     };
     const dockGrid = document.querySelector("#mobileBottomDock > div");
     const tabList = document.querySelector('#tabBarCard [role="tablist"]');
+    let _syncTimer = null;
     const syncAllSegs = () => {
+      const ag = document.getElementById("authGate");
+      if (ag && !ag.classList.contains("hidden")) return; // Never reflow behind login gate
       getSegHosts().forEach((h) => syncSegPill(h));
       syncNavPill(dockGrid, ".mob-dock-btn", "ux-dock-host", "ux-dock-pill");
       syncNavPill(tabList, ".nav-pill", "ux-tab-host", "ux-tab-pill");
     };
-    if (typeof MutationObserver !== "undefined") {
-      [dockGrid, tabList].forEach((el) => {
-        if (!el) return;
-        new MutationObserver(() => requestAnimationFrame(syncAllSegs))
-          .observe(el, { subtree: true, attributes: true, attributeFilter: ["class"] });
-      });
-      // Re-sync all pills whenever Desktop/Mobile view or Role changes
-      new MutationObserver(() => {
-        requestAnimationFrame(syncAllSegs);
-        setTimeout(syncAllSegs, 140);
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-view", "data-role", "data-theme"] });
-    }
+    const scheduleSync = (delay = 60) => {
+      if (_syncTimer) clearTimeout(_syncTimer);
+      _syncTimer = setTimeout(() => requestAnimationFrame(syncAllSegs), delay);
+    };
     document.addEventListener("click", (e) => {
       const seg = e.target.closest(".seg-btn");
       if (seg && seg.parentElement) {
         requestAnimationFrame(() => syncSegPill(seg.parentElement));
-        setTimeout(() => syncAllSegs(), 90);
+        scheduleSync(90);
       }
-      if (e.target.closest("#btnViewMode, #btnMobFilterToggle")) {
-        setTimeout(syncAllSegs, 120);
+      if (e.target.closest("#btnViewMode, #btnMobFilterToggle, #authSubmit")) {
+        scheduleSync(160);
       }
       // 2. Dark/Light Theme Icon Spin Morph
       const tBtn = e.target.closest("#themeBtn");
@@ -17654,6 +17649,7 @@ const RAW_DATA =
           void ic.offsetWidth;
           ic.classList.add("ux-theme-spin");
         }
+        scheduleSync(120);
       }
       // 3. Like Button Pop Feedback (Komunitas ERO)
       const likeBtn = e.target.closest("[data-like], .btn-like, button[onclick*='Like'], button[onclick*='like']");
@@ -17677,12 +17673,11 @@ const RAW_DATA =
           }
           syncAllSegs();
         });
-        setTimeout(syncAllSegs, 80);
+        scheduleSync(90);
       }
     }, true);
-    window.addEventListener("resize", () => requestAnimationFrame(syncAllSegs), { passive: true });
-    setTimeout(syncAllSegs, 150);
-    setTimeout(syncAllSegs, 600);
+    window.addEventListener("resize", () => scheduleSync(120), { passive: true });
+    scheduleSync(250);
 
     // 5. Login Error Shake (Motion as Meaning — Video 7 Round 4)
     const loginErr = document.getElementById("authErr") || document.getElementById("loginErr");
