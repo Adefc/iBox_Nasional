@@ -1283,51 +1283,61 @@
 
     /* 14. Responsive Login Screen (#authGate & #authForm) — Mobile & Desktop/Web */
     #authForm {
+      position: relative !important;
+      z-index: 20 !important;
       border-radius: 24px !important;
       width: min(92vw, 430px) !important;
       max-width: 430px !important;
       padding: 28px 26px !important;
       box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35) !important;
-      animation: uxSpringIn 360ms var(--ux-spring) both;
+      pointer-events: auto !important;
+      touch-action: manipulation;
     }
     #authForm h1 { font-size: 19px !important; letter-spacing: -0.02em; }
     #authForm p { font-size: 12.5px !important; }
     #authForm label { font-size: 12.5px !important; margin-bottom: 6px !important; }
     #authForm input {
       min-height: 46px !important;
-      font-size: 15px !important;
+      font-size: 16px !important;
       padding: 10px 14px !important;
       border-radius: 13px !important;
+      pointer-events: auto !important;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      touch-action: manipulation !important;
     }
     #authForm #authSubmit {
       min-height: 48px !important;
       font-size: 15px !important;
       border-radius: 14px !important;
       margin-top: 4px !important;
+      touch-action: manipulation !important;
     }
     #authForm #authErr { font-size: 12.5px !important; padding: 9px 12px !important; }
-    /* When opened on a physical phone even if Desktop View (840-980px viewport) was saved */
-    html[data-device="mobile"][data-view="desktop"] #authForm {
-      width: min(88vw, 660px) !important;
-      max-width: 660px !important;
-      padding: 42px 38px !important;
-      border-radius: 32px !important;
+    /* When opened on a physical phone with a wide PWA viewport (>= 680px, no body.zoom interference) */
+    @media (min-width: 680px) {
+      html[data-device="mobile"] #authForm {
+        width: min(88vw, 660px) !important;
+        max-width: 660px !important;
+        padding: 42px 38px !important;
+        border-radius: 32px !important;
+      }
+      html[data-device="mobile"] #authForm h1 { font-size: 30px !important; }
+      html[data-device="mobile"] #authForm p,
+      html[data-device="mobile"] #authForm label { font-size: 20px !important; }
+      html[data-device="mobile"] #authForm input {
+        min-height: 70px !important;
+        font-size: 22px !important;
+        padding: 14px 20px !important;
+        border-radius: 18px !important;
+      }
+      html[data-device="mobile"] #authForm #authSubmit {
+        min-height: 72px !important;
+        font-size: 23px !important;
+        border-radius: 18px !important;
+      }
+      html[data-device="mobile"] #authForm > div:last-child { font-size: 17px !important; }
     }
-    html[data-device="mobile"][data-view="desktop"] #authForm h1 { font-size: 30px !important; }
-    html[data-device="mobile"][data-view="desktop"] #authForm p,
-    html[data-device="mobile"][data-view="desktop"] #authForm label { font-size: 20px !important; }
-    html[data-device="mobile"][data-view="desktop"] #authForm input {
-      min-height: 70px !important;
-      font-size: 22px !important;
-      padding: 14px 20px !important;
-      border-radius: 18px !important;
-    }
-    html[data-device="mobile"][data-view="desktop"] #authForm #authSubmit {
-      min-height: 72px !important;
-      font-size: 23px !important;
-      border-radius: 18px !important;
-    }
-    html[data-device="mobile"][data-view="desktop"] #authForm > div:last-child { font-size: 17px !important; }
 
     /* 15. Data Update Ready Pop-Up Modal (#updateReadyModal) */
     #updateReadyModal {
@@ -16368,6 +16378,14 @@ const RAW_DATA =
         }
       }
       const syncZoom = () => {
+        const ag = $("authGate");
+        const loginVisible = ag && !ag.classList.contains("hidden");
+        if (loginVisible) {
+          document.body.style.zoom = "1";
+          document.body.style.maxWidth = "";
+          document.body.style.margin = "";
+          return;
+        }
         const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
         if (m === "mobile") {
           if (isTouchPhone && vw >= 680) {
@@ -16390,6 +16408,7 @@ const RAW_DATA =
           document.body.style.zoom = (isTouchPhone && vw >= 900) ? "1.18" : "1";
         }
       };
+      window._syncAppZoom = syncZoom;
       syncZoom();
       setTimeout(syncZoom, 180);
       if (viewModeLbl) viewModeLbl.textContent = m === "mobile" ? "Desktop View" : "Mobile View";
@@ -16601,6 +16620,7 @@ const RAW_DATA =
         document.documentElement.setAttribute("data-role", sess.role || "");
         if ($("mobMenuSheet")) $("mobMenuSheet").classList.add("hidden");
         if ($("authGate")) $("authGate").classList.add("hidden");
+        if (typeof window._syncAppZoom === "function") window._syncAppZoom();
         document.body.style.overflow = "";
         setTimeout(() => showUpdateReadyPopup(sess), 320);
         if ($("authUserPill")) {
