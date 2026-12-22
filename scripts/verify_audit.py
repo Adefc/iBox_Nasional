@@ -100,8 +100,11 @@ console.log(scripts.length);
     else:
         passed &= ok("opSkus tenor labels clean (6M/12M/24M/Lainnya)")
 
-    # Aggregate opDly for Dec 1..max_date and active week
-    w_cur_start = "2026-12-14"  # W51 start
+    # Aggregate opDly for Dec 1..max_date and active week (computed dynamically from maxDate & wCurDays)
+    import datetime as _dt
+    _max_d = _dt.date.fromisoformat(max_date)
+    _w_days = int(meta.get("wCurDays", 1))
+    w_cur_start = (_max_d - _dt.timedelta(days=_w_days - 1)).isoformat()
     dly_by_sap = defaultdict(lambda: [0, 0, 0])       # ts, is, xl
     dly_wcur_by_sap = defaultdict(lambda: [0, 0, 0])  # ts, is, xl
     for sap, dm in op_dly.items():
