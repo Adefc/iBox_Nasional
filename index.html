@@ -1079,6 +1079,177 @@
       background-color: rgba(249, 115, 22, 0.92) !important;
       border-color: rgba(255, 255, 255, 0.25) !important;
     }
+
+    /* =====================================================================
+       iOS-GRADE UX MOTION & POLISH SYSTEM (8 Reference UX Principles)
+       0ms Press · Springs · Frosted Glass · Concentric Corners · Tight Type
+       Figure-Ground 70% Dim · Dynamic Island Morph · Sliding Pill · Fitts
+       ===================================================================== */
+    :root {
+      --ux-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --ux-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --muted-foreground: #475569; /* Readable grey contrast (WCAG AA+) */
+    }
+    html[data-theme="dark"] {
+      --muted-foreground: #cbd5e1; /* High-contrast readable grey in dark mode */
+    }
+
+    /* 1. 0ms Press Feedback (Respond on touch-down, spring back on release) */
+    button, .nav-pill, .seg-btn, .mob-dock-btn, .btn-fs, .btn-cap-hd, .btn-pdf-tbl, [data-sap] {
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 240ms var(--ux-spring), background-color 180ms ease, color 180ms ease, box-shadow 200ms ease, border-color 180ms ease, opacity 180ms ease;
+    }
+    button:active:not(:disabled),
+    .nav-pill:active,
+    .seg-btn:active,
+    .mob-dock-btn:active,
+    .btn-fs:active,
+    .btn-cap-hd:active,
+    .btn-pdf-tbl:active {
+      transform: scale(0.955) !important;
+      transition-duration: 60ms !important;
+      transition-timing-function: ease-out !important;
+    }
+
+    /* 2. Concentric Corners (Outer 22px - Padding 10px = Inner 12px) */
+    .card { border-radius: 22px; }
+    .card .card-soft,
+    .card > .rounded-xl,
+    .card .rounded-xl { border-radius: 12px; }
+    .card-soft .rounded-lg,
+    .card .rounded-lg { border-radius: 9px; }
+
+    /* 3. Tight Big Type (Hero KPI numbers read as one solid shape) */
+    #kpiCards .text-2xl,
+    #kpiCards .text-3xl,
+    .kpi-val,
+    .tab-panel .text-2xl.font-bold,
+    .tab-panel .text-3xl.font-bold {
+      letter-spacing: -0.035em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 4. Frosted Glass (Blur 28px + saturate 180% — blur, don't block) */
+    #mobileBottomDock {
+      background: rgba(255, 255, 255, 0.78) !important;
+      backdrop-filter: blur(28px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+      border: 1px solid rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+    }
+    html[data-theme="dark"] #mobileBottomDock {
+      background: rgba(15, 23, 42, 0.78) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      box-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    }
+    #tabBarCard {
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+    }
+
+    /* 5. Figure-Ground: Dim background 70% + blur behind modals & sheets */
+    .modal-backdrop,
+    #storeModal,
+    #execStkDetailModal,
+    #mobMenuSheet,
+    #fsBackdrop,
+    #calModal {
+      background-color: rgba(15, 23, 42, 0.68) !important;
+      backdrop-filter: blur(8px) !important;
+      -webkit-backdrop-filter: blur(8px) !important;
+    }
+    /* Spatial-Origin Spring Entry for Modals & Sheets */
+    @keyframes uxSpringIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    #storeModal:not(.hidden) > div,
+    #execStkDetailModal:not(.hidden) > div,
+    #mobMenuSheet:not(.hidden) > .card,
+    #calModal:not(.hidden) > div {
+      animation: uxSpringIn 280ms var(--ux-spring) both;
+      transform-origin: center bottom;
+    }
+
+    /* 6. Momentum Scrolling & Closure (scroll affordance shadow cue) */
+    .scroll-x {
+      -webkit-overflow-scrolling: touch;
+      scroll-behavior: smooth;
+      overscroll-behavior-x: contain;
+    }
+
+    /* 7. Dynamic Island Toast Morph (Grows & settles with spring physics) */
+    #appToast {
+      border-radius: 9999px !important;
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      transition: transform 320ms var(--ux-spring), opacity 220ms ease, max-width 300ms var(--ux-spring) !important;
+    }
+
+    /* 8. Sliding Pill Indicator for Segmented Controls & Mobile Dock */
+    .ux-seg-host { position: relative; isolation: isolate; }
+    .ux-slide-pill {
+      position: absolute;
+      z-index: 0;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      box-shadow: 0 3px 10px -2px rgba(234, 88, 12, 0.42);
+      transition: transform 320ms var(--ux-spring), width 320ms var(--ux-spring), height 260ms var(--ux-spring), opacity 180ms ease;
+      pointer-events: none;
+      top: 0;
+      left: 0;
+    }
+    .ux-seg-host > .seg-btn,
+    .ux-seg-host > .mob-dock-btn { position: relative; z-index: 1; }
+    .ux-seg-host > .seg-btn.active { background: transparent !important; box-shadow: none !important; }
+
+    /* 9. Login Error Horizontal Shake (Motion as Meaning) */
+    @keyframes uxShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(7px); }
+      54% { transform: translateX(-5px); }
+      72% { transform: translateX(4px); }
+      88% { transform: translateX(-2px); }
+    }
+    .ux-shake { animation: uxShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both !important; }
+
+    /* 10. Like Button Pop & Radial Burst (Komunitas ERO) */
+    @keyframes uxLikePop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.38); }
+      70% { transform: scale(0.92); }
+      100% { transform: scale(1); }
+    }
+    .ux-like-pop { animation: uxLikePop 380ms var(--ux-spring) !important; }
+
+    /* 11. Dark/Light Theme Icon Spin Morph */
+    @keyframes uxThemeSpin {
+      0% { transform: rotate(-90deg) scale(0.6); opacity: 0.4; }
+      100% { transform: rotate(0deg) scale(1); opacity: 1; }
+    }
+    .ux-theme-spin { animation: uxThemeSpin 420ms var(--ux-spring); }
+
+    /* 12. Fitts's Law: Generous Thumb-Zone Touch Targets on Mobile */
+    html[data-view="mobile"] .mob-dock-btn { min-height: 44px; }
+    html[data-view="mobile"] .btn-cap-hd,
+    html[data-view="mobile"] .btn-fs { min-height: 34px; padding-left: 11px; padding-right: 11px; }
+
+    /* 13. Smooth Tab Panel Fade-Slide Entry (Interruptible) */
+    @keyframes uxTabEnter {
+      0% { opacity: 0.25; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .tab-panel.ux-tab-enter { animation: uxTabEnter 240ms var(--ux-ease-out) both; }
+
+    /* Never animate inside Capture HD / PDF sandboxes or reduced-motion */
+    .cap-hd-sandbox *, .pdf-export-sandbox * {
+      animation: none !important;
+      transition: none !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body class="text-[var(--foreground)] min-h-screen">
@@ -17148,6 +17319,89 @@ const RAW_DATA =
     }
   }
 
+  function initUxMotionPolish() {
+    // 1. Sliding pill indicator on segmented controls (.seg-group / #opProvSwitch)
+    const syncSegPill = (host) => {
+      if (!host) return;
+      const act = host.querySelector(".seg-btn.active");
+      let pill = host.querySelector(":scope > .ux-slide-pill");
+      if (!act) { if (pill) pill.style.opacity = "0"; return; }
+      if (!host.classList.contains("ux-seg-host")) host.classList.add("ux-seg-host");
+      if (!pill) {
+        pill = document.createElement("span");
+        pill.className = "ux-slide-pill";
+        pill.setAttribute("aria-hidden", "true");
+        host.insertBefore(pill, host.firstChild);
+      }
+      const hr = host.getBoundingClientRect();
+      const ar = act.getBoundingClientRect();
+      if (ar.width > 0 && hr.width > 0) {
+        pill.style.opacity = "1";
+        pill.style.width = `${ar.width}px`;
+        pill.style.height = `${ar.height}px`;
+        pill.style.transform = `translate3d(${ar.left - hr.left}px, ${ar.top - hr.top}px, 0)`;
+      }
+    };
+    const syncAllSegs = () => {
+      document.querySelectorAll(".seg-group, #opProvSwitch").forEach((h) => syncSegPill(h));
+    };
+    document.addEventListener("click", (e) => {
+      const seg = e.target.closest(".seg-btn");
+      if (seg) {
+        const host = seg.closest(".seg-group, #opProvSwitch");
+        requestAnimationFrame(() => syncSegPill(host));
+      }
+      // 2. Dark/Light Theme Icon Spin Morph
+      const tBtn = e.target.closest("#themeBtn");
+      if (tBtn) {
+        const ic = tBtn.querySelector("svg, span");
+        if (ic) {
+          ic.classList.remove("ux-theme-spin");
+          void ic.offsetWidth;
+          ic.classList.add("ux-theme-spin");
+        }
+      }
+      // 3. Like Button Pop Feedback (Komunitas ERO)
+      const likeBtn = e.target.closest("[data-like], .btn-like, button[onclick*='Like'], button[onclick*='like']");
+      if (likeBtn) {
+        likeBtn.classList.remove("ux-like-pop");
+        void likeBtn.offsetWidth;
+        likeBtn.classList.add("ux-like-pop");
+      }
+      // 4. Smooth Interruptible Tab Panel Entry
+      const tabBtn = e.target.closest(".nav-pill[data-tab], .mob-dock-btn[data-tab]");
+      if (tabBtn) {
+        const tid = tabBtn.dataset.tab;
+        requestAnimationFrame(() => {
+          const pnl = document.getElementById("tab-" + tid);
+          if (pnl) {
+            pnl.classList.remove("ux-tab-enter");
+            void pnl.offsetWidth;
+            pnl.classList.add("ux-tab-enter");
+          }
+          syncAllSegs();
+        });
+      }
+    }, true);
+    window.addEventListener("resize", () => requestAnimationFrame(syncAllSegs), { passive: true });
+    setTimeout(syncAllSegs, 180);
+
+    // 5. Login Error Shake (Motion as Meaning — Video 7 Round 4)
+    const loginErr = document.getElementById("loginErr");
+    if (loginErr && typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        if (!loginErr.classList.contains("hidden") && loginErr.textContent.trim()) {
+          const box = loginErr.closest("form") || loginErr.parentElement;
+          if (box) {
+            box.classList.remove("ux-shake");
+            void box.offsetWidth;
+            box.classList.add("ux-shake");
+          }
+        }
+      }).observe(loginErr, { attributes: true, childList: true, characterData: true, subtree: true });
+    }
+  }
+
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
@@ -17155,6 +17409,7 @@ const RAW_DATA =
   try { initCaptureHD(); } catch (e) { console.error(e); }
   try { initInstallPrompt(); } catch (e) { console.error(e); }
   try { initNotifications(); } catch (e) { console.error(e); }
+  try { initUxMotionPolish(); } catch (e) { console.error(e); }
 })();
 </script>
 </body>
