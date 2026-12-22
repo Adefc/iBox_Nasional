@@ -1186,38 +1186,26 @@
       transition: transform 320ms var(--ux-spring), opacity 220ms ease, max-width 300ms var(--ux-spring) !important;
     }
 
-    /* 8. Sliding Pill Indicator for ALL Segmented Controls & Mobile Dock */
+    /* 8. Sliding Pill Indicator for Segmented Controls (exact offsetLeft/Top) */
     .ux-seg-host { position: relative !important; isolation: isolate; }
     .ux-slide-pill {
       position: absolute;
       z-index: 0;
       border-radius: 9999px;
       background: linear-gradient(135deg, #f97316, #ea580c);
-      box-shadow: 0 4px 12px -2px rgba(234, 88, 12, 0.45);
-      transition: transform 340ms var(--ux-spring), width 320ms var(--ux-spring), height 260ms var(--ux-spring), opacity 180ms ease;
+      box-shadow: 0 3px 10px -2px rgba(234, 88, 12, 0.42);
+      transition: transform 300ms var(--ux-spring), width 280ms var(--ux-spring), height 240ms var(--ux-spring), opacity 160ms ease;
       pointer-events: none;
       top: 0;
       left: 0;
+      box-sizing: border-box;
+      margin: 0 !important;
     }
-    .ux-seg-host > .seg-btn,
-    .ux-seg-host > .mob-dock-btn { position: relative; z-index: 1; }
+    .ux-seg-host > .seg-btn { position: relative; z-index: 1; }
     .ux-seg-host > .seg-btn.active {
       background: transparent !important;
       box-shadow: none !important;
       color: #ffffff !important;
-    }
-    #mobileBottomDock.ux-seg-host > .ux-slide-pill {
-      border-radius: 16px;
-      background: rgba(249, 115, 22, 0.14);
-      box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.28);
-    }
-    html[data-theme="dark"] #mobileBottomDock.ux-seg-host > .ux-slide-pill {
-      background: rgba(249, 115, 22, 0.22);
-      box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.35);
-    }
-    #mobileBottomDock.ux-seg-host > .mob-dock-btn.active {
-      background: transparent !important;
-      box-shadow: none !important;
     }
 
     /* 9. Login Error Horizontal Shake (Motion as Meaning) */
@@ -17337,7 +17325,7 @@ const RAW_DATA =
   }
 
   function initUxMotionPolish() {
-    // 1. Auto-discover ALL segmented controls (any parent of 2+ .seg-btn) + #mobileBottomDock
+    // 1. Auto-discover segmented controls (any parent of 2+ .seg-btn) using exact offsetLeft/offsetTop
     const getSegHosts = () => {
       const hosts = new Set();
       document.querySelectorAll(".seg-btn").forEach((b) => {
@@ -17345,14 +17333,11 @@ const RAW_DATA =
           hosts.add(b.parentElement);
         }
       });
-      const dock = document.getElementById("mobileBottomDock");
-      if (dock) hosts.add(dock);
       return Array.from(hosts);
     };
     const syncSegPill = (host) => {
       if (!host) return;
-      const isDock = host.id === "mobileBottomDock";
-      const act = host.querySelector(isDock ? ":scope > .mob-dock-btn.active" : ":scope > .seg-btn.active");
+      const act = host.querySelector(":scope > .seg-btn.active");
       let pill = host.querySelector(":scope > .ux-slide-pill");
       if (!act) { if (pill) pill.style.opacity = "0"; return; }
       if (!host.classList.contains("ux-seg-host")) host.classList.add("ux-seg-host");
@@ -17362,13 +17347,13 @@ const RAW_DATA =
         pill.setAttribute("aria-hidden", "true");
         host.insertBefore(pill, host.firstChild);
       }
-      const hr = host.getBoundingClientRect();
-      const ar = act.getBoundingClientRect();
-      if (ar.width > 0 && hr.width > 0) {
+      const w = act.offsetWidth;
+      const h = act.offsetHeight;
+      if (w > 0 && h > 0) {
         pill.style.opacity = "1";
-        pill.style.width = `${ar.width}px`;
-        pill.style.height = `${ar.height}px`;
-        pill.style.transform = `translate3d(${ar.left - hr.left}px, ${ar.top - hr.top}px, 0)`;
+        pill.style.width = `${w}px`;
+        pill.style.height = `${h}px`;
+        pill.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
       }
     };
     const syncAllSegs = () => {
