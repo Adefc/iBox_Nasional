@@ -1186,22 +1186,39 @@
       transition: transform 320ms var(--ux-spring), opacity 220ms ease, max-width 300ms var(--ux-spring) !important;
     }
 
-    /* 8. Sliding Pill Indicator for Segmented Controls & Mobile Dock */
-    .ux-seg-host { position: relative; isolation: isolate; }
+    /* 8. Sliding Pill Indicator for ALL Segmented Controls & Mobile Dock */
+    .ux-seg-host { position: relative !important; isolation: isolate; }
     .ux-slide-pill {
       position: absolute;
       z-index: 0;
       border-radius: 9999px;
       background: linear-gradient(135deg, #f97316, #ea580c);
-      box-shadow: 0 3px 10px -2px rgba(234, 88, 12, 0.42);
-      transition: transform 320ms var(--ux-spring), width 320ms var(--ux-spring), height 260ms var(--ux-spring), opacity 180ms ease;
+      box-shadow: 0 4px 12px -2px rgba(234, 88, 12, 0.45);
+      transition: transform 340ms var(--ux-spring), width 320ms var(--ux-spring), height 260ms var(--ux-spring), opacity 180ms ease;
       pointer-events: none;
       top: 0;
       left: 0;
     }
     .ux-seg-host > .seg-btn,
     .ux-seg-host > .mob-dock-btn { position: relative; z-index: 1; }
-    .ux-seg-host > .seg-btn.active { background: transparent !important; box-shadow: none !important; }
+    .ux-seg-host > .seg-btn.active {
+      background: transparent !important;
+      box-shadow: none !important;
+      color: #ffffff !important;
+    }
+    #mobileBottomDock.ux-seg-host > .ux-slide-pill {
+      border-radius: 16px;
+      background: rgba(249, 115, 22, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.28);
+    }
+    html[data-theme="dark"] #mobileBottomDock.ux-seg-host > .ux-slide-pill {
+      background: rgba(249, 115, 22, 0.22);
+      box-shadow: inset 0 0 0 1px rgba(251, 146, 60, 0.35);
+    }
+    #mobileBottomDock.ux-seg-host > .mob-dock-btn.active {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
 
     /* 9. Login Error Horizontal Shake (Motion as Meaning) */
     @keyframes uxShake {
@@ -17320,10 +17337,22 @@ const RAW_DATA =
   }
 
   function initUxMotionPolish() {
-    // 1. Sliding pill indicator on segmented controls (.seg-group / #opProvSwitch)
+    // 1. Auto-discover ALL segmented controls (any parent of 2+ .seg-btn) + #mobileBottomDock
+    const getSegHosts = () => {
+      const hosts = new Set();
+      document.querySelectorAll(".seg-btn").forEach((b) => {
+        if (b.parentElement && b.parentElement.querySelectorAll(":scope > .seg-btn").length >= 2) {
+          hosts.add(b.parentElement);
+        }
+      });
+      const dock = document.getElementById("mobileBottomDock");
+      if (dock) hosts.add(dock);
+      return Array.from(hosts);
+    };
     const syncSegPill = (host) => {
       if (!host) return;
-      const act = host.querySelector(".seg-btn.active");
+      const isDock = host.id === "mobileBottomDock";
+      const act = host.querySelector(isDock ? ":scope > .mob-dock-btn.active" : ":scope > .seg-btn.active");
       let pill = host.querySelector(":scope > .ux-slide-pill");
       if (!act) { if (pill) pill.style.opacity = "0"; return; }
       if (!host.classList.contains("ux-seg-host")) host.classList.add("ux-seg-host");
@@ -17343,13 +17372,13 @@ const RAW_DATA =
       }
     };
     const syncAllSegs = () => {
-      document.querySelectorAll(".seg-group, #opProvSwitch").forEach((h) => syncSegPill(h));
+      getSegHosts().forEach((h) => syncSegPill(h));
     };
     document.addEventListener("click", (e) => {
       const seg = e.target.closest(".seg-btn");
-      if (seg) {
-        const host = seg.closest(".seg-group, #opProvSwitch");
-        requestAnimationFrame(() => syncSegPill(host));
+      if (seg && seg.parentElement) {
+        requestAnimationFrame(() => syncSegPill(seg.parentElement));
+        setTimeout(() => syncAllSegs(), 60);
       }
       // 2. Dark/Light Theme Icon Spin Morph
       const tBtn = e.target.closest("#themeBtn");
@@ -17368,7 +17397,7 @@ const RAW_DATA =
         void likeBtn.offsetWidth;
         likeBtn.classList.add("ux-like-pop");
       }
-      // 4. Smooth Interruptible Tab Panel Entry
+      // 4. Smooth Interruptible Tab Panel Entry + Dock Sliding Pill
       const tabBtn = e.target.closest(".nav-pill[data-tab], .mob-dock-btn[data-tab]");
       if (tabBtn) {
         const tid = tabBtn.dataset.tab;
@@ -17381,10 +17410,12 @@ const RAW_DATA =
           }
           syncAllSegs();
         });
+        setTimeout(syncAllSegs, 80);
       }
     }, true);
     window.addEventListener("resize", () => requestAnimationFrame(syncAllSegs), { passive: true });
-    setTimeout(syncAllSegs, 180);
+    setTimeout(syncAllSegs, 150);
+    setTimeout(syncAllSegs, 600);
 
     // 5. Login Error Shake (Motion as Meaning — Video 7 Round 4)
     const loginErr = document.getElementById("loginErr");
