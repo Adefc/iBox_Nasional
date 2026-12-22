@@ -1207,6 +1207,29 @@
       box-shadow: none !important;
       color: #ffffff !important;
     }
+    /* Sliding orange spring pill for Mobile Bottom Dock & Desktop Tab Bar */
+    .ux-dock-host, .ux-tab-host { position: relative !important; isolation: isolate; }
+    .ux-dock-pill, .ux-tab-pill {
+      position: absolute;
+      z-index: 0;
+      background: linear-gradient(150deg, #ffa264, #ff8c42 60%, #e0651a);
+      box-shadow: 0 6px 16px -4px rgba(255, 140, 66, 0.55);
+      transition: transform 340ms var(--ux-spring), width 320ms var(--ux-spring), height 260ms var(--ux-spring), opacity 180ms ease;
+      pointer-events: none;
+      top: 0;
+      left: 0;
+      box-sizing: border-box;
+      margin: 0 !important;
+    }
+    .ux-dock-pill { border-radius: 17px; }
+    .ux-tab-pill { border-radius: 9999px; }
+    .ux-dock-host > .mob-dock-btn,
+    .ux-tab-host > .nav-pill { position: relative; z-index: 1; }
+    .ux-dock-host > .mob-dock-btn.active,
+    .ux-tab-host > .nav-pill.active {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
 
     /* 9. Login Error Horizontal Shake (Motion as Meaning) */
     @keyframes uxShake {
@@ -17362,9 +17385,41 @@ const RAW_DATA =
         pill.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
       }
     };
+    const syncNavPill = (host, itemSel, hostCls, pillCls) => {
+      if (!host) return;
+      const act = host.querySelector(`:scope > ${itemSel}.active`);
+      let pill = host.querySelector(`:scope > .${pillCls}`);
+      if (!act) { if (pill) pill.style.opacity = "0"; return; }
+      if (!host.classList.contains(hostCls)) host.classList.add(hostCls);
+      if (!pill) {
+        pill = document.createElement("span");
+        pill.className = pillCls;
+        pill.setAttribute("aria-hidden", "true");
+        host.insertBefore(pill, host.firstChild);
+      }
+      const w = act.offsetWidth;
+      const h = act.offsetHeight;
+      if (w > 0 && h > 0) {
+        pill.style.opacity = "1";
+        pill.style.width = `${w}px`;
+        pill.style.height = `${h}px`;
+        pill.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
+      }
+    };
+    const dockGrid = document.querySelector("#mobileBottomDock > div");
+    const tabList = document.querySelector('#tabBarCard [role="tablist"]');
     const syncAllSegs = () => {
       getSegHosts().forEach((h) => syncSegPill(h));
+      syncNavPill(dockGrid, ".mob-dock-btn", "ux-dock-host", "ux-dock-pill");
+      syncNavPill(tabList, ".nav-pill", "ux-tab-host", "ux-tab-pill");
     };
+    if (typeof MutationObserver !== "undefined") {
+      [dockGrid, tabList].forEach((el) => {
+        if (!el) return;
+        new MutationObserver(() => requestAnimationFrame(syncAllSegs))
+          .observe(el, { subtree: true, attributes: true, attributeFilter: ["class"] });
+      });
+    }
     document.addEventListener("click", (e) => {
       const seg = e.target.closest(".seg-btn");
       if (seg && seg.parentElement) {
@@ -17388,16 +17443,18 @@ const RAW_DATA =
         void likeBtn.offsetWidth;
         likeBtn.classList.add("ux-like-pop");
       }
-      // 4. Smooth Interruptible Tab Panel Entry + Dock Sliding Pill
-      const tabBtn = e.target.closest(".nav-pill[data-tab], .mob-dock-btn[data-tab]");
+      // 4. Smooth Interruptible Tab Panel Entry + Dock/Tab Sliding Pill
+      const tabBtn = e.target.closest(".nav-pill[data-tab], .mob-dock-btn[data-tab], #btnMobAllMenu, .mob-sheet-item[data-tab]");
       if (tabBtn) {
         const tid = tabBtn.dataset.tab;
         requestAnimationFrame(() => {
-          const pnl = document.getElementById("tab-" + tid);
-          if (pnl) {
-            pnl.classList.remove("ux-tab-enter");
-            void pnl.offsetWidth;
-            pnl.classList.add("ux-tab-enter");
+          if (tid) {
+            const pnl = document.getElementById("tab-" + tid);
+            if (pnl) {
+              pnl.classList.remove("ux-tab-enter");
+              void pnl.offsetWidth;
+              pnl.classList.add("ux-tab-enter");
+            }
           }
           syncAllSegs();
         });
