@@ -1281,6 +1281,54 @@
     }
     .tab-panel.ux-tab-enter { animation: uxTabEnter 240ms var(--ux-ease-out) both; }
 
+    /* 14. Responsive Login Screen (#authGate & #authForm) — Mobile & Desktop/Web */
+    #authForm {
+      border-radius: 24px !important;
+      width: min(92vw, 430px) !important;
+      max-width: 430px !important;
+      padding: 28px 26px !important;
+      box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35) !important;
+      animation: uxSpringIn 360ms var(--ux-spring) both;
+    }
+    #authForm h1 { font-size: 19px !important; letter-spacing: -0.02em; }
+    #authForm p { font-size: 12.5px !important; }
+    #authForm label { font-size: 12.5px !important; margin-bottom: 6px !important; }
+    #authForm input {
+      min-height: 46px !important;
+      font-size: 15px !important;
+      padding: 10px 14px !important;
+      border-radius: 13px !important;
+    }
+    #authForm #authSubmit {
+      min-height: 48px !important;
+      font-size: 15px !important;
+      border-radius: 14px !important;
+      margin-top: 4px !important;
+    }
+    #authForm #authErr { font-size: 12.5px !important; padding: 9px 12px !important; }
+    /* When opened on a physical phone even if Desktop View (840-980px viewport) was saved */
+    html[data-device="mobile"][data-view="desktop"] #authForm {
+      width: min(88vw, 660px) !important;
+      max-width: 660px !important;
+      padding: 42px 38px !important;
+      border-radius: 32px !important;
+    }
+    html[data-device="mobile"][data-view="desktop"] #authForm h1 { font-size: 30px !important; }
+    html[data-device="mobile"][data-view="desktop"] #authForm p,
+    html[data-device="mobile"][data-view="desktop"] #authForm label { font-size: 20px !important; }
+    html[data-device="mobile"][data-view="desktop"] #authForm input {
+      min-height: 70px !important;
+      font-size: 22px !important;
+      padding: 14px 20px !important;
+      border-radius: 18px !important;
+    }
+    html[data-device="mobile"][data-view="desktop"] #authForm #authSubmit {
+      min-height: 72px !important;
+      font-size: 23px !important;
+      border-radius: 18px !important;
+    }
+    html[data-device="mobile"][data-view="desktop"] #authForm > div:last-child { font-size: 17px !important; }
+
     /* Never animate inside Capture HD / PDF sandboxes or reduced-motion */
     .cap-hd-sandbox *, .pdf-export-sandbox * {
       animation: none !important;
@@ -16273,6 +16321,7 @@ const RAW_DATA =
       const m = mode === "mobile" ? "mobile" : "desktop";
       document.documentElement.setAttribute("data-view", m);
       const isTouchPhone = (navigator.maxTouchPoints > 0 && Math.min(window.screen.width || 1024, window.screen.height || 1024) < 900) || /Android|iPhone|iPod/i.test(navigator.userAgent);
+      document.documentElement.setAttribute("data-device", isTouchPhone ? "mobile" : "desktop");
       const vp = document.querySelector('meta[name="viewport"]');
       if (vp) {
         if (m === "mobile") {
@@ -17501,7 +17550,7 @@ const RAW_DATA =
     setTimeout(syncAllSegs, 600);
 
     // 5. Login Error Shake (Motion as Meaning — Video 7 Round 4)
-    const loginErr = document.getElementById("loginErr");
+    const loginErr = document.getElementById("authErr") || document.getElementById("loginErr");
     if (loginErr && typeof MutationObserver !== "undefined") {
       new MutationObserver(() => {
         if (!loginErr.classList.contains("hidden") && loginErr.textContent.trim()) {
