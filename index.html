@@ -15731,6 +15731,11 @@ const RAW_DATA =
         clone.style.boxShadow = "none";
         clone.style.transform = "none";
         clone.style.clipPath = "none";
+        clone.classList.remove("is-fullscreen");
+        clone.style.height = "auto";
+        clone.style.minHeight = "0";
+        clone.style.position = "relative";
+        clone.style.inset = "auto";
         clone.querySelectorAll(".print-only").forEach((el) => { el.style.display = "block"; });
         clone.querySelectorAll(".mobile-cards-wrap, .btn-fs, .btn-pdf-tbl").forEach((el) => el.remove());
         if (opts.tableOnly) {
@@ -15801,39 +15806,40 @@ const RAW_DATA =
         const mainTbody = mainTbl ? mainTbl.querySelector("tbody") : null;
         const trList = mainTbody ? [...mainTbody.querySelectorAll(":scope > tr")] : [];
         if (opts.tableOnly && mainTbl && trList.length > 1 && actualH > maxDomPageH) {
-          const tblRect = mainTbl.getBoundingClientRect();
-          const hdrHeight = mainTbl.querySelector("thead")?.getBoundingClientRect().height || 0;
-          const topChromeH = Math.max(0, tblRect.top - sandbox.getBoundingClientRect().top);
-          const rowHs = trList.map((tr) => tr.getBoundingClientRect().height || 24);
-          const pages = [];
-          let cur = [], usedH = topChromeH + hdrHeight + 16;
-          for (let i = 0; i < trList.length; i++) {
-            const rh = rowHs[i];
-            if (cur.length > 0 && usedH + rh > maxDomPageH) {
-              pages.push(cur);
-              cur = [trList[i]];
-              usedH = hdrHeight + 28 + rh;
-            } else {
-              cur.push(trList[i]);
-              usedH += rh;
-            }
-          }
-          if (cur.length) pages.push(cur);
-
-          const maxRatio = window.innerWidth < 768 ? 1.35 : 1.75;
-          const pagePxRatio = Math.min(maxRatio, Math.sqrt(10_000_000 / Math.max(1, actualW * maxDomPageH)));
+          // v2 (22 Des 2026): isi tiap halaman sampai penuh dengan mengukur tinggi tabel sungguhan
+          // (bukan perkiraan), potong gambar tepat di bawah baris terakhir (tanpa ruang kosong),
+          // judul kolom diulang, baris tidak pernah terbelah, rasio gambar tidak gepeng.
           const headerNodes = [...clone.children].filter((ch) => !ch.contains(mainTbl) && ch !== mainTbl);
-          for (let pi = 0; pi < pages.length; pi++) {
+          const sTop = () => sandbox.getBoundingClientRect().top;
+          const contentBottom = () => Math.ceil(mainTbl.getBoundingClientRect().bottom - sTop()) + 14;
+          const maxRatio = window.innerWidth < 768 ? 1.6 : 2;
+          const pagePxRatio = Math.min(maxRatio, Math.sqrt(12_000_000 / Math.max(1, actualW * maxDomPageH)));
+          let i = 0, pi = 0;
+          while (i < trList.length) {
             if (pi > 0) headerNodes.forEach((n) => { n.style.display = "none"; });
-            mainTbody.replaceChildren(...pages[pi]);
+            mainTbody.replaceChildren();
+            let n = 0;
+            while (i + n < trList.length) {
+              mainTbody.appendChild(trList[i + n]);
+              if (n > 0 && contentBottom() > maxDomPageH) { mainTbody.removeChild(trList[i + n]); break; }
+              n++;
+            }
+            if (n === 0) { mainTbody.appendChild(trList[i]); n = 1; }
+            // hindari 1-2 baris yatim di halaman terakhir: pindahkan sedikit baris ke halaman terakhir
+            const left = trList.length - (i + n);
+            if (left > 0 && left < 3 && n > 6) { for (let k = 0; k < 3 - left; k++) { mainTbody.removeChild(mainTbody.lastElementChild); n--; } }
             await new Promise((r) => requestAnimationFrame(r));
-            const pH = Math.ceil(sandbox.scrollHeight);
+            const pH = Math.min(Math.ceil(sandbox.scrollHeight), contentBottom());
             const pUrl = await window.htmlToImage.toPng(sandbox, {
               width: actualW, height: pH, pixelRatio: pagePxRatio, backgroundColor: "#ffffff", skipFonts: true
             });
             if (pi > 0) pdf.addPage("a4", orient);
-            const drawH = Math.min(contentH, (contentW * pH) / actualW);
-            pdf.addImage(pUrl, "PNG", margin, margin, contentW, drawH, undefined, "FAST");
+            let dW = contentW, dH = (contentW * pH) / actualW;
+            if (dH > contentH) { dW = contentW * contentH / dH; dH = contentH; }
+            pdf.addImage(pUrl, "PNG", margin, margin, dW, dH, undefined, "FAST");
+            pdf.setFontSize(7); pdf.setTextColor(120);
+            pdf.text("Halaman " + (pi + 1), pageW - margin, pageH - 3, { align: "right" });
+            i += n; pi++;
           }
           pdf.save(fileName);
           return;
