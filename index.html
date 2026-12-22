@@ -1186,7 +1186,7 @@
       transition: transform 320ms var(--ux-spring), opacity 220ms ease, max-width 300ms var(--ux-spring) !important;
     }
 
-    /* 8. Sliding Pill Indicator for Segmented Controls (exact offsetLeft/Top) */
+    /* 8. Sliding Pill Indicator for Segmented Controls (exact offsetLeft/Top + .ux-pill-ready guard) */
     .ux-seg-host { position: relative !important; isolation: isolate; }
     .ux-slide-pill {
       position: absolute;
@@ -1202,7 +1202,7 @@
       margin: 0 !important;
     }
     .ux-seg-host > .seg-btn { position: relative; z-index: 1; }
-    .ux-seg-host > .seg-btn.active {
+    .ux-seg-host.ux-pill-ready > .seg-btn.active {
       background: transparent !important;
       box-shadow: none !important;
       color: #ffffff !important;
@@ -1225,10 +1225,21 @@
     .ux-tab-pill { border-radius: 9999px; }
     .ux-dock-host > .mob-dock-btn,
     .ux-tab-host > .nav-pill { position: relative; z-index: 1; }
-    .ux-dock-host > .mob-dock-btn.active,
-    .ux-tab-host > .nav-pill.active {
+    .ux-dock-host.ux-pill-ready > .mob-dock-btn.active,
+    .ux-tab-host.ux-pill-ready > .nav-pill.active {
       background: transparent !important;
       box-shadow: none !important;
+    }
+    .cap-hd-sandbox .ux-slide-pill,
+    .cap-hd-sandbox .ux-dock-pill,
+    .cap-hd-sandbox .ux-tab-pill,
+    .pdf-export-sandbox .ux-slide-pill,
+    .pdf-export-sandbox .ux-dock-pill,
+    .pdf-export-sandbox .ux-tab-pill { display: none !important; }
+    .cap-hd-sandbox .ux-seg-host.ux-pill-ready > .seg-btn.active,
+    .pdf-export-sandbox .ux-seg-host.ux-pill-ready > .seg-btn.active {
+      background: linear-gradient(135deg, #f97316, #ea580c) !important;
+      color: #ffffff !important;
     }
 
     /* 9. Login Error Horizontal Shake (Motion as Meaning) */
@@ -17368,7 +17379,11 @@ const RAW_DATA =
       if (!host) return;
       const act = host.querySelector(":scope > .seg-btn.active");
       let pill = host.querySelector(":scope > .ux-slide-pill");
-      if (!act) { if (pill) pill.style.opacity = "0"; return; }
+      if (!act) {
+        host.classList.remove("ux-pill-ready");
+        if (pill) pill.style.opacity = "0";
+        return;
+      }
       if (!host.classList.contains("ux-seg-host")) host.classList.add("ux-seg-host");
       if (!pill) {
         pill = document.createElement("span");
@@ -17379,17 +17394,25 @@ const RAW_DATA =
       const w = act.offsetWidth;
       const h = act.offsetHeight;
       if (w > 0 && h > 0) {
+        host.classList.add("ux-pill-ready");
         pill.style.opacity = "1";
         pill.style.width = `${w}px`;
         pill.style.height = `${h}px`;
         pill.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
+      } else {
+        host.classList.remove("ux-pill-ready");
+        pill.style.opacity = "0";
       }
     };
     const syncNavPill = (host, itemSel, hostCls, pillCls) => {
       if (!host) return;
       const act = host.querySelector(`:scope > ${itemSel}.active`);
       let pill = host.querySelector(`:scope > .${pillCls}`);
-      if (!act) { if (pill) pill.style.opacity = "0"; return; }
+      if (!act) {
+        host.classList.remove("ux-pill-ready");
+        if (pill) pill.style.opacity = "0";
+        return;
+      }
       if (!host.classList.contains(hostCls)) host.classList.add(hostCls);
       if (!pill) {
         pill = document.createElement("span");
@@ -17400,10 +17423,14 @@ const RAW_DATA =
       const w = act.offsetWidth;
       const h = act.offsetHeight;
       if (w > 0 && h > 0) {
+        host.classList.add("ux-pill-ready");
         pill.style.opacity = "1";
         pill.style.width = `${w}px`;
         pill.style.height = `${h}px`;
         pill.style.transform = `translate3d(${act.offsetLeft}px, ${act.offsetTop}px, 0)`;
+      } else {
+        host.classList.remove("ux-pill-ready");
+        pill.style.opacity = "0";
       }
     };
     const dockGrid = document.querySelector("#mobileBottomDock > div");
@@ -17419,12 +17446,20 @@ const RAW_DATA =
         new MutationObserver(() => requestAnimationFrame(syncAllSegs))
           .observe(el, { subtree: true, attributes: true, attributeFilter: ["class"] });
       });
+      // Re-sync all pills whenever Desktop/Mobile view or Role changes
+      new MutationObserver(() => {
+        requestAnimationFrame(syncAllSegs);
+        setTimeout(syncAllSegs, 140);
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-view", "data-role", "data-theme"] });
     }
     document.addEventListener("click", (e) => {
       const seg = e.target.closest(".seg-btn");
       if (seg && seg.parentElement) {
         requestAnimationFrame(() => syncSegPill(seg.parentElement));
-        setTimeout(() => syncAllSegs(), 60);
+        setTimeout(() => syncAllSegs(), 90);
+      }
+      if (e.target.closest("#btnViewMode, #btnMobFilterToggle")) {
+        setTimeout(syncAllSegs, 120);
       }
       // 2. Dark/Light Theme Icon Spin Morph
       const tBtn = e.target.closest("#themeBtn");
