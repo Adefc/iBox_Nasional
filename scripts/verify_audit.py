@@ -72,6 +72,18 @@ console.log(scripts.length);
     else:
         passed &= ok("RAW_DATA.daily clean (no multi-org Erafone/NASA spikes)")
 
+    # 2b. Verify per-store daily array (store.dly) covers up to meta.maxDate (used by Calendar)
+    daily_dates = [x["d"] for x in raw.get("daily", [])]
+    max_d_idx = daily_dates.index(max_date) if max_date in daily_dates else -1
+    stores_with_max_dly = sum(
+        1 for s in raw["stores"]
+        if any(s["dly"][i] == max_d_idx for i in range(0, len(s.get("dly") or []), 11))
+    ) if max_d_idx >= 0 else 0
+    if stores_with_max_dly < 150:
+        passed &= fail(f"store.dly stale: only {stores_with_max_dly} stores have entries for {max_date}")
+    else:
+        passed &= ok(f"store.dly synced up to {max_date} ({stores_with_max_dly} stores active on maxDate)")
+
     # 3. Operator 3-way reconciliation across ALL stores & Area Ade Fajri
     stores = raw["stores"]
     ade_saps = {s["sap"] for s in stores if s.get("tsh") and "ade fajri" in s["tsh"].lower()}
