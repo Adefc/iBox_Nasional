@@ -4043,16 +4043,16 @@
 
   <!-- Quick Scope Picker Modal (Pilih TSH / Pilih Region) -->
   <div id="quickScopeModal" class="hidden fixed inset-0 z-[92] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="card w-full max-w-md max-h-[82vh] flex flex-col p-4 gap-3 shadow-2xl !rounded-2xl bg-white dark:bg-slate-900">
-      <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
-        <div>
-          <div id="quickScopeTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">Pilih TSH</div>
-          <div id="quickScopeSub" class="text-[11px] text-[var(--muted-foreground)]">Pilih untuk filter langsung sesuai coverage store</div>
+    <div class="card w-full max-w-md flex flex-col p-3.5 gap-2.5 shadow-2xl !rounded-2xl bg-white dark:bg-slate-900 overflow-hidden" style="max-height:calc(100% - 24px);">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2 shrink-0">
+        <div class="min-w-0">
+          <div id="quickScopeTitle" class="text-sm font-extrabold text-slate-900 dark:text-white truncate">Pilih TSH</div>
+          <div id="quickScopeSub" class="text-[11px] text-[var(--muted-foreground)] truncate">Pilih untuk filter langsung sesuai coverage store</div>
         </div>
-        <button id="btnQuickScopeClose" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-semibold cursor-pointer">Tutup</button>
+        <button id="btnQuickScopeClose" type="button" class="shrink-0 px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-semibold cursor-pointer">Tutup</button>
       </div>
-      <input id="quickScopeSearch" type="search" placeholder="Cari nama TSH atau region..." class="ctrl w-full !h-[36px] text-xs" />
-      <div id="quickScopeList" class="flex-1 overflow-y-auto space-y-1.5 pr-0.5 text-xs"></div>
+      <input id="quickScopeSearch" type="search" placeholder="Cari nama TSH atau region..." class="ctrl w-full !h-[36px] text-xs shrink-0" />
+      <div id="quickScopeList" class="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-0.5 text-xs" style="-webkit-overflow-scrolling:touch;"></div>
     </div>
   </div>
 
