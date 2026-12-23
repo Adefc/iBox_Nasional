@@ -306,18 +306,19 @@
     html[data-theme] .pdf-export-sandbox tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #f8fafc !important; }
     html[data-theme] .pdf-export-sandbox tbody tr.row-total td, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col-idx, html[data-theme] .pdf-export-sandbox tbody tr.row-total .sticky-col-2 { background-color: #fff7ed !important; color: #0f172a !important; font-weight: 700 !important; }
     html[data-theme] .pdf-export-sandbox #btnReset, html[data-theme] .pdf-export-sandbox #btnExport, html[data-theme] .pdf-export-sandbox #btnExportPdf, html[data-theme] .pdf-export-sandbox #btnStoreExportPdf, html[data-theme] .pdf-export-sandbox #mClose, html[data-theme] .pdf-export-sandbox .btn-fs, html[data-theme] .pdf-export-sandbox .btn-pdf-tbl, html[data-theme] .pdf-export-sandbox #mobileBottomDock, html[data-theme] .pdf-export-sandbox #sorvoSidebar { display: none !important; }
-    html[data-theme] .pdf-export-sandbox.pdf-table-only { padding: 12px 14px !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only { padding: 8px 10px !important; zoom: 1 !important; }
+    html[data-theme] .pdf-export-sandbox { zoom: 1 !important; }
     html[data-theme] .pdf-export-sandbox.pdf-table-only .table-card { border: none !important; padding: 0 !important; margin: 0 !important; box-shadow: none !important; }
     html[data-theme] .pdf-export-sandbox.pdf-table-only .seg-wrap,
     html[data-theme] .pdf-export-sandbox.pdf-table-only input,
     html[data-theme] .pdf-export-sandbox.pdf-table-only select,
     html[data-theme] .pdf-export-sandbox.pdf-table-only button { display: none !important; }
-    html[data-theme] .pdf-export-sandbox.pdf-table-only table { font-size: 10px !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only table { font-size: 9.5px !important; }
     html[data-theme] .pdf-export-sandbox.pdf-table-only table th,
-    html[data-theme] .pdf-export-sandbox.pdf-table-only table td { padding: 4px 6px !important; line-height: 1.25 !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-table-only table td { padding: 3px 5px !important; line-height: 1.2 !important; }
     html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table { font-size: 8.5px !important; }
     html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table th,
-    html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table td { padding: 3px 4px !important; line-height: 1.2 !important; }
+    html[data-theme] .pdf-export-sandbox.pdf-tbl-compact table td { padding: 2.5px 4px !important; line-height: 1.15 !important; }
     html[data-theme] .pdf-export-sandbox .sm\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
     html[data-theme] .pdf-export-sandbox .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
     html[data-theme] .pdf-export-sandbox .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
@@ -16796,16 +16797,16 @@ const RAW_DATA =
 
         const colCount = opts.tableOnly ? (clone.querySelector("table thead tr:last-child, table tr")?.children.length || 8) : 10;
         const usePortrait = opts.portrait != null ? opts.portrait : (opts.tableOnly && colCount <= 7);
-        const baseW = usePortrait ? 920 : 1140;
+        const baseW = usePortrait ? 820 : 1080;
         hostWrap = document.createElement("div");
-        hostWrap.style.cssText = "position:fixed;left:-99999px;top:0;width:auto;height:auto;overflow:visible;pointer-events:none;z-index:-9999;";
+        hostWrap.style.cssText = "position:fixed;left:-99999px;top:0;width:auto;height:auto;overflow:visible;pointer-events:none;z-index:-9999;zoom:1;";
         const sandbox = document.createElement("div");
         sandbox.className = "pdf-export-sandbox" + (opts.tableOnly ? " pdf-table-only" : "");
         sandbox.setAttribute("data-theme", "light");
-        sandbox.style.cssText = `position:relative;left:0;top:0;width:${baseW}px;background:#ffffff;color:#0f172a;`;
+        sandbox.style.cssText = `position:relative;left:0;top:0;width:${baseW}px;background:#ffffff;color:#0f172a;zoom:1;`;
         sandbox.appendChild(clone);
         hostWrap.appendChild(sandbox);
-        document.body.appendChild(hostWrap);
+        document.documentElement.appendChild(hostWrap);
 
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         if (opts.tableOnly && Math.ceil(sandbox.scrollWidth) > baseW) {
@@ -16822,25 +16823,22 @@ const RAW_DATA =
         const orient = usePortrait ? "p" : "l";
         const pageW = usePortrait ? 210 : 297;
         const pageH = usePortrait ? 297 : 210;
-        const margin = 8;
+        const margin = 6;
         const contentW = pageW - margin * 2;
-        const contentH = pageH - margin * 2;
+        const contentH = pageH - margin * 2 - 4;
         const pdf = new jsPDF({ orientation: orient, unit: "mm", format: "a4" });
         const maxDomPageH = Math.floor((contentH / contentW) * actualW);
 
-        // Mobile-safe per-page DOM chunking for tall tables (avoids 16M px mobile canvas cap & repeats <thead>)
+        // Mobile-safe per-page DOM chunking for tall tables (uses unzoomed scrollHeight — immune to body.zoom!)
         const mainTbl = opts.tableOnly ? sandbox.querySelector("table") : null;
         const mainTbody = mainTbl ? mainTbl.querySelector("tbody") : null;
         const trList = mainTbody ? [...mainTbody.querySelectorAll(":scope > tr")] : [];
         if (opts.tableOnly && mainTbl && trList.length > 1 && actualH > maxDomPageH) {
-          // v2 (22 Des 2026): isi tiap halaman sampai penuh dengan mengukur tinggi tabel sungguhan
-          // (bukan perkiraan), potong gambar tepat di bawah baris terakhir (tanpa ruang kosong),
-          // judul kolom diulang, baris tidak pernah terbelah, rasio gambar tidak gepeng.
           const headerNodes = [...clone.children].filter((ch) => !ch.contains(mainTbl) && ch !== mainTbl);
-          const sTop = () => sandbox.getBoundingClientRect().top;
-          const contentBottom = () => Math.ceil(mainTbl.getBoundingClientRect().bottom - sTop()) + 14;
-          const maxRatio = window.innerWidth < 768 ? 1.6 : 2;
+          const contentBottom = () => Math.ceil(sandbox.scrollHeight);
+          const maxRatio = window.innerWidth < 768 ? 1.65 : 2;
           const pagePxRatio = Math.min(maxRatio, Math.sqrt(12_000_000 / Math.max(1, actualW * maxDomPageH)));
+          const pageChunks = [];
           let i = 0, pi = 0;
           while (i < trList.length) {
             if (pi > 0) headerNodes.forEach((n) => { n.style.display = "none"; });
@@ -16852,22 +16850,26 @@ const RAW_DATA =
               n++;
             }
             if (n === 0) { mainTbody.appendChild(trList[i]); n = 1; }
-            // hindari 1-2 baris yatim di halaman terakhir: pindahkan sedikit baris ke halaman terakhir
             const left = trList.length - (i + n);
             if (left > 0 && left < 3 && n > 6) { for (let k = 0; k < 3 - left; k++) { mainTbody.removeChild(mainTbody.lastElementChild); n--; } }
             await new Promise((r) => requestAnimationFrame(r));
-            const pH = Math.min(Math.ceil(sandbox.scrollHeight), contentBottom());
+            const pH = Math.min(maxDomPageH, Math.ceil(sandbox.scrollHeight));
             const pUrl = await window.htmlToImage.toPng(sandbox, {
-              width: actualW, height: pH, pixelRatio: pagePxRatio, backgroundColor: "#ffffff", skipFonts: true
+              width: actualW, height: pH, pixelRatio: pagePxRatio, backgroundColor: "#ffffff", skipFonts: true,
+              style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none", zoom: "1" }
             });
-            if (pi > 0) pdf.addPage("a4", orient);
+            pageChunks.push({ pUrl, pH });
+            i += n; pi++;
+          }
+          const totalPages = pageChunks.length;
+          pageChunks.forEach(({ pUrl, pH }, idx) => {
+            if (idx > 0) pdf.addPage("a4", orient);
             let dW = contentW, dH = (contentW * pH) / actualW;
             if (dH > contentH) { dW = contentW * contentH / dH; dH = contentH; }
             pdf.addImage(pUrl, "PNG", margin, margin, dW, dH, undefined, "FAST");
-            pdf.setFontSize(7); pdf.setTextColor(120);
-            pdf.text("Halaman " + (pi + 1), pageW - margin, pageH - 3, { align: "right" });
-            i += n; pi++;
-          }
+            pdf.setFontSize(7.5); pdf.setTextColor(100);
+            pdf.text(`iBox Nasional · Halaman ${idx + 1} / ${totalPages}`, margin, pageH - 3);
+          });
           pdf.save(fileName);
           return;
         }
