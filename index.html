@@ -17525,6 +17525,16 @@ const RAW_DATA =
       const sheet = $("mobMenuSheet");
       const btnClose = $("btnMobMenuClose");
       if (!btnAll || !sheet) return;
+      const openTabById = (tid) => {
+        if (!tid) return;
+        if (typeof activateTab === "function") {
+          activateTab(tid);
+          return;
+        }
+        const pill = document.querySelector(`#tabBarCard .nav-pill[data-tab="${tid}"]`)
+          || document.querySelector(`.nav-pill[data-tab="${tid}"], .nav-pill-sync[data-tab="${tid}"]`);
+        if (pill) pill.click();
+      };
       const renderRecentTabs = () => {
         const wrap = $("mobRecentTabsWrap");
         const listEl = $("mobRecentTabsList");
@@ -17542,7 +17552,7 @@ const RAW_DATA =
           b.addEventListener("click", () => {
             const tid = b.dataset.rectab;
             closeSheet();
-            if (typeof activateTab === "function") activateTab(tid);
+            openTabById(tid);
             window.scrollTo({ top: 0, behavior: "smooth" });
           });
         });
@@ -17559,11 +17569,7 @@ const RAW_DATA =
         b.addEventListener("click", () => {
           const tid = b.dataset.tab;
           closeSheet();
-          if (typeof activateTab === "function") activateTab(tid);
-          else {
-            const pill = document.querySelector(`#tabBarCard .nav-pill[data-tab="${tid}"]`);
-            if (pill) pill.click();
-          }
+          openTabById(tid);
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
       });
