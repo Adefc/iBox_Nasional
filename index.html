@@ -1279,7 +1279,8 @@
       0% { opacity: 0.25; transform: translateY(6px); }
       100% { opacity: 1; transform: translateY(0); }
     }
-    .tab-panel.ux-tab-enter { animation: uxTabEnter 240ms var(--ux-ease-out) both; }
+    .tab-panel.ux-tab-enter { animation: uxTabEnter 240ms var(--ux-ease-out); }
+    .tab-panel:has(.is-fullscreen) { animation: none !important; transform: none !important; filter: none !important; backdrop-filter: none !important; }
 
     /* 14. Responsive Login Screen (#authGate & #authForm) — Mobile & Desktop/Web */
     #authForm {
@@ -6033,9 +6034,7 @@ const RAW_DATA =
       const fsBtn = $("ovCatStoreBox").querySelector(".btn-fs");
       if (fsBtn) {
         fsBtn.addEventListener("click", () => {
-          const isFs = $("ovCatStoreBox").classList.toggle("is-fullscreen");
-          fsBtn.textContent = isFs ? "✕ Tutup Fullscreen" : "⛶ Fullscreen";
-          document.body.style.overflow = isFs ? "hidden" : "";
+          if (typeof window.toggleCardFullscreen === "function") window.toggleCardFullscreen($("ovCatStoreBox"), fsBtn);
         });
       }
       $("ovCatStoreBox").querySelectorAll("tr[data-cat-store]").forEach((tr) => {
@@ -6624,9 +6623,7 @@ const RAW_DATA =
       const pFsBtn = $("prodAccBox").querySelector(".btn-fs");
       if (pFsBtn) {
         pFsBtn.addEventListener("click", () => {
-          const isFs = $("prodAccBox").classList.toggle("is-fullscreen");
-          pFsBtn.textContent = isFs ? "✕ Tutup Fullscreen" : "⛶ Fullscreen";
-          document.body.style.overflow = isFs ? "hidden" : "";
+          if (typeof window.toggleCardFullscreen === "function") window.toggleCardFullscreen($("prodAccBox"), pFsBtn);
         });
       }
       } catch (err) { $("prodAccBox").innerHTML = `<div class="text-rose-600 text-xs p-2">Error prodAcc: ${err.message}</div>`; }
@@ -6816,9 +6813,7 @@ const RAW_DATA =
       const fsBtn = $("accPenBox").querySelector(".btn-fs");
       if (fsBtn) {
         fsBtn.addEventListener("click", () => {
-          const isFs = $("accPenBox").classList.toggle("is-fullscreen");
-          fsBtn.textContent = isFs ? "✕ Tutup Fullscreen" : "⛶ Fullscreen";
-          document.body.style.overflow = isFs ? "hidden" : "";
+          if (typeof window.toggleCardFullscreen === "function") window.toggleCardFullscreen($("accPenBox"), fsBtn);
         });
       }
       if ($("accPenEroBox")) {
@@ -6930,9 +6925,7 @@ const RAW_DATA =
         const eFsBtn = $("accPenEroBox").querySelector(".btn-fs");
         if (eFsBtn) {
           eFsBtn.addEventListener("click", () => {
-            const isFs = $("accPenEroBox").classList.toggle("is-fullscreen");
-            eFsBtn.textContent = isFs ? "✕ Tutup Fullscreen" : "⛶ Fullscreen";
-            document.body.style.overflow = isFs ? "hidden" : "";
+            if (typeof window.toggleCardFullscreen === "function") window.toggleCardFullscreen($("accPenEroBox"), eFsBtn);
           });
         }
       }
@@ -8207,9 +8200,7 @@ const RAW_DATA =
       const bcFsBtn = $("boltCatBox").querySelector(".btn-fs");
       if (bcFsBtn) {
         bcFsBtn.addEventListener("click", () => {
-          const isFs = $("boltCatBox").classList.toggle("is-fullscreen");
-          bcFsBtn.textContent = isFs ? "✕ Tutup Fullscreen" : "⛶ Fullscreen";
-          document.body.style.overflow = isFs ? "hidden" : "";
+          if (typeof window.toggleCardFullscreen === "function") window.toggleCardFullscreen($("boltCatBox"), bcFsBtn);
         });
       }
     }
@@ -13635,7 +13626,7 @@ const RAW_DATA =
           { opacity: 0, transform: "translateY(20px) scale(0.98)", clipPath: "inset(12% 0% 0% 0% round 22px)" },
           { opacity: 1, transform: "translateY(0) scale(1)", clipPath: "inset(0% 0% 0% 0% round 22px)" }
         ],
-        { duration: 640, delay: Math.min(i * 45, 360), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "both" }
+        { duration: 640, delay: Math.min(i * 45, 360), easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
       );
     });
     panelEl.querySelectorAll("svg path[stroke-dasharray], svg circle[stroke-dasharray]").forEach((p) => {
@@ -13649,6 +13640,7 @@ const RAW_DATA =
   const ERO_ALLOWED_TABS = new Set(["skustaff", "promoibox", "rankacc", "ranktec", "rankop", "erofeed"]);
   const BOLT_PIC_ALLOWED_TABS = new Set(["bolttech", "ranktec"]);
   function switchTab(tabId) {
+    if (typeof window.closeAllFullscreen === "function") window.closeAllFullscreen();
     if (AUTH_SESSION && AUTH_SESSION.role === "ERO" && !ERO_ALLOWED_TABS.has(tabId)) {
       tabId = "skustaff";
     }
@@ -16408,22 +16400,46 @@ const RAW_DATA =
         c.querySelectorAll(".btn-fs:not(.btn-pdf-tbl):not(.btn-cap-hd)").forEach((b) => {
           b.textContent = "⛶ Fullscreen";
         });
+        if (c._fsSlot && c._fsSlot.parentNode) {
+          c._fsSlot.parentNode.insertBefore(c, c._fsSlot);
+          c._fsSlot.parentNode.removeChild(c._fsSlot);
+        }
+        c._fsSlot = null;
       });
-      $("fsBackdrop").classList.remove("open");
+      if ($("fsBackdrop")) $("fsBackdrop").classList.remove("open");
+      document.body.style.overflow = "";
     };
-
-    document.querySelectorAll(".btn-fs").forEach((btn) => btn.addEventListener("click", () => {
-      const card = btn.closest(".table-card");
+    const toggleCardFullscreen = (card, btn) => {
       if (!card) return;
       const willOpen = !card.classList.contains("is-fullscreen");
       closeAllFullscreen();
       if (willOpen) {
+        if (card.parentNode && card.parentNode !== document.body) {
+          const slot = document.createElement("span");
+          slot.className = "fs-portal-slot";
+          slot.style.display = "none";
+          card.parentNode.insertBefore(slot, card);
+          card._fsSlot = slot;
+          document.body.appendChild(card);
+        }
         card.classList.add("is-fullscreen");
-        btn.textContent = "✕ Tutup Fullscreen";
-        $("fsBackdrop").classList.add("open");
+        if (btn) btn.textContent = "✕ Tutup Fullscreen";
+        if ($("fsBackdrop")) $("fsBackdrop").classList.add("open");
+        document.body.style.overflow = "hidden";
       }
-    }));
-    $("fsBackdrop").addEventListener("click", closeAllFullscreen);
+    };
+    window.closeAllFullscreen = closeAllFullscreen;
+    window.toggleCardFullscreen = toggleCardFullscreen;
+
+    document.querySelectorAll(".btn-fs").forEach((btn) => {
+      if (btn.classList.contains("btn-pdf-tbl") || btn.classList.contains("btn-cap-hd")) return;
+      btn.addEventListener("click", () => {
+        const card = btn.closest(".table-card");
+        toggleCardFullscreen(card, btn);
+      });
+    });
+    if ($("fsBackdrop")) $("fsBackdrop").addEventListener("click", closeAllFullscreen);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllFullscreen(); });
 
     const loadExtScript = (src) => new Promise((res, rej) => {
       const s = document.createElement("script");
@@ -18297,6 +18313,9 @@ const RAW_DATA =
               pnl.classList.remove("ux-tab-enter");
               void pnl.offsetWidth;
               pnl.classList.add("ux-tab-enter");
+              const clearEnter = () => pnl.classList.remove("ux-tab-enter");
+              pnl.addEventListener("animationend", clearEnter, { once: true });
+              setTimeout(clearEnter, 300);
             }
           }
           syncAllSegs();
