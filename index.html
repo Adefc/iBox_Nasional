@@ -525,6 +525,19 @@
     [data-theme="dark"] tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #1c212e !important; }
     [data-theme="dark"] tr:hover > td, [data-theme="dark"] tr:hover .sticky-col, [data-theme="dark"] tr:hover .sticky-col-idx, [data-theme="dark"] tr:hover .sticky-col-2 { background-color: #242b3b !important; }
     [data-theme="dark"] tr.row-total .sticky-col, [data-theme="dark"] tr.row-total .sticky-col-idx, [data-theme="dark"] tr.row-total .sticky-col-2 { background-color: #242129 !important; }
+    /* Productivity Acc & VAS: Highlight Golden (emerald) & Lowlight Device Only (rose) */
+    th.pa-col-golden-hdr { background-color: #d1fae5 !important; color: #065f46 !important; border-left: 1px solid #6ee7b7 !important; border-right: 1px solid #6ee7b7 !important; }
+    td.pa-col-golden { background-color: #ecfdf5 !important; color: #047857 !important; border-left: 1px solid #a7f3d0 !important; border-right: 1px solid #a7f3d0 !important; }
+    tr.row-total td.pa-col-golden { background-color: #d1fae5 !important; color: #065f46 !important; }
+    th.pa-col-devonly-hdr { background-color: #ffe4e6 !important; color: #9f1239 !important; border-left: 1px solid #fda4af !important; border-right: 1px solid #fda4af !important; }
+    td.pa-col-devonly { background-color: #fff1f2 !important; color: #be123c !important; border-left: 1px solid #fecdd3 !important; border-right: 1px solid #fecdd3 !important; }
+    tr.row-total td.pa-col-devonly { background-color: #ffe4e6 !important; color: #9f1239 !important; }
+    [data-theme="dark"] th.pa-col-golden-hdr { background-color: rgba(16, 185, 129, 0.24) !important; color: #6ee7b7 !important; border-color: rgba(16, 185, 129, 0.35) !important; }
+    [data-theme="dark"] td.pa-col-golden { background-color: rgba(16, 185, 129, 0.13) !important; color: #6ee7b7 !important; border-color: rgba(16, 185, 129, 0.24) !important; }
+    [data-theme="dark"] tr.row-total td.pa-col-golden { background-color: rgba(16, 185, 129, 0.24) !important; color: #a7f3d0 !important; }
+    [data-theme="dark"] th.pa-col-devonly-hdr { background-color: rgba(244, 63, 94, 0.24) !important; color: #fda4af !important; border-color: rgba(244, 63, 94, 0.35) !important; }
+    [data-theme="dark"] td.pa-col-devonly { background-color: rgba(244, 63, 94, 0.13) !important; color: #fda4af !important; border-color: rgba(244, 63, 94, 0.24) !important; }
+    [data-theme="dark"] tr.row-total td.pa-col-devonly { background-color: rgba(244, 63, 94, 0.24) !important; color: #fecdd3 !important; }
     .fs-backdrop {
       position: fixed;
       inset: 0;
@@ -6675,13 +6688,13 @@ const RAW_DATA =
         return `
           <td class="py-1.5 px-2 text-right font-semibold">${fNum(met.tot)}</td>
           <td class="py-1.5 px-2 text-right font-semibold text-slate-700">${fNum(met.devT)}</td>
-          <td class="py-1.5 px-2 text-right text-rose-600 font-semibold">${fNum(a[0])} <span class="text-[10px] text-slate-400 font-normal">(${p(a[0])})</span></td>
+          <td class="py-1.5 px-2 text-right pa-col-devonly font-bold">${fNum(a[0])} <span class="text-[10px] opacity-80 font-semibold">(${p(a[0])})</span></td>
           <td class="py-1.5 px-2 text-right">${fNum(a[1])} <span class="text-[10px] text-slate-400">(${p(a[1])})</span></td>
           <td class="py-1.5 px-2 text-right text-amber-700 font-semibold">${fNum(a[2])} <span class="text-[10px] text-slate-400 font-normal">(${p(a[2])})</span></td>
           <td class="py-1.5 px-2 text-right text-emerald-700 font-semibold">${fNum(a[3])} <span class="text-[10px] text-slate-400 font-normal">(${p(a[3])})</span></td>
           <td class="py-1.5 px-2 text-right">${fNum(a[4])} <span class="text-[10px] text-slate-400">(${p(a[4])})</span></td>
           <td class="py-1.5 px-2 text-right text-slate-600">${fNum(a[13] || 0)} <span class="text-[10px] text-slate-400">(${p(a[13] || 0)})</span></td>
-          <td class="py-1.5 px-2 text-right text-emerald-700 font-bold">${fNum(a[5])} <span class="text-[10px] text-slate-400 font-normal">(${p(a[5])})</span></td>
+          <td class="py-1.5 px-2 text-right pa-col-golden font-extrabold">${fNum(a[5])} <span class="text-[10px] opacity-85 font-bold">(${p(a[5])})</span></td>
           <td class="py-1.5 px-2 text-right font-semibold">${met.avgAcc.toFixed(2)}</td>
           <td class="py-1.5 px-2 text-right">${met.atvDev > 0 ? fCur(met.atvDev) : "—"}</td>
           <td class="py-1.5 px-2 text-right text-emerald-700 font-semibold">${met.atvGold > 0 ? fCur(met.atvGold) : "—"}</td>
@@ -6710,13 +6723,13 @@ const RAW_DATA =
                 <th class="py-2 px-2 sticky-col text-left cursor-pointer select-none pa-sort" data-pasort="store">STORE${sArr("store")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="tot">Total Trx${sArr("tot")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="devT">Total Trx Device${sArr("devT")}</th>
-                <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="p0">Device Only${sArr("p0")}</th>
+                <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort pa-col-devonly-hdr" data-pasort="p0">Device Only${sArr("p0")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="p1">Acc Only${sArr("p1")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="p2">Dev + 1–2 Acc${sArr("p2")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="p3">Dev + Acc &gt; 2${sArr("p3")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="p4">Dev + VAS Only${sArr("p4")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="p13">VAS Only${sArr("p13")}</th>
-                <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="p5">Golden (Dev+Acc+VAS)${sArr("p5")}</th>
+                <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort pa-col-golden-hdr" data-pasort="p5">Golden (Dev+Acc+VAS)${sArr("p5")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="avgAcc">Avg Acc/Dev${sArr("avgAcc")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="atvDev">ATV Dev Only${sArr("atvDev")}</th>
                 <th class="py-2 px-2 text-right cursor-pointer select-none pa-sort" data-pasort="atvGold">ATV Golden${sArr("atvGold")}</th>
