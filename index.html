@@ -23,6 +23,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script>
+    if (window.tailwind) {
+      window.tailwind.config = { darkMode: "class" };
+    }
+  </script>
   <style>
     :root, [data-theme="dark"] {
       --background: #0d1117;
@@ -490,13 +495,26 @@
       z-index: 25 !important;
       background-color: var(--card-solid) !important;
     }
-    tbody tr:nth-child(even):not(.row-total) > td { background-color: #fffaf5; }
+    [data-theme="light"] table thead th,
+    [data-theme="light"] thead th.sticky-col,
+    [data-theme="light"] thead th.sticky-col-idx,
+    [data-theme="light"] thead th.sticky-col-2 {
+      background-color: #f1f5f9 !important;
+      color: #334155 !important;
+      border-bottom: 1.5px solid #cbd5e1 !important;
+    }
+    [data-theme="light"] tbody tr:not(.row-total) > td {
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+    tbody tr:nth-child(even):not(.row-total) > td { background-color: #f8fafc; }
     tbody tr:nth-child(even):not(.row-total) .sticky-col,
     tbody tr:nth-child(even):not(.row-total) .sticky-col-idx,
-    tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #fffaf5 !important; }
-    tr:hover > td { background-color: rgba(249, 115, 22, 0.08); }
-    tr:hover .sticky-col, tr:hover .sticky-col-idx, tr:hover .sticky-col-2 { background-color: #ffedd5 !important; }
-    tr.row-total .sticky-col, tr.row-total .sticky-col-idx, tr.row-total .sticky-col-2 { background-color: #fff7ed !important; }
+    tbody tr:nth-child(even):not(.row-total) .sticky-col-2 { background-color: #f8fafc !important; }
+    tr:hover > td { background-color: #fff7ed; }
+    tr:hover .sticky-col, tr:hover .sticky-col-idx, tr:hover .sticky-col-2 { background-color: #fff7ed !important; }
+    tr.row-total > td,
+    tr.row-total .sticky-col, tr.row-total .sticky-col-idx, tr.row-total .sticky-col-2 { background-color: #ffedd5 !important; color: #0f172a !important; }
     [data-theme="dark"] tbody tr .sticky-col,
     [data-theme="dark"] tbody tr .sticky-col-idx,
     [data-theme="dark"] tbody tr .sticky-col-2 { background-color: #161b26 !important; }
@@ -17256,6 +17274,8 @@ const RAW_DATA =
     const themeLbl = $("themeBtnLabel");
     const applyTheme = (next) => {
       document.documentElement.setAttribute("data-theme", next);
+      document.documentElement.classList.toggle("dark", next === "dark");
+      document.documentElement.style.colorScheme = next === "dark" ? "dark" : "light";
       if (themeLbl) themeLbl.textContent = next === "dark" ? "Light" : "Dark";
       const metaTc = document.querySelector('meta[name="theme-color"]');
       if (metaTc) metaTc.setAttribute("content", next === "dark" ? "#0d1117" : "#e9e6e2");
