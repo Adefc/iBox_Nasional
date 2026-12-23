@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0d1117" />
+  <meta name="theme-color" content="#f6f4f0" />
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
@@ -17298,7 +17298,7 @@ const RAW_DATA =
       document.documentElement.style.colorScheme = next === "dark" ? "dark" : "light";
       if (themeLbl) themeLbl.textContent = next === "dark" ? "Light" : "Dark";
       const metaTc = document.querySelector('meta[name="theme-color"]');
-      if (metaTc) metaTc.setAttribute("content", next === "dark" ? "#0d1117" : "#e9e6e2");
+      if (metaTc) metaTc.setAttribute("content", next === "dark" ? "#0d1117" : "#f6f4f0");
       window.dispatchEvent(new Event("themechange"));
     };
     applyTheme("light");
