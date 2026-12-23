@@ -5813,6 +5813,24 @@ const RAW_DATA =
     });
   }
 
+  function loadExtScript(src) {
+    return new Promise((res, rej) => {
+      const existing = document.querySelector(`script[src="${src}"]`);
+      if (existing) {
+        if (existing.dataset.loaded === "1") return res();
+        existing.addEventListener("load", () => res(), { once: true });
+        existing.addEventListener("error", rej, { once: true });
+        return;
+      }
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => { s.dataset.loaded = "1"; res(); };
+      s.onerror = rej;
+      document.head.appendChild(s);
+    });
+  }
+  window.loadExtScript = loadExtScript;
+
   function miniProgBar(pct) {
     if (pct == null || !isFinite(pct) || pct <= 0) return "";
     const w = Math.max(4, Math.min(100, Math.round(pct * 100)));
@@ -15190,16 +15208,26 @@ const RAW_DATA =
           sandbox.appendChild(sheet);
           document.documentElement.appendChild(sandbox);
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const blob = await window.htmlToImage.toBlob(sheet, { pixelRatio: 2.5, backgroundColor: bg, width: W, height: Math.ceil(sheet.scrollHeight) });
+          const blob = await window.htmlToImage.toBlob(sheet, {
+            pixelRatio: 2.5,
+            backgroundColor: bg,
+            width: W,
+            height: Math.ceil(sheet.scrollHeight),
+            style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
+          });
           let copied = false;
           if (navigator.clipboard && window.ClipboardItem) {
             try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
           }
           if (!copied) {
+            const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
+            a.href = url;
             a.download = `ibox_briefing_pagi_${Date.now()}.png`;
+            document.body.appendChild(a);
             a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
           }
           if (typeof window.showToast === "function") window.showToast(copied ? "✓ Briefing Pagi (HD) tersalin — siap paste ke WA!" : "✓ Briefing Pagi (HD) tersimpan!");
           btnBrief.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
@@ -16500,12 +16528,6 @@ const RAW_DATA =
     });
     if ($("fsBackdrop")) $("fsBackdrop").addEventListener("click", closeAllFullscreen);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeAllFullscreen(); });
-
-    const loadExtScript = (src) => new Promise((res, rej) => {
-      const s = document.createElement("script");
-      s.src = src; s.onload = res; s.onerror = rej;
-      document.head.appendChild(s);
-    });
 
     const exportNodeToPdf = async (target, fileName, btn, bgColor = "#ffffff", opts = {}) => {
       const origTxt = btn ? btn.textContent : "";
