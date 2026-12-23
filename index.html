@@ -922,7 +922,95 @@
     }
     html[data-view="mobile"] #filterStrip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     html[data-view="mobile"] .card { border-radius: 16px !important; padding: 13px !important; }
-    html[data-view="mobile"] header { flex-direction: column !important; }
+    html[data-view="mobile"] header { flex-direction: column !important; padding: 10px 11px !important; gap: 8px !important; }
+    html[data-view="mobile"] #hdrLivePill { display: none !important; }
+    html[data-view="mobile"] #hdrTopBar {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    html[data-view="mobile"] #hdrBrandRow {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      width: 100% !important;
+      flex-wrap: nowrap !important;
+    }
+    html[data-view="mobile"] #hdrBrandRow .pill {
+      padding: 4px 8px !important;
+      font-size: 11px !important;
+      white-space: nowrap !important;
+    }
+    html[data-view="mobile"] #hdrBrandRow #btnTheme #themeBtnLabel,
+    html[data-view="mobile"] #hdrBrandRow #btnLogout span { display: none !important; }
+    html[data-view="mobile"] #hdrBrandRow #btnTheme,
+    html[data-view="mobile"] #hdrBrandRow #btnLogout,
+    html[data-view="mobile"] #hdrBrandRow #btnNotifBell { padding: 5px 7px !important; }
+    html[data-view="mobile"] #hdrBrandRow #headerTabChip { display: none !important; }
+    html[data-view="mobile"] #hdrMetaRow {
+      display: flex !important;
+      align-items: center !important;
+      gap: 5px !important;
+      overflow-x: auto !important;
+      flex-wrap: nowrap !important;
+      width: 100% !important;
+      padding-bottom: 1px;
+    }
+    html[data-view="mobile"] #hdrMetaRow .pill {
+      padding: 3.5px 8px !important;
+      font-size: 10.5px !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+    html[data-view="mobile"] #hdrToolRow {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 5px !important;
+      width: 100% !important;
+    }
+    html[data-view="mobile"] #hdrToolRow > button {
+      width: 100% !important;
+      justify-content: center !important;
+      padding: 5px 6px !important;
+      font-size: 10.5px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    html[data-view="mobile"] #hdrCtrlRow {
+      display: grid !important;
+      grid-template-columns: 1fr auto !important;
+      gap: 6px !important;
+      width: 100% !important;
+      align-items: center !important;
+    }
+    html[data-view="mobile"] #hdrCtrlRow #periodSwitch {
+      grid-column: 1 / -1 !important;
+      width: 100% !important;
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+    html[data-view="mobile"] #hdrCtrlRow #periodSwitch .seg-btn {
+      text-align: center !important;
+      padding: 5px 4px !important;
+      font-size: 11px !important;
+      white-space: nowrap !important;
+    }
+    html[data-view="mobile"] #hdrActionBtns {
+      grid-column: 1 / -1 !important;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr 1.35fr !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    html[data-view="mobile"] #hdrActionBtns > button {
+      width: 100% !important;
+      height: 31px !important;
+      justify-content: center !important;
+      font-size: 11px !important;
+    }
     html[data-view="mobile"] #idnMapCard { width: 100% !important; }
     html[data-view="mobile"] #notifDropdown {
       position: fixed !important;
@@ -1744,75 +1832,87 @@
       <!-- Unified Compact Topbar + Filter Strip + Recon + Indonesia Coverage Map -->
       <header class="card !rounded-[20px] sm:!rounded-[22px] p-2 sm:p-2.5 flex flex-col xl:flex-row xl:items-stretch gap-2 w-full min-w-0 z-30">
         <div class="flex-1 min-w-0 flex flex-col justify-start gap-1.5">
-          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <span class="pill bg-white/90 border border-white text-slate-900 shadow-sm px-2.5 sm:px-3 py-1 sm:py-1.5 font-bold text-xs">
-            <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0" style="background:var(--primary)"></span> iBox Analytics
-          </span>
-          <span id="headerTabChip" class="pill bg-white/80 border border-white text-slate-700 px-2.5 sm:px-3 py-1 sm:py-1.5">Overview</span>
-          <span class="pill bg-white/70 border border-white text-slate-600 px-2.5 py-1 sm:py-1.5">
-            <span class="status-dot bg-emerald-500 shrink-0"></span> <span id="liveDataChip">Live Data · 1 Sep – 29 Nov 2026</span>
-          </span>
-          <span id="activeScopePill" class="pill bg-indigo-50 border border-indigo-200/70 text-indigo-700 px-2.5 py-1 sm:py-1.5">All National · 230 STO</span>
-          <button id="btnCalendar" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors">
-            <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
-            <span id="calBtnLabel">Kalender</span>
-          </button>
-          <button id="btnTheme" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors" title="Ganti Tema Dark / Light">
-            <svg id="themeIconSun" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
-            <span id="themeBtnLabel">Light</span>
-          </button>
-          <button id="btnViewMode" type="button" class="pill bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors font-semibold" title="Ubah tampilan Desktop / Mobile">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
-            <span id="viewModeLabel">Mobile View</span>
-          </button>
-          <button id="btnMobFilterToggle" type="button" class="pill bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200 shadow-sm px-2.5 py-1 cursor-pointer transition-colors font-semibold hidden" title="Buka/Tutup Filter & Peta di Mobile View">⚙️ Filter &amp; Peta ▾</button>
-          <span id="dataFreshPill" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 sm:py-1.5 text-[10.5px] font-semibold whitespace-nowrap"></span>
-          <button id="btnForceRefresh" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors text-[10.5px] font-semibold whitespace-nowrap" title="Muat ulang versi terbaru dashboard (bypass cache PWA)">↻ Cek Update</button>
-          <div class="relative">
-            <button id="btnNotifBell" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors relative" title="Notifikasi & Alert Dashboard">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <span id="notifBadge" class="hidden -ml-1 px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[9.5px] font-bold leading-tight">0</span>
-            </button>
-            <div id="notifDropdown" class="hidden fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-h-[420px] overflow-y-auto rounded-2xl border border-[var(--border)] bg-white dark:bg-slate-900 shadow-2xl z-[90] p-3 space-y-2 text-xs">
-              <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
-                <span class="font-bold text-[var(--foreground)]">Notifikasi &amp; Alert</span>
-                <button id="btnNotifTest" type="button" class="hidden text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer">Test Notif</button>
+          <div id="hdrTopBar" class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <div id="hdrBrandRow" class="flex flex-wrap items-center gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="pill bg-white/90 border border-white text-slate-900 shadow-sm px-2.5 sm:px-3 py-1 sm:py-1.5 font-bold text-xs">
+                  <span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0" style="background:var(--primary)"></span> iBox Analytics
+                </span>
+                <span id="headerTabChip" class="pill bg-white/80 border border-white text-slate-700 px-2.5 sm:px-3 py-1 sm:py-1.5">Overview</span>
               </div>
-              <div id="notifList" class="space-y-1.5"></div>
+              <div class="flex items-center gap-1">
+                <button id="btnForceRefresh" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors text-[10.5px] font-semibold whitespace-nowrap" title="Muat ulang versi terbaru dashboard (bypass cache PWA)">↻ Update</button>
+                <div class="relative">
+                  <button id="btnNotifBell" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors relative" title="Notifikasi & Alert Dashboard">
+                    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    <span id="notifBadge" class="hidden -ml-1 px-1.5 py-0.2 rounded-full bg-blue-600 text-white text-[9.5px] font-bold leading-tight">0</span>
+                  </button>
+                  <div id="notifDropdown" class="hidden fixed sm:absolute right-3 sm:right-0 top-14 sm:top-auto sm:mt-2 w-[calc(100vw-24px)] sm:w-96 max-h-[420px] overflow-y-auto rounded-2xl border border-[var(--border)] bg-white dark:bg-slate-900 shadow-2xl z-[90] p-3 space-y-2 text-xs">
+                    <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+                      <span class="font-bold text-[var(--foreground)]">Notifikasi &amp; Alert</span>
+                      <button id="btnNotifTest" type="button" class="hidden text-[10.5px] font-semibold text-blue-600 hover:underline cursor-pointer">Test Notif</button>
+                    </div>
+                    <div id="notifList" class="space-y-1.5"></div>
+                  </div>
+                </div>
+                <button id="btnTheme" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors" title="Ganti Tema Dark / Light">
+                  <svg id="themeIconSun" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                  <span id="themeBtnLabel">Light</span>
+                </button>
+                <button id="btnLogout" type="button" class="pill bg-rose-500/15 border border-rose-400/40 text-rose-400 hover:bg-rose-500/25 px-2.5 py-1 sm:py-1.5 font-semibold cursor-pointer transition-colors hidden" title="Log Out / Ganti Akun">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                  <span>Log Out</span>
+                </button>
+              </div>
+            </div>
+            <div id="hdrMetaRow" class="flex flex-wrap items-center gap-1.5 no-scrollbar">
+              <span id="authUserPill" class="pill bg-orange-500/15 border border-orange-400/30 text-orange-400 px-2.5 py-1 sm:py-1.5 font-semibold hidden"></span>
+              <span id="dataFreshPill" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 sm:py-1.5 text-[10.5px] font-semibold whitespace-nowrap"></span>
+              <span id="activeScopePill" class="pill bg-indigo-50 border border-indigo-200/70 text-indigo-700 px-2.5 py-1 sm:py-1.5">All National · 230 STO</span>
+              <span id="hdrLivePill" class="pill bg-white/70 border border-white text-slate-600 px-2.5 py-1 sm:py-1.5">
+                <span class="status-dot bg-emerald-500 shrink-0"></span> <span id="liveDataChip">Live Data · 1 Sep – 29 Nov 2026</span>
+              </span>
+            </div>
+            <div id="hdrToolRow" class="flex flex-wrap items-center gap-1.5">
+              <button id="btnCalendar" type="button" class="pill bg-white/90 border border-white text-slate-700 hover:bg-white shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors">
+                <svg class="w-3.5 h-3.5 text-indigo-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+                <span id="calBtnLabel">Kalender</span>
+              </button>
+              <button id="btnViewMode" type="button" class="pill bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 shadow-sm px-2.5 py-1 sm:py-1.5 cursor-pointer transition-colors font-semibold" title="Ubah tampilan Desktop / Mobile">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+                <span id="viewModeLabel">Mobile View</span>
+              </button>
+              <button id="btnMobFilterToggle" type="button" class="pill bg-slate-100 border border-slate-300 text-slate-700 hover:bg-slate-200 shadow-sm px-2.5 py-1 cursor-pointer transition-colors font-semibold hidden" title="Buka/Tutup Filter & Peta di Mobile View">⚙️ Filter &amp; Peta ▾</button>
             </div>
           </div>
-          <span id="authUserPill" class="pill bg-orange-500/15 border border-orange-400/30 text-orange-400 px-2.5 py-1 sm:py-1.5 font-semibold hidden"></span>
-          <button id="btnLogout" type="button" class="pill bg-rose-500/15 border border-rose-400/40 text-rose-400 hover:bg-rose-500/25 px-2.5 py-1 sm:py-1.5 font-semibold cursor-pointer transition-colors hidden" title="Log Out / Ganti Akun">
-            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-            <span>Log Out</span>
-          </button>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <div class="relative flex-1 min-w-[155px] sm:max-w-[220px]">
-            <input id="fSearch" type="text" placeholder="Cari SAP, toko, SL, TSH..." class="ctrl !pl-8 !h-[32px] w-full placeholder:text-slate-400" />
-            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <div id="hdrCtrlRow" class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <div class="relative flex-1 min-w-[140px] sm:max-w-[220px]">
+              <input id="fSearch" type="text" placeholder="Cari SAP, toko, SL, TSH..." class="ctrl !pl-8 !h-[32px] w-full placeholder:text-slate-400" />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </div>
+            <div class="seg-wrap" id="taxSwitch">
+              <button class="seg-btn active" data-tax="ex">Exc VAT</button>
+              <button class="seg-btn" data-tax="wt">Inc VAT</button>
+            </div>
+            <div class="seg-wrap" id="periodSwitch">
+              <button id="btnPeriodDec" class="seg-btn" data-period="DEC">1 Des</button>
+              <button id="btnPeriodNov" class="seg-btn active" data-period="NOV">1–29 Nov</button>
+              <button class="seg-btn" data-period="OCT">Oktober</button>
+              <button id="btnPeriodAll" class="seg-btn" data-period="ALL">60d</button>
+            </div>
+            <div id="hdrActionBtns" class="flex items-center gap-1.5">
+              <button id="btnReset" class="h-[30px] px-2.5 rounded-full text-[11px] font-semibold border border-white bg-white/80 text-slate-700 hover:bg-white shadow-sm cursor-pointer transition-colors">
+                Reset
+              </button>
+              <button id="btnExport" class="h-[30px] px-2.5 rounded-full text-[11px] font-semibold border border-white bg-white/80 text-slate-900 hover:bg-white shadow-sm cursor-pointer transition-colors">
+                CSV ↓
+              </button>
+              <button id="btnExportPdf" class="btn-sorvo-primary btn-magnetic h-[30px] px-3 rounded-full text-[11px] font-bold cursor-pointer">
+                Export PDF ↓
+              </button>
+            </div>
           </div>
-          <div class="seg-wrap" id="taxSwitch">
-            <button class="seg-btn active" data-tax="ex">Exc VAT</button>
-            <button class="seg-btn" data-tax="wt">Inc VAT</button>
-          </div>
-          <div class="seg-wrap" id="periodSwitch">
-            <button id="btnPeriodDec" class="seg-btn" data-period="DEC">1 Des</button>
-            <button id="btnPeriodNov" class="seg-btn active" data-period="NOV">1–29 Nov</button>
-            <button class="seg-btn" data-period="OCT">Oktober</button>
-            <button id="btnPeriodAll" class="seg-btn" data-period="ALL">60d</button>
-          </div>
-          <button id="btnReset" class="h-[30px] px-2.5 rounded-full text-[11px] font-semibold border border-white bg-white/80 text-slate-700 hover:bg-white shadow-sm cursor-pointer transition-colors">
-            Reset
-          </button>
-          <button id="btnExport" class="h-[30px] px-2.5 rounded-full text-[11px] font-semibold border border-white bg-white/80 text-slate-900 hover:bg-white shadow-sm cursor-pointer transition-colors">
-            CSV ↓
-          </button>
-          <button id="btnExportPdf" class="btn-sorvo-primary btn-magnetic h-[30px] px-3 rounded-full text-[11px] font-bold cursor-pointer">
-            Export PDF ↓
-          </button>
-        </div>
 
           <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full min-w-0">
             <select id="fRegion" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua Region (1–6)</option></select>
