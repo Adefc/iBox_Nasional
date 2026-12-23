@@ -1906,7 +1906,8 @@
               </div>
             </div>
             <div id="hdrMetaRow" class="flex flex-wrap items-center gap-1.5 no-scrollbar">
-              <span id="authUserPill" class="pill bg-orange-500/15 border border-orange-400/30 text-orange-400 px-2.5 py-1 sm:py-1.5 font-semibold hidden"></span>
+              <button id="authUserPill" type="button" class="pill bg-orange-500/15 border border-orange-400/35 text-orange-600 dark:text-orange-300 hover:bg-orange-500/25 px-2.5 py-1 sm:py-1.5 font-semibold hidden transition-colors" title="Klik untuk pilih TSH sesuai coverage store"></button>
+              <button id="btnQuickRegion" type="button" class="pill bg-indigo-500/15 border border-indigo-400/35 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25 px-2.5 py-1 sm:py-1.5 font-semibold cursor-pointer hidden transition-colors" title="Klik untuk filter cepat by Region">🗺 Region ▾</button>
               <span id="dataFreshPill" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 sm:py-1.5 text-[10.5px] font-semibold whitespace-nowrap"></span>
               <span id="activeScopePill" class="pill bg-indigo-50 border border-indigo-200/70 text-indigo-700 px-2.5 py-1 sm:py-1.5">All National · 230 STO</span>
               <span id="hdrLivePill" class="pill bg-white/70 border border-white text-slate-600 px-2.5 py-1 sm:py-1.5">
@@ -4040,6 +4041,21 @@
     </div>
   </div>
 
+  <!-- Quick Scope Picker Modal (Pilih TSH / Pilih Region) -->
+  <div id="quickScopeModal" class="hidden fixed inset-0 z-[92] bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="card w-full max-w-md max-h-[82vh] flex flex-col p-4 gap-3 shadow-2xl !rounded-2xl bg-white dark:bg-slate-900">
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2.5">
+        <div>
+          <div id="quickScopeTitle" class="text-sm font-extrabold text-slate-900 dark:text-white">Pilih TSH</div>
+          <div id="quickScopeSub" class="text-[11px] text-[var(--muted-foreground)]">Pilih untuk filter langsung sesuai coverage store</div>
+        </div>
+        <button id="btnQuickScopeClose" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-semibold cursor-pointer">Tutup</button>
+      </div>
+      <input id="quickScopeSearch" type="search" placeholder="Cari nama TSH atau region..." class="ctrl w-full !h-[36px] text-xs" />
+      <div id="quickScopeList" class="flex-1 overflow-y-auto space-y-1.5 pr-0.5 text-xs"></div>
+    </div>
+  </div>
+
   <!-- Fullscreen Detail Modal: Stok Potensial Device Apple by Store & Category -->
   <div id="execStkDetailModal" class="hidden fixed inset-0 z-[88] bg-slate-950/75 backdrop-blur-sm overflow-y-auto p-2.5 sm:p-5">
     <div id="execStkDetCaptureArea" class="w-full max-w-5xl mx-auto rounded-2xl bg-white text-slate-900 dark:bg-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl p-3.5 sm:p-5 space-y-3 my-2 box-border overflow-x-hidden">
@@ -4646,6 +4662,7 @@ const RAW_DATA =
     ["fRegion", "fLob", "fTsh", "fStore"].forEach((id) => {
       if ($(id)) $(id).disabled = Boolean(isSl);
     });
+    if (typeof window.syncQuickScopePills === "function") window.syncQuickScopePills();
 
     const byStoreSaps = new Set((STATE.store === "ALL" ? byTsh : byTsh.filter((s) => s.sap === STATE.store)).map((s) => s.sap));
     const codeTotals = new Map();
@@ -17485,6 +17502,171 @@ const RAW_DATA =
         } catch (_) {}
         window.location.href = `${window.location.pathname}?v=${Date.now()}`;
       });
+    })();
+    // Quick Scope Picker: Interactive TSH selector (#authUserPill) + By Region selector (#btnQuickRegion)
+    (() => {
+      const btnTsh = $("authUserPill");
+      const btnReg = $("btnQuickRegion");
+      const modal = $("quickScopeModal");
+      const listEl = $("quickScopeList");
+      const searchEl = $("quickScopeSearch");
+      const titleEl = $("quickScopeTitle");
+      const subEl = $("quickScopeSub");
+      const btnClose = $("btnQuickScopeClose");
+      if (!modal || !listEl) return;
+      let mode = "TSH";
+      const canPickScope = () => AUTH_SESSION && (AUTH_SESSION.role === "ADMIN" || AUTH_SESSION.role === "BOLTTECH_PIC");
+      const getAllowedStores = () => (AUTH_SESSION && AUTH_SESSION.role === "BOLTTECH_PIC")
+        ? RAW_DATA.stores.filter((s) => /4/.test(String(s.r || "")))
+        : RAW_DATA.stores;
+
+      const syncQuickScopePills = () => {
+        const allowed = canPickScope();
+        if (btnReg) {
+          btnReg.classList.toggle("hidden", !allowed);
+          if (allowed) {
+            btnReg.textContent = STATE.region && STATE.region !== "ALL"
+              ? `🗺 ${STATE.region} ▾`
+              : "🗺 Semua Region ▾";
+          }
+        }
+        if (btnTsh && allowed) {
+          btnTsh.classList.add("cursor-pointer");
+          const curTsh = STATE.tsh && STATE.tsh !== "ALL" ? STATE.tsh : "Semua TSH";
+          btnTsh.textContent = `TSH · ${curTsh} ▾`;
+        } else if (btnTsh) {
+          btnTsh.classList.remove("cursor-pointer");
+        }
+      };
+      window.syncQuickScopePills = syncQuickScopePills;
+
+      const closeModal = () => modal.classList.add("hidden");
+      const renderList = () => {
+        const q = (searchEl && searchEl.value || "").trim().toLowerCase();
+        const stores = getAllowedStores();
+        if (mode === "REGION") {
+          const regMap = new Map();
+          stores.forEach((s) => {
+            const r = s.r || "Lainnya";
+            if (!regMap.has(r)) regMap.set(r, { r, hor: s.hor || "-", tshs: new Set(), cnt: 0 });
+            const o = regMap.get(r);
+            o.cnt++;
+            if (s.tsh) o.tshs.add(s.tsh);
+          });
+          const regs = Array.from(regMap.values())
+            .filter((x) => !q || `${x.r} ${x.hor}`.toLowerCase().includes(q))
+            .sort((a, b) => a.r.localeCompare(b.r));
+          const allAct = STATE.region === "ALL";
+          listEl.innerHTML = `
+            <button type="button" data-qval="ALL" class="w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 ${allAct ? "bg-indigo-600 text-white border-indigo-600 font-bold" : "border-[var(--border)] hover:bg-[var(--secondary)]"}">
+              <div>
+                <div class="font-bold">🌐 Semua Region (Nasional)</div>
+                <div class="text-[10.5px] ${allAct ? "text-indigo-100" : "text-[var(--muted-foreground)]"}">Tampilkan seluruh coverage nasional</div>
+              </div>
+              <span class="shrink-0 text-[11px] font-bold">${stores.length} toko</span>
+            </button>
+          ` + regs.map((x) => {
+            const act = STATE.region === x.r;
+            return `
+              <button type="button" data-qval="${esc(x.r)}" class="w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 ${act ? "bg-indigo-600 text-white border-indigo-600 font-bold" : "border-[var(--border)] hover:bg-[var(--secondary)]"}">
+                <div class="min-w-0">
+                  <div class="font-bold truncate">🗺 ${esc(x.r)}</div>
+                  <div class="text-[10.5px] truncate ${act ? "text-indigo-100" : "text-[var(--muted-foreground)]"}">HOR: ${esc(x.hor)} · ${x.tshs.size} TSH</div>
+                </div>
+                <span class="shrink-0 text-[11px] font-bold">${x.cnt} toko</span>
+              </button>
+            `;
+          }).join("");
+        } else {
+          const tshMap = new Map();
+          stores.forEach((s) => {
+            const t = (s.tsh || "").trim();
+            if (!t) return;
+            if (!tshMap.has(t)) tshMap.set(t, { t, r: s.r || "-", cnt: 0, sample: [] });
+            const o = tshMap.get(t);
+            o.cnt++;
+            if (o.sample.length < 3) o.sample.push(s.n.replace(/^IBOX\s+/i, ""));
+          });
+          const tshs = Array.from(tshMap.values())
+            .filter((x) => !q || `${x.t} ${x.r} ${x.sample.join(" ")}`.toLowerCase().includes(q))
+            .sort((a, b) => {
+              const aMe = AUTH_SESSION && a.t.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase() ? 0 : 1;
+              const bMe = AUTH_SESSION && b.t.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase() ? 0 : 1;
+              return (aMe - bMe) || a.t.localeCompare(b.t);
+            });
+          const allAct = STATE.tsh === "ALL";
+          listEl.innerHTML = `
+            <button type="button" data-qval="ALL" class="w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 ${allAct ? "bg-orange-500 text-white border-orange-500 font-bold" : "border-[var(--border)] hover:bg-[var(--secondary)]"}">
+              <div>
+                <div class="font-bold">🌐 Semua TSH (${STATE.region === "ALL" ? "Nasional" : esc(STATE.region)})</div>
+                <div class="text-[10.5px] ${allAct ? "text-orange-100" : "text-[var(--muted-foreground)]"}">Lepas filter TSH · tampilkan semua store di region aktif</div>
+              </div>
+              <span class="shrink-0 text-[11px] font-bold">${stores.length} toko</span>
+            </button>
+          ` + tshs.map((x) => {
+            const act = STATE.tsh === x.t;
+            return `
+              <button type="button" data-qval="${esc(x.t)}" data-qreg="${esc(x.r)}" class="w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 ${act ? "bg-orange-500 text-white border-orange-500 font-bold" : "border-[var(--border)] hover:bg-[var(--secondary)]"}">
+                <div class="min-w-0">
+                  <div class="font-bold truncate">👤 ${esc(x.t)}</div>
+                  <div class="text-[10.5px] truncate ${act ? "text-orange-100" : "text-[var(--muted-foreground)]"}">${esc(x.r)} · ${esc(x.sample.join(", "))}${x.cnt > 3 ? ", ..." : ""}</div>
+                </div>
+                <span class="shrink-0 text-[11px] font-bold">${x.cnt} toko</span>
+              </button>
+            `;
+          }).join("");
+        }
+        listEl.querySelectorAll("button[data-qval]").forEach((b) => {
+          b.addEventListener("click", () => {
+            const val = b.dataset.qval;
+            if (mode === "REGION") {
+              STATE.region = val;
+              STATE.lob = "ALL";
+              STATE.tsh = "ALL";
+              STATE.store = "ALL";
+              STATE.sales = "ALL";
+            } else {
+              if (val === "ALL") {
+                STATE.tsh = "ALL";
+                STATE.store = "ALL";
+                STATE.sales = "ALL";
+              } else {
+                const rg = b.dataset.qreg;
+                if (rg && rg !== "-") STATE.region = rg;
+                STATE.lob = "ALL";
+                STATE.tsh = val;
+                STATE.store = "ALL";
+                STATE.sales = "ALL";
+              }
+            }
+            closeModal();
+            syncCascadeFilters();
+            autoSyncMatrixLvl();
+            renderAll();
+          });
+        });
+      };
+      const openPicker = (nextMode) => {
+        if (!canPickScope()) return;
+        mode = nextMode;
+        if (titleEl) titleEl.textContent = mode === "REGION" ? "🗺 Pilih Region" : "👤 Pilih TSH (Coverage Store)";
+        if (subEl) subEl.textContent = mode === "REGION" ? "Pilih region untuk melihat performa seluruh toko di region tersebut" : "Pilih TSH untuk langsung memantau seluruh toko yang dipegang";
+        if (searchEl) {
+          searchEl.value = "";
+          searchEl.placeholder = mode === "REGION" ? "Cari Region / nama HOR..." : "Cari nama TSH / store / region...";
+          searchEl.classList.toggle("hidden", mode === "REGION");
+        }
+        renderList();
+        modal.classList.remove("hidden");
+        if (mode === "TSH" && searchEl && window.innerWidth >= 768) searchEl.focus();
+      };
+      if (btnTsh) btnTsh.addEventListener("click", () => openPicker("TSH"));
+      if (btnReg) btnReg.addEventListener("click", () => openPicker("REGION"));
+      if (btnClose) btnClose.addEventListener("click", closeModal);
+      modal.addEventListener("click", (e) => { if (e.target === modal) closeModal(); });
+      if (searchEl) searchEl.addEventListener("input", renderList);
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.classList.contains("hidden")) closeModal(); });
+      syncQuickScopePills();
     })();
     // Floating Back-to-Top Button
     (() => {
