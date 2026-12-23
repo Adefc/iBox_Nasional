@@ -904,6 +904,114 @@
     html[data-view="desktop"] .btn-fs,
     html[data-view="desktop"] .btn-pdf-tbl,
     html[data-view="desktop"] .btn-cap-hd { height: 32px !important; padding: 0 12px !important; font-size: 12.5px !important; }
+    /* Desktop View Header: clean symmetric rows & 5-col filter strip */
+    html[data-view="desktop"] #hdrTopBar {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    html[data-view="desktop"] #hdrBrandRow {
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      flex-wrap: nowrap !important;
+    }
+    html[data-view="desktop"] #hdrMetaRow {
+      flex: 1 1 auto !important;
+      min-width: 0 !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 5px !important;
+    }
+    html[data-view="desktop"] #hdrToolRow {
+      flex: 0 0 auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 5px !important;
+      margin-left: auto !important;
+    }
+    html[data-view="desktop"] #hdrCtrlRow {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    html[data-view="desktop"] #hdrActionBtns {
+      margin-left: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 5px !important;
+      flex-shrink: 0 !important;
+    }
+    html[data-view="desktop"] #filterStrip {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    /* Desktop View triggered from Mobile Phone (840px viewport): compact single-row toolbar & sleek map */
+    html[data-view="desktop"][data-device="mobile"] header.card {
+      padding: 10px 12px !important;
+      gap: 7px !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] header .pill {
+      font-size: 11px !important;
+      padding: 3.5px 9px !important;
+      line-height: 1.25 !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #hdrLivePill {
+      display: none !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #hdrCtrlRow {
+      flex-wrap: nowrap !important;
+      gap: 5px !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #hdrCtrlRow > .relative {
+      flex: 1 1 120px !important;
+      min-width: 110px !important;
+      max-width: 185px !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #hdrCtrlRow #fSearch {
+      height: 31px !important;
+      font-size: 11.5px !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #hdrCtrlRow .seg-wrap {
+      padding: 2px !important;
+      flex-shrink: 0 !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #hdrCtrlRow .seg-btn {
+      font-size: 11px !important;
+      padding: 4px 8px !important;
+      white-space: nowrap !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #hdrActionBtns > button {
+      height: 30px !important;
+      padding: 0 9px !important;
+      font-size: 11px !important;
+      white-space: nowrap !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #filterStrip select.ctrl {
+      height: 31px !important;
+      font-size: 11px !important;
+      padding: 0 20px 0 8px !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #reconBar {
+      font-size: 10.5px !important;
+      padding: 5px 10px !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #idnMapCard {
+      padding: 6px 10px !important;
+    }
+    html[data-view="desktop"][data-device="mobile"] #idnMapSvg {
+      min-height: 82px !important;
+      max-height: 108px !important;
+    }
     /* Forced Mobile View (works even when Chrome/PWA locks desktop viewport) */
     html[data-view="mobile"] { font-size: 16px !important; }
     html[data-view="mobile"] body {
