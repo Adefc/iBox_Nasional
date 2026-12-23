@@ -15387,8 +15387,8 @@ const RAW_DATA =
                 <div style="font-size:12.5px;font-weight:800;color:#d97706;margin-bottom:6px;">🧭 Top 3 ERO Prioritas Coaching 1-on-1</div>
                 ${topCoachEro.length ? topCoachEro.map((e, i) => `
                   <div style="display:flex;justify-content:space-between;border-top:1px solid ${bdr};padding:5px 0;font-size:11.5px;">
-                    <div><strong>${i + 1}. ${esc(e.name)}</strong><div style="font-size:10px;color:${mut};">${esc(e.store)} · Dev ${fNum(e.dev)} · Bolt ${fNum(e.tec)}</div></div>
-                    <div style="text-align:right;"><strong>${fCur(e.sales)}</strong><div style="font-size:10px;color:#d97706;font-weight:700;">VAS AR ${fPct(e.vasAr, 0)}</div></div>
+                    <div><strong>${i + 1}. ${esc(e.name)}</strong><div style="font-size:10px;color:${mut};">${esc(e.store)} · Dev ${fNum(e.dev)} · Bolt ${fNum(e.tec)} · Op ${fNum(e.tel)}</div></div>
+                    <div style="text-align:right;"><strong>${fCur(e.sales)}</strong><div style="font-size:10px;color:#d97706;font-weight:700;">VAS AR ${fPct(e.vasAr, 1)}</div></div>
                   </div>
                 `).join("") : `<div style="font-size:11.5px;color:${mut};">Tidak ada data ERO di scope ini.</div>`}
               </div>
@@ -15472,15 +15472,17 @@ const RAW_DATA =
       const sales = isDec ? dS : (isOct ? oS : (isNov ? nS : (oS + nS + dS)));
       if (sales <= 0) continue;
       const d5 = isDec ? (r[23] || [0, 0, 0, 0, 0]) : (isOct ? (r[21] || [0, 0, 0, 0, 0]) : (isNov ? (r[22] || [0, 0, 0, 0, 0]) : [0, 1, 2, 3, 4].map((i) => ((r[21] && r[21][i]) || 0) + ((r[22] && r[22][i]) || 0) + ((r[23] && r[23][i]) || 0))));
+      const ip = d5[0] || 0;
       const dev = (d5[0] || 0) + (d5[1] || 0) + (d5[2] || 0) + (d5[4] || 0);
       const aq = isDec ? (r[18] || 0) : (isOct ? (r[6] || 0) : (isNov ? (r[12] || 0) : ((r[6] || 0) + (r[12] || 0) + (r[18] || 0))));
       const tec = isDec ? (r[19] || 0) : (isOct ? (r[7] || 0) : (isNov ? (r[13] || 0) : ((r[7] || 0) + (r[13] || 0) + (r[19] || 0))));
       const tel = isDec ? (r[20] || 0) : (isOct ? (r[8] || 0) : (isNov ? (r[14] || 0) : ((r[8] || 0) + (r[14] || 0) + (r[20] || 0))));
-      const vasAr = dev > 0 ? (aq + tec + tel) / dev : 0;
       const tecAr = dev > 0 ? tec / dev : 0;
+      const telAr = ip > 0 ? tel / ip : 0;
+      const vasAr = tecAr + telAr;
       rows.push({
         code: r[0], name: r[1] || r[0], sap: r[2], store: storeNameMap.get(r[2]) || r[2],
-        sales, dev, aq, tec, tel, vasAr, tecAr
+        sales, dev, ip, aq, tec, tel, tecAr, telAr, vasAr
       });
     }
     if (!rows.length) return { total: 0, medSales: 0, medVasAr: 0, qStar: [], qVol: [], qVas: [], qCoach: [] };
@@ -15503,7 +15505,7 @@ const RAW_DATA =
     qStar.sort((a, b) => b.sales - a.sales);
     qVol.sort((a, b) => (a.vasAr - b.vasAr) || (b.sales - a.sales));
     qVas.sort((a, b) => b.vasAr - a.vasAr);
-    qCoach.sort((a, b) => (a.sales - b.sales) || (a.vasAr - b.vasAr));
+    qCoach.sort((a, b) => (a.vasAr - b.vasAr) || (a.sales - b.sales));
     return { total: rows.length, medSales, medVasAr, qStar, qVol, qVas, qCoach };
   }
 
@@ -15514,7 +15516,7 @@ const RAW_DATA =
     if ($("eroMatrixMeta")) $("eroMatrixMeta").textContent = `${data.total} ERO Aktif`;
     if ($("eroMatrixSub")) {
       $("eroMatrixSub").textContent = data.total
-        ? `Threshold Median Scope: Sales ${fCur(data.medSales)} · VAS Attach Rate ${fPct(data.medVasAr, 0)} (Acc+Bolttech+Op / Device)`
+        ? `Threshold Median Scope: Sales ${fCur(data.medSales)} · VAS AR ${fPct(data.medVasAr, 1)} (Bolttech AR% + Operator AR%)`
         : "Tidak ada ERO aktif pada filter ini";
     }
     const quads = [
