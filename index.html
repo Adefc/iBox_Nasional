@@ -3080,6 +3080,9 @@
         </div>
       </div>
 
+      <!-- A4: Kartu Terpisah — Alert STO IN Nyangkut (BI38 -> Store, GI > 2 Hari Belum GR) -->
+      <div id="stoInStuckAlert" class="hidden"></div>
+
       <!-- Analisis STO IN (Stok Dikirim BIC1 -> BI38, BI38 -> 11 Store Bali, BC38) untuk Material DOS < 20 Hari -->
       <div id="stoInSection" class="card table-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3104,8 +3107,6 @@
             <span id="stoInMeta" class="pill text-[10px] bg-sky-50 text-sky-700 border border-sky-200/70"></span>
           </div>
         </div>
-        <!-- A4: Alert STO IN Nyangkut (GI > 2 Hari Belum GR) -->
-        <div id="stoInStuckAlert" class="hidden"></div>
         <div class="scroll-x max-h-[480px]">
           <table class="w-full text-left border-collapse text-xs" id="stoInTable">
             <thead class="sticky top-0 bg-[var(--card)] z-10">
@@ -10368,11 +10369,11 @@ const RAW_DATA =
         return si.dir * (((a.r.dos ?? 999999) - (b.r.dos ?? 999999)) || (b.r.s60 - a.r.s60));
       });
       if ($("stoInMeta")) $("stoInMeta").textContent = `${stoInRows.length} pengiriman · ${new Set(stoInRows.map((x) => x.r.art)).size} SKU`;
-      // A4: Alert STO IN Nyangkut — Supplying BI38 -> Store (GI > 2 Hari Belum GR, Tampilkan Semua)
+      // A4: Alert STO IN Nyangkut — Supplying BI38 -> Store (GI > 2 Hari Belum GR, Mengikuti Filter Toko & Capture HD Terpisah)
       if ($("stoInStuckAlert")) {
         const refDtStr = (RAW_DATA.meta && (RAW_DATA.meta.stockDate || RAW_DATA.meta.maxDate)) || "2026-12-23";
         const refMs = new Date(refDtStr + "T00:00:00").getTime();
-        const stuckList = [];
+        const stuckAllScope = [];
         stoInAll.forEach((sh) => {
           const [art, desc, frPl, toPl, qty, giDate, doSt, deliv] = sh;
           if (doSt !== "GI" || !giDate) return;
@@ -10383,51 +10384,69 @@ const RAW_DATA =
           const ageDays = Math.floor((refMs - giMs) / 86400000);
           if (ageDays > 2) {
             const m = matByArt.get(art);
-            stuckList.push({
+            stuckAllScope.push({
               art, desc: (m && m.desc) || desc || art, frPl, toPl,
               toName: (siteNameMap.get(toPl) || toPl).replace(/^IBOX\s+/i, ""),
               qty: Number(qty || 0), giDate, deliv: deliv || "", ageDays
             });
           }
         });
-        stuckList.sort((a, b) => (b.ageDays - a.ageDays) || a.toName.localeCompare(b.toName) || (b.qty - a.qty));
+        stuckAllScope.sort((a, b) => (b.ageDays - a.ageDays) || a.toName.localeCompare(b.toName) || (b.qty - a.qty));
+        const activeStuckStore = (selStore !== "ALL" && scopeSaps.has(selStore)) ? selStore : "ALL";
+        const stuckList = activeStuckStore === "ALL" ? stuckAllScope : stuckAllScope.filter((x) => x.toPl === activeStuckStore);
         const alertBox = $("stoInStuckAlert");
-        if (stuckList.length) {
-          const totStuckQty = stuckList.reduce((acc, x) => acc + x.qty, 0);
+        if (stuckAllScope.length) {
           const byStoreMap = new Map();
-          stuckList.forEach((x) => {
+          stuckAllScope.forEach((x) => {
             if (!byStoreMap.has(x.toPl)) byStoreMap.set(x.toPl, { sap: x.toPl, name: x.toName, cnt: 0, qty: 0, maxAge: 0 });
             const st = byStoreMap.get(x.toPl);
             st.cnt += 1; st.qty += x.qty;
             if (x.ageDays > st.maxAge) st.maxAge = x.ageDays;
           });
           const storeSummary = Array.from(byStoreMap.values()).sort((a, b) => (b.maxAge - a.maxAge) || (b.qty - a.qty));
-          alertBox.className = "rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50/90 dark:bg-rose-950/30 p-3 space-y-2.5 text-xs";
+          const totStuckQty = stuckList.reduce((acc, x) => acc + x.qty, 0);
+          const filterStoreLbl = activeStuckStore === "ALL"
+            ? `${storeSummary.length} store`
+            : (siteNameMap.get(activeStuckStore) || activeStuckStore).replace(/^IBOX\s+/i, "");
+          alertBox.className = "card p-4 space-y-2.5 text-xs border border-rose-300/90 dark:border-rose-500/40 bg-rose-50/75 dark:bg-rose-950/25";
           alertBox.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="font-bold text-rose-700 dark:text-rose-300">
-                🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR): <span class="underline">${storeSummary.length} store · ${stuckList.length} item</span> (${fNum(totStuckQty)} unit)
+              <div>
+                <div class="text-sm font-bold text-rose-700 dark:text-rose-300">
+                  🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR)
+                </div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">
+                  Scope: <strong>${esc(filterStoreLbl)}</strong> · <strong>${stuckList.length} item</strong> (${fNum(totStuckQty)} unit) · Mengikuti filter toko &amp; klik badge untuk filter cepat
+                </div>
               </div>
-              <button type="button" id="btnFilterStuckGi" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white hover:bg-rose-700 text-[10.5px] font-bold cursor-pointer">Filter GI Saja</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btnCapStoInStuck" class="pill bg-slate-900 text-white hover:bg-orange-600 border border-slate-800 text-[10.5px] font-bold px-2.5 py-1 cursor-pointer shadow-sm">📷 Capture HD</button>
+                <button type="button" id="btnFilterStuckGi" class="px-2.5 py-1 rounded-full bg-rose-600 text-white hover:bg-rose-700 text-[10.5px] font-bold cursor-pointer">Filter GI di Tabel</button>
+              </div>
             </div>
             <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-stuck-sap="ALL" class="px-2.5 py-1 rounded-full border text-[10.5px] font-bold cursor-pointer ${activeStuckStore === "ALL" ? "bg-rose-600 text-white border-rose-600" : "border-rose-300 dark:border-rose-500/40 bg-white/90 dark:bg-slate-900/80 text-rose-700 dark:text-rose-300 hover:bg-rose-100"}">
+                Semua Store (${stuckAllScope.length})
+              </button>
               ${storeSummary.map((st) => `
-                <button type="button" data-stuck-sap="${esc(st.sap)}" class="px-2.5 py-1 rounded-full border border-rose-300 dark:border-rose-500/40 bg-white/90 dark:bg-slate-900/80 text-[10.5px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer">
+                <button type="button" data-stuck-sap="${esc(st.sap)}" class="px-2.5 py-1 rounded-full border text-[10.5px] font-bold cursor-pointer ${activeStuckStore === st.sap ? "bg-rose-600 text-white border-rose-600" : "border-rose-300 dark:border-rose-500/40 bg-white/90 dark:bg-slate-900/80 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40"}">
                   ${esc(st.name)} · ${st.cnt} SKU (${fNum(st.qty)} u) · max ${st.maxAge}h
                 </button>
               `).join("")}
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-[320px] overflow-y-auto pr-1">
-              ${stuckList.map((x, idx) => `
-                <div class="rounded-lg border border-rose-200/80 dark:border-rose-500/30 bg-white/90 dark:bg-slate-900/75 px-2.5 py-1.5 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="font-semibold text-[11px] truncate text-slate-900 dark:text-slate-100">${idx + 1}. ${esc(x.desc)}</div>
-                    <div class="text-[10px] text-[var(--muted-foreground)] truncate">BI38 &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}${x.deliv ? ` · DO ${esc(x.deliv)}` : ""}</div>
+            ${stuckList.length ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-[320px] overflow-y-auto pr-1">
+                ${stuckList.map((x, idx) => `
+                  <div class="rounded-lg border border-rose-200/80 dark:border-rose-500/30 bg-white/90 dark:bg-slate-900/75 px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-semibold text-[11px] truncate text-slate-900 dark:text-slate-100">${idx + 1}. ${esc(x.desc)}</div>
+                      <div class="text-[10px] text-[var(--muted-foreground)] truncate">BI38 &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}${x.deliv ? ` · DO ${esc(x.deliv)}` : ""}</div>
+                    </div>
+                    <span class="shrink-0 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold whitespace-nowrap">${x.ageDays}h</span>
                   </div>
-                  <span class="shrink-0 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold whitespace-nowrap">${x.ageDays}h</span>
-                </div>
-              `).join("")}
-            </div>
+                `).join("")}
+              </div>
+            ` : `<div class="rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-emerald-700 font-semibold">✓ Tidak ada STO IN BI38 nyangkut (&gt; 2 hari) untuk store ${esc(filterStoreLbl)}.</div>`}
           `;
           const btnF = $("btnFilterStuckGi");
           if (btnF) {
@@ -10440,14 +10459,105 @@ const RAW_DATA =
           alertBox.querySelectorAll("[data-stuck-sap]").forEach((b) => {
             b.addEventListener("click", () => {
               STATE.stoInStore = b.dataset.stuckSap;
-              STATE.stoInStatus = "GI";
+              if (STATE.stoInStore !== "ALL") STATE.stoInStatus = "GI";
               if ($("stoInStore")) $("stoInStore").value = STATE.stoInStore;
-              if ($("stoInStatus")) $("stoInStatus").value = "GI";
+              if ($("stoInStatus")) $("stoInStatus").value = STATE.stoInStatus;
               renderDos(getFilteredStores());
             });
           });
+          const btnCapStuck = $("btnCapStoInStuck");
+          if (btnCapStuck) {
+            btnCapStuck.addEventListener("click", async () => {
+              const orig = btnCapStuck.textContent;
+              btnCapStuck.disabled = true;
+              btnCapStuck.textContent = "⏳ Capturing...";
+              let sandbox = null;
+              try {
+                if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
+                const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+                const bg = isDark ? "#0f172a" : "#ffffff";
+                const fg = isDark ? "#f8fafc" : "#0f172a";
+                const mut = isDark ? "#94a3b8" : "#64748b";
+                const bdr = isDark ? "#334155" : "#e2e8f0";
+                const W = 940;
+                sandbox = document.createElement("div");
+                sandbox.style.cssText = `position:fixed;left:-12000px;top:0;width:${W}px;z-index:-1;pointer-events:none;background:${bg};`;
+                const sheet = document.createElement("div");
+                sheet.style.cssText = `width:${W}px;box-sizing:border-box;background:${bg};color:${fg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:22px 24px;`;
+                sheet.innerHTML = `
+                  <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #e11d48;padding-bottom:10px;margin-bottom:12px;">
+                    <div>
+                      <div style="font-size:18px;font-weight:900;">🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR)</div>
+                      <div style="font-size:11.5px;color:${mut};margin-top:3px;">Scope: ${esc(filterStoreLbl)} · Per ${esc(refDtStr)}</div>
+                    </div>
+                    <div style="font-size:11.5px;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe4e6;color:#be123c;">${stuckList.length} Item · ${fNum(totStuckQty)} Unit</div>
+                  </div>
+                  <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+                    <thead>
+                      <tr style="background:${isDark ? "#1e293b" : "#fff1f2"};border-bottom:1px solid ${bdr};color:${mut};text-align:left;">
+                        <th style="padding:7px 8px;">#</th>
+                        <th style="padding:7px 8px;">Store Tujuan</th>
+                        <th style="padding:7px 8px;">Material / SKU</th>
+                        <th style="padding:7px 8px;text-align:right;">Qty</th>
+                        <th style="padding:7px 8px;text-align:right;">Tanggal GI</th>
+                        <th style="padding:7px 8px;">No. DO / STO</th>
+                        <th style="padding:7px 8px;text-align:center;">Umur</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${stuckList.map((x, idx) => `
+                        <tr style="border-bottom:1px solid ${bdr};">
+                          <td style="padding:6px 8px;color:${mut};">${idx + 1}</td>
+                          <td style="padding:6px 8px;font-weight:700;">${esc(x.toName)}</td>
+                          <td style="padding:6px 8px;">${esc(x.desc)}</td>
+                          <td style="padding:6px 8px;text-align:right;font-weight:800;color:#0284c7;">${fNum(x.qty)}</td>
+                          <td style="padding:6px 8px;text-align:right;font-family:monospace;">${esc(x.giDate)}</td>
+                          <td style="padding:6px 8px;font-family:monospace;color:${mut};">${esc(x.deliv || "—")}</td>
+                          <td style="padding:6px 8px;text-align:center;font-weight:800;color:#e11d48;">${x.ageDays}h</td>
+                        </tr>
+                      `).join("") || `<tr><td colspan="7" style="padding:14px;text-align:center;color:#059669;font-weight:700;">Tidak ada STO IN BI38 nyangkut (&gt; 2 hari) untuk filter ini.</td></tr>`}
+                    </tbody>
+                  </table>
+                `;
+                sandbox.appendChild(sheet);
+                document.documentElement.appendChild(sandbox);
+                await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                const blob = await window.htmlToImage.toBlob(sheet, {
+                  pixelRatio: 2.2,
+                  backgroundColor: bg,
+                  width: W,
+                  height: Math.ceil(sheet.scrollHeight),
+                  style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
+                });
+                let copied = false;
+                if (navigator.clipboard && window.ClipboardItem) {
+                  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
+                }
+                if (!copied) {
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `ibox_stoin_nyangkut_${Date.now()}.png`;
+                  document.body.appendChild(a);
+                  a.click();
+                  a.remove();
+                  setTimeout(() => URL.revokeObjectURL(url), 4000);
+                }
+                if (typeof window.showToast === "function") window.showToast(copied ? "✓ Capture STO IN Nyangkut tersalin!" : "✓ Capture STO IN Nyangkut tersimpan!");
+                btnCapStuck.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
+                setTimeout(() => { btnCapStuck.textContent = orig; }, 2000);
+              } catch (e) {
+                console.error(e);
+                btnCapStuck.textContent = "✕ Gagal";
+                setTimeout(() => { btnCapStuck.textContent = orig; }, 2000);
+              } finally {
+                if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
+                btnCapStuck.disabled = false;
+              }
+            });
+          }
         } else {
-          alertBox.className = "rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/20 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300";
+          alertBox.className = "card px-4 py-2.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/20";
           alertBox.innerHTML = "✓ Tidak ada STO IN dari BI38 &rarr; Store yang nyangkut (&gt; 2 hari belum GR).";
         }
       }
