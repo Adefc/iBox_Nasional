@@ -10250,19 +10250,20 @@ const RAW_DATA =
         return si.dir * (((a.r.dos ?? 999999) - (b.r.dos ?? 999999)) || (b.r.s60 - a.r.s60));
       });
       if ($("stoInMeta")) $("stoInMeta").textContent = `${stoInRows.length} pengiriman · ${new Set(stoInRows.map((x) => x.r.art)).size} SKU`;
-      // A4: Alert STO IN Nyangkut (GI > 2 Hari Belum GR)
+      // A4: Alert STO IN Nyangkut — Supplying BI38 -> Store (GI > 2 Hari Belum GR, Tampilkan Semua)
       if ($("stoInStuckAlert")) {
-        const refDtStr = (RAW_DATA.meta && (RAW_DATA.meta.maxDate || RAW_DATA.meta.stockDate)) || "2026-12-22";
+        const refDtStr = (RAW_DATA.meta && (RAW_DATA.meta.stockDate || RAW_DATA.meta.maxDate)) || "2026-12-23";
         const refMs = new Date(refDtStr + "T00:00:00").getTime();
         const stuckList = [];
         stoInAll.forEach((sh) => {
           const [art, desc, frPl, toPl, qty, giDate, doSt, deliv] = sh;
           if (doSt !== "GI" || !giDate) return;
-          if (toPl !== "BI38" && toPl !== "BC38" && !scopeSaps.has(toPl)) return;
+          if (String(frPl || "").trim().toUpperCase() !== "BI38") return;
+          if (!scopeSaps.has(toPl)) return;
           const giMs = new Date(String(giDate).slice(0, 10) + "T00:00:00").getTime();
           if (!isFinite(giMs)) return;
           const ageDays = Math.floor((refMs - giMs) / 86400000);
-          if (ageDays >= 2) {
+          if (ageDays > 2) {
             const m = matByArt.get(art);
             stuckList.push({
               art, desc: (m && m.desc) || desc || art, frPl, toPl,
@@ -10271,24 +10272,39 @@ const RAW_DATA =
             });
           }
         });
-        stuckList.sort((a, b) => (b.ageDays - a.ageDays) || (b.qty - a.qty));
+        stuckList.sort((a, b) => (b.ageDays - a.ageDays) || a.toName.localeCompare(b.toName) || (b.qty - a.qty));
         const alertBox = $("stoInStuckAlert");
         if (stuckList.length) {
           const totStuckQty = stuckList.reduce((acc, x) => acc + x.qty, 0);
-          alertBox.className = "rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50/90 dark:bg-rose-950/30 p-3 space-y-2 text-xs";
+          const byStoreMap = new Map();
+          stuckList.forEach((x) => {
+            if (!byStoreMap.has(x.toPl)) byStoreMap.set(x.toPl, { sap: x.toPl, name: x.toName, cnt: 0, qty: 0, maxAge: 0 });
+            const st = byStoreMap.get(x.toPl);
+            st.cnt += 1; st.qty += x.qty;
+            if (x.ageDays > st.maxAge) st.maxAge = x.ageDays;
+          });
+          const storeSummary = Array.from(byStoreMap.values()).sort((a, b) => (b.maxAge - a.maxAge) || (b.qty - a.qty));
+          alertBox.className = "rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50/90 dark:bg-rose-950/30 p-3 space-y-2.5 text-xs";
           alertBox.innerHTML = `
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="font-bold text-rose-700 dark:text-rose-300">
-                🚨 Alert STO IN Nyangkut (GI &ge; 2 Hari Belum GR): <span class="underline">${stuckList.length} pengiriman</span> (${fNum(totStuckQty)} unit)
+                🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR): <span class="underline">${storeSummary.length} store · ${stuckList.length} item</span> (${fNum(totStuckQty)} unit)
               </div>
               <button type="button" id="btnFilterStuckGi" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white hover:bg-rose-700 text-[10.5px] font-bold cursor-pointer">Filter GI Saja</button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
-              ${stuckList.slice(0, 6).map((x) => `
-                <div class="rounded-lg border border-rose-200/80 dark:border-rose-500/30 bg-white/85 dark:bg-slate-900/70 px-2.5 py-1.5 flex items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${storeSummary.map((st) => `
+                <button type="button" data-stuck-sap="${esc(st.sap)}" class="px-2.5 py-1 rounded-full border border-rose-300 dark:border-rose-500/40 bg-white/90 dark:bg-slate-900/80 text-[10.5px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 cursor-pointer">
+                  ${esc(st.name)} · ${st.cnt} SKU (${fNum(st.qty)} u) · max ${st.maxAge}h
+                </button>
+              `).join("")}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 max-h-[320px] overflow-y-auto pr-1">
+              ${stuckList.map((x, idx) => `
+                <div class="rounded-lg border border-rose-200/80 dark:border-rose-500/30 bg-white/90 dark:bg-slate-900/75 px-2.5 py-1.5 flex items-center justify-between gap-2">
                   <div class="min-w-0">
-                    <div class="font-semibold text-[11px] truncate text-slate-900 dark:text-slate-100">${esc(x.desc)}</div>
-                    <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc(x.frPl)} &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}</div>
+                    <div class="font-semibold text-[11px] truncate text-slate-900 dark:text-slate-100">${idx + 1}. ${esc(x.desc)}</div>
+                    <div class="text-[10px] text-[var(--muted-foreground)] truncate">BI38 &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}${x.deliv ? ` · DO ${esc(x.deliv)}` : ""}</div>
                   </div>
                   <span class="shrink-0 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold whitespace-nowrap">${x.ageDays}h</span>
                 </div>
@@ -10303,9 +10319,18 @@ const RAW_DATA =
               renderDos(getFilteredStores());
             };
           }
+          alertBox.querySelectorAll("[data-stuck-sap]").forEach((b) => {
+            b.addEventListener("click", () => {
+              STATE.stoInStore = b.dataset.stuckSap;
+              STATE.stoInStatus = "GI";
+              if ($("stoInStore")) $("stoInStore").value = STATE.stoInStore;
+              if ($("stoInStatus")) $("stoInStatus").value = "GI";
+              renderDos(getFilteredStores());
+            });
+          });
         } else {
-          alertBox.className = "hidden";
-          alertBox.innerHTML = "";
+          alertBox.className = "rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/20 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300";
+          alertBox.innerHTML = "✓ Tidak ada STO IN dari BI38 &rarr; Store yang nyangkut (&gt; 2 hari belum GR).";
         }
       }
       $("stoInBody").innerHTML = stoInRows.slice(0, 300).map(({ r, sh }, idx) => {
@@ -15080,24 +15105,30 @@ const RAW_DATA =
           }).filter((x) => x.estA !== null && x.estA < 1).sort((a, b) => a.estA - b.estA).slice(0, 3);
           const top3Urgent = zeroDev.slice(0, 3);
           const scopeSaps = new Set(filtered.map((m) => m.raw.sap));
-          const refDtStr = M.maxDate || M.stockDate || "2026-12-22";
+          const refDtStr = M.stockDate || M.maxDate || "2026-12-23";
           const refMs = new Date(refDtStr + "T00:00:00").getTime();
+          const stNameBySap = new Map(filtered.map((m) => [m.raw.sap, m.raw.n.replace(/^IBOX\s+/i, "")]));
           let giCnt = 0, giQty = 0, stuckCnt = 0, stuckQty = 0;
-          const stuckTop = [];
+          const stuckByStore = new Map();
           (RAW_DATA.stoIn || []).forEach((sh) => {
             const [art, desc, frPl, toPl, qty, giDate, doSt] = sh;
             if (doSt !== "GI") return;
-            if (toPl !== "BI38" && toPl !== "BC38" && !scopeSaps.has(toPl)) return;
+            if (String(frPl || "").trim().toUpperCase() !== "BI38") return;
+            if (!scopeSaps.has(toPl)) return;
             const q = Number(qty || 0);
             giCnt++; giQty += q;
             const giMs = giDate ? new Date(String(giDate).slice(0, 10) + "T00:00:00").getTime() : NaN;
             const age = isFinite(giMs) ? Math.floor((refMs - giMs) / 86400000) : 0;
-            if (age >= 2) {
+            if (age > 2) {
               stuckCnt++; stuckQty += q;
-              stuckTop.push({ desc: desc || art, toPl, qty: q, age });
+              const nm = stNameBySap.get(toPl) || toPl;
+              if (!stuckByStore.has(toPl)) stuckByStore.set(toPl, { name: nm, cnt: 0, qty: 0, maxAge: 0 });
+              const rec = stuckByStore.get(toPl);
+              rec.cnt++; rec.qty += q;
+              if (age > rec.maxAge) rec.maxAge = age;
             }
           });
-          stuckTop.sort((a, b) => (b.age - a.age) || (b.qty - a.qty));
+          const stuckTop = Array.from(stuckByStore.values()).sort((a, b) => (b.maxAge - a.maxAge) || (b.qty - a.qty));
           const W = 880;
           sandbox = document.createElement("div");
           sandbox.style.cssText = `position:fixed;left:-12000px;top:0;width:${W}px;z-index:-1;pointer-events:none;background:${bg};`;
@@ -15143,12 +15174,12 @@ const RAW_DATA =
                 `).join("") : `<div style="font-size:11.5px;color:#059669;font-weight:700;">Stok device utama aman!</div>`}
               </div>
               <div style="border:1px solid ${isDark ? "rgba(56,189,248,0.35)" : "#bae6fd"};background:${isDark ? "rgba(12,74,110,0.18)" : "#f0f9ff"};border-radius:12px;padding:12px;">
-                <div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-bottom:6px;">🚚 Monitoring STO IN (On-The-Way &amp; Nyangkut)</div>
+                <div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-bottom:6px;">🚚 STO IN BI38 &rarr; Store (In Transit &amp; Nyangkut &gt;2h)</div>
                 <div style="display:flex;gap:10px;margin-bottom:6px;font-size:11.5px;">
-                  <div style="flex:1;background:${bg};border:1px solid ${bdr};border-radius:8px;padding:6px 8px;"><div style="font-size:10px;color:${mut};">In Transit (GI)</div><div style="font-weight:900;color:#0284c7;">${giCnt} DO · ${fNum(giQty)} u</div></div>
-                  <div style="flex:1;background:${bg};border:1px solid ${bdr};border-radius:8px;padding:6px 8px;"><div style="font-size:10px;color:${mut};">Nyangkut &ge; 2h</div><div style="font-weight:900;color:${stuckCnt > 0 ? "#e11d48" : "#059669"};">${stuckCnt} DO · ${fNum(stuckQty)} u</div></div>
+                  <div style="flex:1;background:${bg};border:1px solid ${bdr};border-radius:8px;padding:6px 8px;"><div style="font-size:10px;color:${mut};">BI38 &rarr; Store (GI)</div><div style="font-weight:900;color:#0284c7;">${giCnt} SKU · ${fNum(giQty)} u</div></div>
+                  <div style="flex:1;background:${bg};border:1px solid ${bdr};border-radius:8px;padding:6px 8px;"><div style="font-size:10px;color:${mut};">Nyangkut &gt; 2h</div><div style="font-weight:900;color:${stuckCnt > 0 ? "#e11d48" : "#059669"};">${stuckTop.length} store · ${fNum(stuckQty)} u</div></div>
                 </div>
-                ${stuckTop.slice(0, 2).map((x) => `<div style="font-size:10.5px;color:#e11d48;border-top:1px solid ${bdr};padding-top:4px;">🚨 ${esc(x.desc)} &rarr; <strong>${esc(x.toPl)}</strong> (${x.qty}u · ${x.age}h)</div>`).join("") || `<div style="font-size:11px;color:#059669;font-weight:600;">✓ Tidak ada STO IN nyangkut &ge; 2 hari.</div>`}
+                ${stuckTop.slice(0, 4).map((x) => `<div style="font-size:10.5px;color:#e11d48;border-top:1px solid ${bdr};padding-top:4px;">🚨 <strong>${esc(x.name)}</strong> · ${x.cnt} SKU (${fNum(x.qty)} u) · max ${x.maxAge}h</div>`).join("") || `<div style="font-size:11px;color:#059669;font-weight:600;">✓ Semua STO IN BI38 &rarr; Store lancar (&le; 2 hari).</div>`}
               </div>
             </div>
             <div style="display:flex;justify-content:space-between;border-top:1px solid ${bdr};margin-top:12px;padding-top:8px;font-size:10px;color:${mut};">
