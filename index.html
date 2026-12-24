@@ -4332,6 +4332,7 @@
             <a href="https://salescoach.apple.com/home/resource/T056668A-id_ID" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">🌱 SEED ↗</a>
             <a href="https://qleap.erajaya.com/e-univ/learning/courses/747" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold">📝 QLEAP ↗</a>
             <a href="https://script.google.com/macros/s/AKfycby4mQxsagk28w1n2H2MKcZP7O4gtp7JXZR5GK0ypR8D1tZ46XlsK5cRqXguT79i8tVd/exec" target="_blank" rel="noopener noreferrer" class="btn-sorvo-primary px-3 py-1 rounded-full text-[11px] font-bold">Portal ↗</a>
+          <button id="btnLearnShareWa" type="button" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm cursor-pointer">📲 Share WA (Belum)</button>
           </div>
         </div>
         <!-- Separated Quiz Type Filter Buttons -->
@@ -17222,6 +17223,51 @@ const RAW_DATA =
       : "https://qleap.erajaya.com/e-univ/learning/courses/747";
     const quizShort = isMonthly ? "SEED" : "QLEAP";
     const colCount = isMonthly ? 7 : 10;
+    // Build WhatsApp Reminder for Belum EROs (with clickable quiz link at top)
+    window.__learnWaText = (() => {
+      const belumAll = scopedRows.filter((x) => !x.done);
+      if (!belumAll.length) {
+        return `✅ *${quizTitle}* (${scopeTxt})\nSemua ${totEro} ERO sudah *100% SELESAI*! Mantap tim 🙌`;
+      }
+      const byStore = new Map();
+      belumAll.forEach((r) => {
+        const sn = (r.store || r.sap || "Lainnya").replace(/^IBOX\s*@?\s*/i, "").trim();
+        if (!byStore.has(sn)) byStore.set(sn, []);
+        byStore.get(sn).push(r);
+      });
+      const lines = [
+        `📢 *REMINDER KUIS — ${quizTitle}*`,
+        `📍 Scope: *${scopeTxt}*`,
+        `📊 Status: Sudah *${doneRows.length}/${totEro}* (${fPct(donePct)}) · Belum: *${belumAll.length} ERO*`,
+        ``,
+        `🔗 *LINK PENGERJAAN (Klik & Langsung Kerjakan):*`,
+        `${quizUrl}`,
+        ``,
+        `❌ *DAFTAR ERO BELUM MENGERJAKAN (${belumAll.length}):*`
+      ];
+      let gi = 0;
+      [...byStore.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).forEach(([sn, list]) => {
+        gi++;
+        lines.push(`*${gi}. ${sn} (${list.length})*`);
+        list.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))).forEach((r) => {
+          lines.push(`• ${r.name}${r.nik && r.nik !== "-" ? " (" + r.nik + ")" : ""}`);
+        });
+      });
+      lines.push(``, `Mohon segera diselesaikan hari ini ya tim. Terima kasih 🙏`);
+      return lines.join("\n");
+    })();
+    if ($("btnLearnShareWa")) {
+      $("btnLearnShareWa").textContent = `📲 Share WA (Belum: ${belumRows.length})`;
+      if (!$("btnLearnShareWa").dataset.bound) {
+        $("btnLearnShareWa").dataset.bound = "1";
+        $("btnLearnShareWa").addEventListener("click", () => {
+          const msg = window.__learnWaText || "";
+          if (!msg) return;
+          try { navigator.clipboard.writeText(msg).catch(() => {}); } catch {}
+          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+        });
+      }
+    }
     if ($("learnEroHead")) {
       $("learnEroHead").innerHTML = isMonthly
         ? `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
