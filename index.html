@@ -20800,14 +20800,15 @@ const RAW_DATA =
       }
 
       window.renderUpgradesSuite = (filtered) => {
-        window.__lastFilteredStores = filtered;
+        const rawStores = ((filtered && filtered.length) ? filtered : (RAW_DATA.stores || [])).map((x) => (x && x.raw) ? x.raw : x);
+        window.__lastFilteredStores = rawStores;
         renderFreshness5();
         syncPresetHighlight();
-        const replen = renderSmartReplen(filtered);
-        renderStoInSla(filtered);
-        renderExecSuite(filtered, replen);
-        renderOppLoss(filtered);
-        renderEroTierGap(filtered);
+        const replen = renderSmartReplen(rawStores);
+        renderStoInSla(rawStores);
+        renderExecSuite(rawStores, replen);
+        renderOppLoss(rawStores);
+        renderEroTierGap(rawStores);
       };
     })();
 
