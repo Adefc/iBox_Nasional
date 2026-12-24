@@ -1421,8 +1421,25 @@
       transform: translate3d(0, 0, 0) !important;
       -webkit-transform: translate3d(0, 0, 0) !important;
       will-change: transform, bottom;
-      border-radius: 20px 20px 0 0 !important;
-      padding: 6px 8px calc(12px + env(safe-area-inset-bottom, 0px)) 8px !important;
+      border-radius: calc(20px * var(--dock-scale, 1)) calc(20px * var(--dock-scale, 1)) 0 0 !important;
+      padding: calc(6px * var(--dock-scale, 1)) calc(8px * var(--dock-scale, 1)) calc(10px * var(--dock-scale, 1) + env(safe-area-inset-bottom, 0px)) calc(8px * var(--dock-scale, 1)) !important;
+    }
+    #mobileBottomDock .mob-dock-btn {
+      min-height: calc(50px * var(--dock-scale, 1)) !important;
+      padding: calc(7px * var(--dock-scale, 1)) calc(6px * var(--dock-scale, 1)) !important;
+      font-size: calc(11px * var(--dock-scale, 1)) !important;
+      gap: calc(3px * var(--dock-scale, 1)) !important;
+      border-radius: calc(16px * var(--dock-scale, 1)) !important;
+      min-width: 0 !important;
+    }
+    #mobileBottomDock .mob-dock-btn svg {
+      width: calc(19px * var(--dock-scale, 1)) !important;
+      height: calc(19px * var(--dock-scale, 1)) !important;
+    }
+    #mobileBottomDock > div {
+      gap: calc(4px * var(--dock-scale, 1)) !important;
+    }
+    #mobileBottomDock {
       background: rgba(255, 255, 255, 0.94) !important;
       backdrop-filter: blur(28px) saturate(180%) !important;
       -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
@@ -18695,8 +18712,9 @@ const RAW_DATA =
           document.body.style.zoom = (isTouchPhone && vw >= 900) ? "1.18" : "1";
         }
       };
-      window._syncAppZoom = syncZoom;
-      syncZoom();
+      const _origSyncZoom = syncZoom;
+      window._syncAppZoom = () => { _origSyncZoom(); if (typeof window._syncDockPos === "function") window._syncDockPos(); };
+      window._syncAppZoom();
       setTimeout(syncZoom, 180);
       if (viewModeLbl) viewModeLbl.textContent = m === "mobile" ? "Desktop View" : "Mobile View";
       if (btnViewMode) {
@@ -20782,6 +20800,8 @@ const RAW_DATA =
           document.documentElement.appendChild(mobDock);
         }
         const syncDockPos = () => {
+          const bz = parseFloat(document.body && document.body.style && document.body.style.zoom) || 1;
+          mobDock.style.setProperty("--dock-scale", Math.min(2.45, Math.max(1, bz)).toFixed(2));
           if (window.visualViewport) {
             const vv = window.visualViewport;
             const gap = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
@@ -20790,7 +20810,9 @@ const RAW_DATA =
             mobDock.style.setProperty("--mob-dock-bottom", "0px");
           }
         };
+        window._syncDockPos = syncDockPos;
         syncDockPos();
+        setTimeout(syncDockPos, 260);
         if (window.visualViewport) {
           window.visualViewport.addEventListener("resize", syncDockPos, { passive: true });
           window.visualViewport.addEventListener("scroll", syncDockPos, { passive: true });
