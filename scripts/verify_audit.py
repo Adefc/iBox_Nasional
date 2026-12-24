@@ -8,9 +8,10 @@ import json
 import re
 import subprocess
 import sys
+import os
 from collections import defaultdict
 
-HTML_PATH = "/home/antigravity/iBox_Nasional/index.html"
+HTML_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "index.html"))
 
 
 def fail(msg):
