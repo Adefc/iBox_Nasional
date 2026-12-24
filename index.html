@@ -18572,7 +18572,8 @@ const RAW_DATA =
       if (stbBtn) { stbBtn.disabled = true; stbBtn.textContent = "PDF..."; }
       let hostWrap = null;
       try {
-        await ensurePdfLibs();
+        if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
+        if (!window.jspdf) await loadExtScript("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js");
         const filtered = getFilteredStores();
         const rawStores = filtered.map((m) => m.raw);
         const scopeSaps = new Set(rawStores.map((s) => s.sap));
@@ -18885,15 +18886,19 @@ const RAW_DATA =
         for (let pi = 0; pi < pages.length; pi++) {
           hostWrap.innerHTML = `<div style="width:1120px;padding:14px;background:#ffffff;box-sizing:border-box;">${pages[pi]}</div>`;
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const canvas = await window.html2canvas(hostWrap.firstElementChild, {
-            scale: 1.75, backgroundColor: "#ffffff", useCORS: true, logging: false, width: 1120, windowWidth: 1120
+          const pageEl = hostWrap.firstElementChild;
+          const elW = 1120;
+          const elH = Math.max(400, Math.ceil(pageEl.scrollHeight));
+          const imgUrl = await window.htmlToImage.toJpeg(pageEl, {
+            width: elW, height: elH, pixelRatio: 1.5, backgroundColor: "#ffffff", quality: 0.92, skipFonts: true,
+            style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none", zoom: "1" }
           });
           if (pi > 0) pdf.addPage("a4", "l");
           let drawW = contentW;
-          let drawH = (canvas.height * drawW) / canvas.width;
-          if (drawH > maxH) { drawH = maxH; drawW = (canvas.width * drawH) / canvas.height; }
+          let drawH = (elH * drawW) / elW;
+          if (drawH > maxH) { drawH = maxH; drawW = (elW * drawH) / elH; }
           const xOff = margin + (contentW - drawW) / 2;
-          pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", xOff, margin, drawW, drawH, undefined, "FAST");
+          pdf.addImage(imgUrl, "JPEG", xOff, margin, drawW, drawH, undefined, "FAST");
           pdf.setFontSize(8);
           pdf.setTextColor(100, 116, 139);
           pdf.text(`iBox Analytics Executive Report · ${scopeTitle} · Halaman ${pi + 1} / ${pages.length}`, pageW / 2, pageH - 3.5, { align: "center" });
@@ -21682,8 +21687,8 @@ const RAW_DATA =
           });
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 By SKU Storage — ${selCat === "ALL" ? "Semua 5 Kategori" : selCat} (${isAde ? "Area Ade 11S" : "Nasional"})`;
-          if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · Klik baris SKU untuk bedah By Store`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[160px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+          if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · Klik baris untuk By Store · YoY% & YTD% tersedia di tab By Category & By Store`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[160px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.length ? rows.map((r, i) => `
             <tr data-drill-sku="${esc(r.grp)}" class="hover:bg-orange-50/70 cursor-pointer">
               <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21694,12 +21699,10 @@ const RAW_DATA =
               <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.wtw)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
-              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td>
-              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.ytd)}</td>
               <td class="py-2 px-1.5 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right">${fDos(r.stk, r.dos)}</td>
             </tr>
-          `).join("") : `<tr><td colspan="12" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada SKU Storage yang cocok.</td></tr>`;
+          `).join("") : `<tr><td colspan="10" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada SKU Storage yang cocok.</td></tr>`;
           return;
         }
 
@@ -21710,6 +21713,7 @@ const RAW_DATA =
           if (SUITE.fsSkuFilter && normSkuStorage(a[1], cat) !== SUITE.fsSkuFilter) continue;
           validAis.add(ai);
         }
+        const showHist = !SUITE.fsSkuFilter;
         const rows = [];
         for (const st of scopeStores) {
           const sap = st.sap, stName = st.n.replace(/^IBOX\s+/i, "");
@@ -21722,14 +21726,14 @@ const RAW_DATA =
           const estD = d * (decMonth / Math.max(1, decDays));
           const mom = n > 0 ? ((estD / n - 1) * 100) : null;
           const dos = l3m > 0 ? (stk / (l3m / days60)) : (d > 0 ? stk / (d / decDays) : null);
-          const hp = SUITE.fsSkuFilter ? { yoy: null, ytd: null } : calcStoreHistPct(sap, selCat);
+          const hp = showHist ? calcStoreHistPct(sap, selCat) : { yoy: null, ytd: null };
           rows.push({ sap, stName, tsh: st.tsh || "-", o, n, d, estD, l3m, mom, wtw: null, yoy: hp.yoy, ytd: hp.ytd, stk, dos });
         }
         sortRows(rows);
         const subLbl = SUITE.fsSkuFilter ? SUITE.fsSkuFilter : (selCat === "ALL" ? "Semua 5 Kategori" : selCat);
         if ($("skuFsTitle")) $("skuFsTitle").textContent = `🏪 By Store — ${subLbl} (${isAde ? "Area Ade 11S" : "Nasional"})`;
-        if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} store · Okt · Nov · Des (Est) · L3M · MoM% · Stok & DOS`;
-        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Store","text-left","min-w-[150px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+        if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} store · Okt · Nov · Des (Est) · L3M · MoM%${showHist ? " · YoY% · YTD%" : ""} · Stok & DOS`;
+        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Store","text-left","min-w-[150px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${showHist ? `${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}` : ""}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
         tbody.innerHTML = rows.length ? rows.map((r, i) => `
           <tr class="hover:bg-[var(--secondary)]/50">
             <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21739,12 +21743,11 @@ const RAW_DATA =
             <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
             <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
-            <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td>
-            <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.ytd)}</td>
+            ${showHist ? `<td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td><td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.ytd)}</td>` : ""}
             <td class="py-2 px-1.5 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right">${fDos(r.stk, r.dos)}</td>
           </tr>
-        `).join("") : `<tr><td colspan="11" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data store yang cocok.</td></tr>`;
+        `).join("") : `<tr><td colspan="${showHist ? 11 : 9}" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data store yang cocok.</td></tr>`;
       };
 
       const openSkuFsModal = (catKey, viewMode) => {
