@@ -6110,10 +6110,9 @@ const RAW_DATA =
   }
 
 
-  function autoSyncMatrixLvl() {
+  function autoSyncMatrixLvl(preferTsh = false) {
     if (STATE.tsh !== "ALL") STATE.matrixLvl = "STORE";
-    else if (STATE.lob !== "ALL") STATE.matrixLvl = "TSH";
-    else if (STATE.region !== "ALL") STATE.matrixLvl = "LOB";
+    else if (preferTsh || STATE.lob !== "ALL" || STATE.region !== "ALL") STATE.matrixLvl = "TSH";
     else STATE.matrixLvl = "REGION";
     document.querySelectorAll("#matrixLevelSwitch .seg-btn").forEach((x) => {
       x.classList.toggle("active", x.dataset.lvl === STATE.matrixLvl);
@@ -6232,11 +6231,20 @@ const RAW_DATA =
         if (k === "OP") return Number(s.ts_tgt || 0) + Number(s.xl_tgt || 0) + Number(s.is_tgt || 0);
         return 0;
       };
+      const isTshMode = STATE.tsh === "ALL" && STATE.store === "ALL";
       let gMtd = 0, gTgt = 0;
       const gAgg = { cur: 0, curEst: 0, nov: 0, w49: 0, w50: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 };
       const gCatAgg = {};
+      const makeCatBucket = () => {
+        const o = {};
+        catKeys.forEach((k) => { o[k] = { cur: 0, curEst: 0, tgt: 0, nov: 0, wtwNum: 0, wtwDen: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 }; });
+        return o;
+      };
       catKeys.forEach((k) => { gCatAgg[k] = { cur: 0, curEst: 0, tgt: 0, nov: 0, wtwNum: 0, wtwDen: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 }; });
-      const rowsHtml = filtered.map((m, idx) => {
+
+      const tshGroups = new Map();
+      const storeRowsHtml = [];
+      filtered.forEach((m, idx) => {
         const s = m.raw;
         const hs = H[s.sap];
         const tot = hs ? computeStorePilRow(hs, s, REG4_PIL_DEFS[0], isWt) : null;
@@ -6261,79 +6269,101 @@ const RAW_DATA =
           gAgg.ytd26 += tot.ytd26 || 0;
           gAgg.ytd25 += tot.ytd25 || 0;
         }
+        let tg = null;
+        if (isTshMode) {
+          const tk = s.tsh || "(No TSH)";
+          if (!tshGroups.has(tk)) {
+            tshGroups.set(tk, {
+              tsh: tk, reg: s.r || "-", list: [], mtd: 0, tgt: 0,
+              agg: { cur: 0, curEst: 0, nov: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 },
+              cats: makeCatBucket(), hasHist: false
+            });
+          }
+          tg = tshGroups.get(tk);
+          tg.list.push(m);
+          tg.mtd += mtd; tg.tgt += tgt;
+          if (tot) {
+            tg.hasHist = true;
+            tg.agg.cur += tot.dec || tot.nov || 0;
+            tg.agg.curEst += tot.curEst || 0;
+            tg.agg.nov += tot.nov || 0;
+            tg.agg.l3m += tot.l3m || 0;
+            tg.agg.dec25 += tot.dec25 || 0;
+            tg.agg.ytd26 += tot.ytd26 || 0;
+            tg.agg.ytd25 += tot.ytd25 || 0;
+          }
+        }
         if (hs) {
           catKeys.forEach((k) => {
             const def = REG4_PIL_DEFS.find((d) => d.key === k);
             const c = computeStorePilRow(hs, s, def, isWt);
-            const ga = gCatAgg[k];
-            ga.cur += c.dec || c.nov || 0;
-            ga.curEst += c.curEst || 0;
-            ga.tgt += catTgtFor(s, k);
-            ga.nov += c.nov || 0;
-            if (c.wtw != null) {
-              const wt = Math.max(1, c.dec || c.nov || 0);
-              ga.wtwNum += c.wtw * wt;
-              ga.wtwDen += wt;
-            }
-            ga.l3m += c.l3m || 0;
-            ga.dec25 += c.dec25 || 0;
-            ga.ytd26 += c.ytd26 || 0;
-            ga.ytd25 += c.ytd25 || 0;
+            const addTo = (ga) => {
+              ga.cur += c.dec || c.nov || 0;
+              ga.curEst += c.curEst || 0;
+              ga.tgt += catTgtFor(s, k);
+              ga.nov += c.nov || 0;
+              if (c.wtw != null) {
+                const wt = Math.max(1, c.dec || c.nov || 0);
+                ga.wtwNum += c.wtw * wt;
+                ga.wtwDen += wt;
+              }
+              ga.l3m += c.l3m || 0;
+              ga.dec25 += c.dec25 || 0;
+              ga.ytd26 += c.ytd26 || 0;
+              ga.ytd25 += c.ytd25 || 0;
+            };
+            addTo(gCatAgg[k]);
+            if (tg) addTo(tg.cats[k]);
           });
         }
-        const isExp = STATE.ovCatExpanded.has(s.sap);
-        const childRows = isExp ? (hs ? catKeys.map((k) => {
-          const def = REG4_PIL_DEFS.find((d) => d.key === k);
-          const c = computeStorePilRow(hs, s, def, isWt);
-          const cTgt = catTgtFor(s, k);
-          const cAch = cTgt > 0 ? (c.curEst / cTgt) : null;
-          const cL3m = c.l3m > 0 ? ((c.curEst / c.l3m) - 1) : null;
-          const cLbl = def.lbl || def.label || def.name || def.title || k;
-          return `
-            <tr class="bg-orange-50/40 hover:bg-orange-50/70 tabular-nums text-[11px]">
-              <td class="py-1 px-2 sticky-col-idx text-orange-500">↳</td>
-              <td class="py-1 px-2 sticky-col-2 pl-4 font-semibold text-slate-800">${esc(cLbl)}</td>
-              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap">${fCur(c.dec || c.nov || 0)}</td>
-              <td class="py-1 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${cTgt > 0 ? fCur(cTgt) : "—"}</td>
-              <td class="py-1 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(cAch || 0, cAch != null)}">${cAch != null ? fPct(cAch, 0) : "—"}</td>
-              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.mom)}">${c.mom == null ? "—" : fSignedPct(c.mom)}</td>
-              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.wtw)}">${c.wtw == null ? "—" : fSignedPct(c.wtw)}</td>
-              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cL3m)}">${cL3m == null ? "—" : fSignedPct(cL3m)}</td>
-              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.yoy)}">${c.yoy == null ? "—" : fSignedPct(c.yoy)}</td>
-              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.ytdYoy)}">${c.ytdYoy == null ? "—" : fSignedPct(c.ytdYoy)}</td>
+        if (!isTshMode) {
+          const isExp = STATE.ovCatExpanded.has(s.sap);
+          const childRows = isExp ? (hs ? catKeys.map((k) => {
+            const def = REG4_PIL_DEFS.find((d) => d.key === k);
+            const c = computeStorePilRow(hs, s, def, isWt);
+            const cTgt = catTgtFor(s, k);
+            const cAch = cTgt > 0 ? (c.curEst / cTgt) : null;
+            const cL3m = c.l3m > 0 ? ((c.curEst / c.l3m) - 1) : null;
+            const cLbl = def.lbl || def.label || def.name || def.title || k;
+            return `
+              <tr class="bg-orange-50/40 hover:bg-orange-50/70 tabular-nums text-[11px]">
+                <td class="py-1 px-2 sticky-col-idx text-orange-500">↳</td>
+                <td class="py-1 px-2 sticky-col-2 pl-4 font-semibold text-slate-800">${esc(cLbl)}</td>
+                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap">${fCur(c.dec || c.nov || 0)}</td>
+                <td class="py-1 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${cTgt > 0 ? fCur(cTgt) : "—"}</td>
+                <td class="py-1 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(cAch || 0, cAch != null)}">${cAch != null ? fPct(cAch, 0) : "—"}</td>
+                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.mom)}">${c.mom == null ? "—" : fSignedPct(c.mom)}</td>
+                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.wtw)}">${c.wtw == null ? "—" : fSignedPct(c.wtw)}</td>
+                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cL3m)}">${cL3m == null ? "—" : fSignedPct(cL3m)}</td>
+                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.yoy)}">${c.yoy == null ? "—" : fSignedPct(c.yoy)}</td>
+                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.ytdYoy)}">${c.ytdYoy == null ? "—" : fSignedPct(c.ytdYoy)}</td>
+              </tr>
+            `;
+          }).join("") : `<tr><td colspan="10" class="py-2 px-4 text-[11px] text-[var(--muted-foreground)]">Data historis kategori belum tersedia untuk toko ini</td></tr>`) : "";
+          storeRowsHtml.push(`
+            <tr data-cat-store="${esc(s.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums" title="Klik untuk expand/collapse pencapaian by Category">
+              <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
+              <td class="py-1.5 px-2 sticky-col-2 min-w-[220px]">
+                <div class="font-semibold text-[var(--foreground)]">${isExp ? "▾" : "▸"} ${esc(s.n)}</div>
+                <div class="text-[10px] text-orange-600 font-medium">${esc(s.sap)} · ${esc(s.r)} · ${isExp ? "Klik untuk tutup" : "Klik untuk detail by Category"}</div>
+              </td>
+              <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fCur(mtd)}</td>
+              <td class="py-1.5 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${tgt > 0 ? fCur(tgt) : "—"}</td>
+              <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(ach, tgt > 0)}">${tgt > 0 ? fPct(ach, 0) : "—"}</td>
+              <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(mom)}">${mom == null ? "—" : fSignedPct(mom)}</td>
+              <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(wtw)}">${wtw == null ? "—" : fSignedPct(wtw)}</td>
+              <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(l3m)}">${l3m == null ? "—" : fSignedPct(l3m)}</td>
+              <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(yoy)}">${yoy == null ? "—" : fSignedPct(yoy)}</td>
+              <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(ytdYoy)}">${ytdYoy == null ? "—" : fSignedPct(ytdYoy)}</td>
             </tr>
-          `;
-        }).join("") : `<tr><td colspan="10" class="py-2 px-4 text-[11px] text-[var(--muted-foreground)]">Data historis kategori belum tersedia untuk toko ini</td></tr>`) : "";
-        return `
-          <tr data-cat-store="${esc(s.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums" title="Klik untuk expand/collapse pencapaian by Category">
-            <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
-            <td class="py-1.5 px-2 sticky-col-2 min-w-[220px]">
-              <div class="font-semibold text-[var(--foreground)]">${isExp ? "▾" : "▸"} ${esc(s.n)}</div>
-              <div class="text-[10px] text-orange-600 font-medium">${esc(s.sap)} · ${esc(s.r)} · ${isExp ? "Klik untuk tutup" : "Klik untuk detail by Category"}</div>
-            </td>
-            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fCur(mtd)}</td>
-            <td class="py-1.5 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${tgt > 0 ? fCur(tgt) : "—"}</td>
-            <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(ach, tgt > 0)}">${tgt > 0 ? fPct(ach, 0) : "—"}</td>
-            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(mom)}">${mom == null ? "—" : fSignedPct(mom)}</td>
-            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(wtw)}">${wtw == null ? "—" : fSignedPct(wtw)}</td>
-            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(l3m)}">${l3m == null ? "—" : fSignedPct(l3m)}</td>
-            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(yoy)}">${yoy == null ? "—" : fSignedPct(yoy)}</td>
-            <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(ytdYoy)}">${ytdYoy == null ? "—" : fSignedPct(ytdYoy)}</td>
-          </tr>
-          ${childRows}
-        `;
-      }).join("");
-      const gEst = gMtd * estScale;
-      const gAch = gTgt > 0 ? (gEst / gTgt) : 0;
-      const gMom = gAgg.nov > 0 ? ((gAgg.curEst / gAgg.nov) - 1) : null;
-      const gWtw = aggList(filtered).w2w;
-      const gL3m = gAgg.l3m > 0 ? ((gAgg.curEst / gAgg.l3m) - 1) : null;
-      const gYoy = gAgg.dec25 > 0 ? ((gAgg.curEst / gAgg.dec25) - 1) : null;
-      const gYtdYoy = gAgg.ytd25 > 0 ? ((gAgg.ytd26 / gAgg.ytd25) - 1) : null;
-      const gIsExp = STATE.ovCatExpanded.has("__TOTAL__");
-      const gChildRows = gIsExp ? catKeys.map((k) => {
+            ${childRows}
+          `);
+        }
+      });
+
+      const renderCatBucketRows = (bucket) => catKeys.map((k) => {
         const def = REG4_PIL_DEFS.find((d) => d.key === k);
-        const ga = gCatAgg[k];
+        const ga = bucket[k];
         const cAch = ga.tgt > 0 ? (ga.curEst / ga.tgt) : null;
         const cMom = ga.nov > 0 ? ((ga.curEst / ga.nov) - 1) : null;
         const cWtw = ga.wtwDen > 0 ? (ga.wtwNum / ga.wtwDen) : null;
@@ -6355,13 +6385,57 @@ const RAW_DATA =
             <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cYtd)}">${cYtd == null ? "—" : fSignedPct(cYtd)}</td>
           </tr>
         `;
-      }).join("") : "";
-      const totRow = `<tr data-cat-store="__TOTAL__" class="row-total tabular-nums font-bold cursor-pointer" title="Klik untuk expand/collapse Total Area by Category"><td class="py-2 px-2 sticky-col-idx">Σ</td><td class="py-2 px-2 sticky-col-2 min-w-[220px]">${gIsExp ? "▾" : "▸"} TOTAL AREA (${filtered.length} toko)<div class="text-[10px] font-normal text-orange-600">${gIsExp ? "Klik untuk tutup" : "Klik untuk detail by Category"}</div></td><td class="py-2 px-2 text-right whitespace-nowrap">${fCur(gMtd)}</td><td class="py-2 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${gTgt > 0 ? fCur(gTgt) : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${achCol(gAch, gTgt > 0)}">${gTgt > 0 ? fPct(gAch, 0) : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gMom)}">${gMom == null ? "—" : fSignedPct(gMom)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gWtw)}">${gWtw == null ? "—" : fSignedPct(gWtw)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gL3m)}">${gL3m == null ? "—" : fSignedPct(gL3m)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYoy)}">${gYoy == null ? "—" : fSignedPct(gYoy)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYtdYoy)}">${gYtdYoy == null ? "—" : fSignedPct(gYtdYoy)}</td></tr>${gChildRows}`;
+      }).join("");
+
+      const rowsHtml = isTshMode
+        ? [...tshGroups.values()].sort((a, b) => b.mtd - a.mtd).map((tg, idx) => {
+            const ta = aggList(tg.list);
+            const est = tg.mtd * estScale;
+            const ach = tg.tgt > 0 ? (est / tg.tgt) : 0;
+            const mom = tg.agg.nov > 0 ? ((tg.agg.curEst / tg.agg.nov) - 1) : ta.mom;
+            const wtw = ta.w2w;
+            const l3m = tg.agg.l3m > 0 ? ((tg.agg.curEst / tg.agg.l3m) - 1) : null;
+            const yoy = tg.agg.dec25 > 0 ? ((tg.agg.curEst / tg.agg.dec25) - 1) : null;
+            const ytdYoy = tg.agg.ytd25 > 0 ? ((tg.agg.ytd26 / tg.agg.ytd25) - 1) : null;
+            const expKey = `TSH::${tg.tsh}`;
+            const isExp = STATE.ovCatExpanded.has(expKey);
+            const childRows = isExp ? (tg.hasHist ? renderCatBucketRows(tg.cats) : `<tr><td colspan="10" class="py-2 px-4 text-[11px] text-[var(--muted-foreground)]">Data historis kategori belum tersedia untuk TSH ini</td></tr>`) : "";
+            return `
+              <tr data-cat-store="${esc(expKey)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums" title="Klik untuk expand/collapse pencapaian TSH by Category">
+                <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
+                <td class="py-1.5 px-2 sticky-col-2 min-w-[220px]">
+                  <div class="font-semibold text-[var(--foreground)]">${isExp ? "▾" : "▸"} ${esc(tg.tsh)}</div>
+                  <div class="text-[10px] text-orange-600 font-medium">${tg.list.length} toko · ${esc(tg.reg)} · ${isExp ? "Klik untuk tutup" : "Klik untuk detail by Category"}</div>
+                </td>
+                <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fCur(tg.mtd)}</td>
+                <td class="py-1.5 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${tg.tgt > 0 ? fCur(tg.tgt) : "—"}</td>
+                <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(ach, tg.tgt > 0)}">${tg.tgt > 0 ? fPct(ach, 0) : "—"}</td>
+                <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(mom)}">${mom == null ? "—" : fSignedPct(mom)}</td>
+                <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(wtw)}">${wtw == null ? "—" : fSignedPct(wtw)}</td>
+                <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(l3m)}">${l3m == null ? "—" : fSignedPct(l3m)}</td>
+                <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(yoy)}">${yoy == null ? "—" : fSignedPct(yoy)}</td>
+                <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(ytdYoy)}">${ytdYoy == null ? "—" : fSignedPct(ytdYoy)}</td>
+              </tr>
+              ${childRows}
+            `;
+          }).join("")
+        : storeRowsHtml.join("");
+
+      const gEst = gMtd * estScale;
+      const gAch = gTgt > 0 ? (gEst / gTgt) : 0;
+      const gMom = gAgg.nov > 0 ? ((gAgg.curEst / gAgg.nov) - 1) : null;
+      const gWtw = aggList(filtered).w2w;
+      const gL3m = gAgg.l3m > 0 ? ((gAgg.curEst / gAgg.l3m) - 1) : null;
+      const gYoy = gAgg.dec25 > 0 ? ((gAgg.curEst / gAgg.dec25) - 1) : null;
+      const gYtdYoy = gAgg.ytd25 > 0 ? ((gAgg.ytd26 / gAgg.ytd25) - 1) : null;
+      const gIsExp = STATE.ovCatExpanded.has("__TOTAL__");
+      const gChildRows = gIsExp ? renderCatBucketRows(gCatAgg) : "";
+      const totRow = `<tr data-cat-store="__TOTAL__" class="row-total tabular-nums font-bold cursor-pointer" title="Klik untuk expand/collapse Total Area by Category"><td class="py-2 px-2 sticky-col-idx">Σ</td><td class="py-2 px-2 sticky-col-2 min-w-[220px]">${gIsExp ? "▾" : "▸"} TOTAL AREA (${isTshMode ? `${tshGroups.size} TSH · ${filtered.length} toko` : `${filtered.length} toko`})<div class="text-[10px] font-normal text-orange-600">${gIsExp ? "Klik untuk tutup" : "Klik untuk detail by Category"}</div></td><td class="py-2 px-2 text-right whitespace-nowrap">${fCur(gMtd)}</td><td class="py-2 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${gTgt > 0 ? fCur(gTgt) : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${achCol(gAch, gTgt > 0)}">${gTgt > 0 ? fPct(gAch, 0) : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gMom)}">${gMom == null ? "—" : fSignedPct(gMom)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gWtw)}">${gWtw == null ? "—" : fSignedPct(gWtw)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gL3m)}">${gL3m == null ? "—" : fSignedPct(gL3m)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYoy)}">${gYoy == null ? "—" : fSignedPct(gYoy)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYtdYoy)}">${gYtdYoy == null ? "—" : fSignedPct(gYtdYoy)}</td></tr>${gChildRows}`;
       $("ovCatStoreBox").innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Pencapaian by Store &amp; Category (${pLabel()})</h2>
-            <p class="text-[11px] text-[var(--muted-foreground)]">Klik baris toko untuk melihat breakdown pencapaian by Category (iPhone, iPad, Mac, Watch, ACC, Bolttech, Operator)</p>
+            <h2 class="text-sm font-bold text-slate-900">Pencapaian by ${isTshMode ? "TSH" : "Store"} &amp; Category (${pLabel()})</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Klik baris ${isTshMode ? "TSH" : "toko"} untuk melihat breakdown pencapaian by Category (iPhone, iPad, Mac, Watch, ACC, Bolttech, Operator)</p>
           </div>
           <button type="button" class="btn-fs">⛶ Fullscreen</button>
         </div>
@@ -6370,7 +6444,7 @@ const RAW_DATA =
             <thead class="sticky top-0 bg-[var(--card)] z-10">
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
-                <th class="py-2 px-2 sticky-col-2 min-w-[220px]">Store / SAP</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[220px]">${isTshMode ? "TSH / Area" : "Store / SAP"}</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Sales MTD</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Target</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Est. Achv%</th>
@@ -6695,6 +6769,7 @@ const RAW_DATA =
   function renderTop10(filtered) {
     const M_top = RAW_DATA.meta || {};
     const isTsh = STATE.tsh !== "ALL";
+    const isAllTshMode = STATE.tsh === "ALL" && STATE.store === "ALL";
     const isDec = STATE.period === "DEC" && (M_top.decDaysElapsed || 0) > 0;
     const minD = isDec ? Math.max(1, Math.round(STATE.minDevAr / estFactor())) : STATE.minDevAr;
     const elig = isTsh ? filtered : filtered.filter((m) => m.net > 0 && m.dev >= minD);
@@ -6708,7 +6783,7 @@ const RAW_DATA =
       if (!tshMap.has(k)) tshMap.set(k, []);
       tshMap.get(k).push(m);
     }
-    const tshRows = [...tshMap.entries()].map(([tsh, list]) => ({ tsh, reg: list[0].raw.r, a: aggList(list) }));
+    const tshRows = [...tshMap.entries()].map(([tsh, list]) => ({ tsh, reg: list[0].raw.r, cnt: list.length, a: aggList(list) }));
 
     const makeCard = (title, sub, items, valFn, subFn, isStore = true) => `
       <div class="card p-3.5 space-y-2.5">
@@ -6716,19 +6791,39 @@ const RAW_DATA =
           <h3 class="text-xs font-bold">${isTsh && isStore ? title.replace("Top 10 Store", `Semua Store (${items.length})`) : title}</h3>
           <p class="text-[10px] text-[var(--muted-foreground)]">${sub}</p>
         </div>
-        <div class="space-y-1.5 text-xs ${isTsh ? "max-h-[340px] overflow-y-auto pr-1" : ""}">
+        <div class="space-y-1.5 text-xs ${(isTsh || isAllTshMode) ? "max-h-[340px] overflow-y-auto pr-1" : ""}">
           ${items.length ? items.map((it, i) => `
-            <div ${isStore ? `data-sap="${esc(it.raw.sap)}"` : ""} class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[var(--secondary)] ${isStore ? "cursor-pointer hover:opacity-85" : ""}">
+            <div ${isStore ? `data-sap="${esc(it.raw.sap)}"` : `data-toptsh="${esc(it.tsh)}"`} class="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-[var(--secondary)] cursor-pointer hover:opacity-85">
               <div class="min-w-0">
                 <div class="font-semibold truncate"><span class="text-[var(--muted-foreground)] mr-1">${i + 1}.</span>${esc(isStore ? it.raw.n : it.tsh)}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)] truncate">${esc(subFn(it))}</div>
               </div>
               <div class="font-bold tabular-nums shrink-0">${valFn(it)}</div>
             </div>
-          `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)] py-4 text-center">Tidak ada store memenuhi min. ${minD} device</div>`}
+          `).join("") : `<div class="text-[11px] text-[var(--muted-foreground)] py-4 text-center">Tidak ada data</div>`}
         </div>
       </div>
     `;
+
+    if (isAllTshMode) {
+      const tElig = tshRows.filter((x) => x.a.net > 0);
+      const c1 = makeCard("Ranking TSH — Net Sales", "Perbandingan Revenue antar TSH pada scope aktif (klik TSH untuk drill-down)", [...tElig].sort((a, b) => b.a.net - a.a.net), (x) => fCur(x.a.net), (x) => `${x.reg} · ${x.cnt} toko · ${fNum(x.a.dev)} dev`, false);
+      const c2 = makeCard("Ranking TSH — W2W% Growth", `${wCmpLbl} antar TSH`, [...tElig].filter((x) => x.a.w47 > 0).sort((a, b) => b.a.w2w - a.a.w2w), (x) => `<span style="color:${signedCol(x.a.w2w)}">${fSignedPct(x.a.w2w)}</span>`, (x) => `${x.reg} · ${x.cnt} toko · ${fCur(x.a.w47)} → ${isWCurEst ? `Est ${fCur(x.a.w48 * wCurScale())}` : fCur(x.a.w48)}`, false);
+      const c3 = makeCard("Ranking TSH — TOTAL VAS AR%", "Tecpro AR + Telco AR antar TSH", [...tElig].sort((a, b) => b.a.vasAr - a.a.vasAr), (x) => fPct(x.a.vasAr), (x) => `Tec ${fPct(x.a.tecAr)} + Tel ${fPct(x.a.telAr)} · ${x.reg} (${x.cnt} toko)`, false);
+      const c4 = makeCard("Ranking TSH — TOTAL VAS SOB%", "ACC+Tec+Tel Val / Net antar TSH", [...tElig].sort((a, b) => b.a.vasSob - a.a.vasSob), (x) => `<span style="color:var(--primary)">${fPct(x.a.vasSob)}</span>`, (x) => `${fCur(x.a.av + x.a.tv + x.a.telv)} · ${x.reg} (${x.cnt} toko)`, false);
+      const c5 = makeCard("Ranking TSH — Bolttech AR%", "Bolttech / (iP+iPad+Mac+Watch>1jt) antar TSH", [...tElig].sort((a, b) => b.a.tecAr - a.a.tecAr), (x) => fPct(x.a.tecAr), (x) => `${fNum(x.a.tq)}/${fNum(x.a.dev4)} · 24m ${fPct(x.a.p24, 0)} · ${x.reg}`, false);
+      const c6 = makeCard("Ranking TSH — Operator AR%", "Operator Qty / Qty iPhone antar TSH", [...tElig].filter((x) => x.a.ip > 0).sort((a, b) => b.a.telAr - a.a.telAr), (x) => fPct(x.a.telAr), (x) => `${fNum(x.a.telq)}/${fNum(x.a.ip)} iP · SOB ${fPct(x.a.telSob)} · ${x.reg}`, false);
+      const c7 = makeCard("Ranking TSH — ACC AR%", "ACC (excl AirPods/Watch) / (iP+iPad+Mac) antar TSH", [...tElig].sort((a, b) => b.a.accAr - a.a.accAr), (x) => fPct(x.a.accAr, 0), (x) => `${fNum(x.a.aq)}/${fNum(x.a.dev)} · SOB ${fPct(x.a.accSob)} · ${x.reg}`, false);
+      const c8 = makeCard("Coaching Priority — Bottom TSH (VAS AR%)", "TSH dengan TOTAL VAS AR% terendah untuk prioritas coaching", [...tElig].sort((a, b) => a.a.vasAr - b.a.vasAr), (x) => `<span style="color:var(--error)">${fPct(x.a.vasAr)}</span>`, (x) => `${x.reg} · ${x.cnt} toko · Tec ${fPct(x.a.tecAr)} + Tel ${fPct(x.a.telAr)}`, false);
+      $("top10Grid").innerHTML = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8;
+      document.querySelectorAll("#top10Grid [data-toptsh]").forEach((el) => el.addEventListener("click", () => {
+        const t = el.dataset.toptsh;
+        if (!t || t === "(No TSH)") return;
+        STATE.tsh = t; STATE.store = "ALL"; STATE.sales = "ALL";
+        syncCascadeFilters(); autoSyncMatrixLvl(); renderAll();
+      }));
+      return;
+    }
 
     const c1 = makeCard("Top 10 Store — Net Sales", "Revenue tertinggi pada scope aktif", [...filtered].filter((m) => isTsh || m.net > 0).sort((a, b) => b.net - a.net).slice(0, lim), (m) => fCur(m.net), (m) => `${m.raw.sap} · ${m.raw.r} · ${fNum(m.dev)} dev`);
     const c2 = makeCard("Top 10 Store — W2W% Growth", isTsh ? `${wCmpLbl} (semua store TSH)` : `${wCmpLbl} (min. ${minD} device)`, [...elig].filter((m) => isTsh || m.w47 > 0).sort((a, b) => b.w2w - a.w2w).slice(0, lim), (m) => `<span style="color:${signedCol(m.w2w)}">${fSignedPct(m.w2w)}</span>`, (m) => isWCurEst ? `${fCur(m.w47)} → Est ${fCur(m.w48 * wCurScale())} (${M_top.wCurDays}d: ${fCur(m.w48)})` : `${fCur(m.w47)} → ${fCur(m.w48)}`);
@@ -6741,11 +6836,16 @@ const RAW_DATA =
 
     $("top10Grid").innerHTML = c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8;
     document.querySelectorAll("#top10Grid [data-sap]").forEach((el) => el.addEventListener("click", () => openStoreModal(el.dataset.sap)));
+    document.querySelectorAll("#top10Grid [data-toptsh]").forEach((el) => el.addEventListener("click", () => {
+      const t = el.dataset.toptsh;
+      if (!t || t === "(No TSH)") return;
+      STATE.tsh = t; STATE.store = "ALL"; STATE.sales = "ALL";
+      syncCascadeFilters(); autoSyncMatrixLvl(); renderAll();
+    }));
   }
 
   function renderVasDeepDive(filtered) {
-    const byReg = REGIONS.map((r) => ({ r, a: aggList(filtered.filter((m) => m.raw.r === r)) })).filter((x) => x.a.nos > 0);
-    const listToShow = byReg.length ? byReg : [{ r: "Scope Aktif", a: aggList(filtered) }];
+    const listToShow = getRegAgg(filtered);
 
     $("vasTecproPanel").innerHTML = listToShow.map(({ r, a }) => {
       const p24w = Math.round(a.p24 * 100);
@@ -8089,6 +8189,45 @@ const RAW_DATA =
 
   function renderPillarRankLists(filtered, topId, coachId, cfg) {
     const isTsh = STATE.tsh !== "ALL";
+    const isAllTshMode = STATE.tsh === "ALL" && STATE.store === "ALL";
+    if (isAllTshMode) {
+      const tMap = new Map();
+      for (const m of filtered) {
+        const k = m.raw.tsh || "(No TSH)";
+        if (!tMap.has(k)) tMap.set(k, []);
+        tMap.get(k).push(m);
+      }
+      const tItems = [...tMap.entries()].map(([tsh, list]) => {
+        const a = aggList(list);
+        return { ...a, raw: { n: tsh, r: `${list[0].raw.r} · ${list.length} toko`, sap: "" }, tsh };
+      }).filter((x) => x.net > 0);
+      const row = (m, i, tone) => `
+        <div data-piltsh="${esc(m.tsh)}" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-[var(--secondary)] cursor-pointer hover:opacity-85">
+          <div class="min-w-0">
+            <div class="font-semibold truncate">${i + 1}. ${esc(m.tsh)} <span class="text-[var(--muted-foreground)] font-normal">(${esc(m.raw.r)})</span></div>
+            <div class="text-[10px] text-[var(--muted-foreground)] tabular-nums truncate">${esc(cfg.subFn(m))}</div>
+          </div>
+          <div class="font-bold tabular-nums shrink-0" style="color:${tone}">${cfg.valFn(m)}</div>
+        </div>
+      `;
+      const topItems = [...tItems].sort((a, b) => b[cfg.metric] - a[cfg.metric]).slice(0, 15);
+      const coachItems = [...tItems].sort((a, b) => a[cfg.metric] - b[cfg.metric]).slice(0, 15);
+      [topId, coachId].forEach((id) => {
+        const el = $(id);
+        el.classList.add("max-h-[360px]", "overflow-y-auto", "pr-1");
+      });
+      $(topId).innerHTML = topItems.map((m, i) => row(m, i, "var(--success)")).join("") || `<div class="text-[var(--muted-foreground)] py-4 text-center">Tidak ada data</div>`;
+      $(coachId).innerHTML = coachItems.map((m, i) => row(m, i, "var(--error)")).join("") || `<div class="text-[var(--muted-foreground)] py-4 text-center">Tidak ada data</div>`;
+      [topId, coachId].forEach((id) => {
+        document.querySelectorAll(`#${id} [data-piltsh]`).forEach((el) => el.addEventListener("click", () => {
+          const t = el.dataset.piltsh;
+          if (!t || t === "(No TSH)") return;
+          STATE.tsh = t; STATE.store = "ALL"; STATE.sales = "ALL";
+          syncCascadeFilters(); autoSyncMatrixLvl(); renderAll();
+        }));
+      });
+      return;
+    }
     const minD = Math.max(50, STATE.minDevAr);
     const elig = isTsh ? filtered : filtered.filter((m) => m.net > 0 && cfg.baseFn(m) >= minD);
     const row = (m, i, tone) => `
@@ -8117,6 +8256,19 @@ const RAW_DATA =
   }
 
   function getRegAgg(filtered) {
+    if (STATE.tsh === "ALL" && STATE.store === "ALL" && (STATE.region !== "ALL" || STATE.matrixLvl === "TSH")) {
+      const tMap = new Map();
+      for (const m of filtered) {
+        const k = m.raw.tsh || "(No TSH)";
+        if (!tMap.has(k)) tMap.set(k, []);
+        tMap.get(k).push(m);
+      }
+      const byTsh = [...tMap.entries()]
+        .map(([tsh, list]) => ({ r: `${tsh} (${list.length} toko)`, a: aggList(list) }))
+        .filter((x) => x.a.nos > 0)
+        .sort((x, y) => y.a.net - x.a.net);
+      if (byTsh.length) return byTsh;
+    }
     const byReg = REGIONS.map((r) => ({ r, a: aggList(filtered.filter((m) => m.raw.r === r)) })).filter((x) => x.a.nos > 0);
     return byReg.length ? byReg : [{ r: "Scope Aktif", a: aggList(filtered) }];
   }
@@ -14413,18 +14565,39 @@ const RAW_DATA =
     const totAchv = totTgt > 0 ? totNet / totTgt : 0;
     const totEstAchv = totAchv * decScale;
     const totDailyNeed = totTgt > totNet ? (totTgt - totNet) / remDays : 0;
-    const salesList = [...filtered]
-      .map((m) => {
-        const achv = m.tgt > 0 ? m.net / m.tgt : 0;
-        const estAchv = m.tgt > 0 ? (m.est || m.net * decScale) / m.tgt : 0;
-        const w2w = m.w2w != null ? m.w2w : 0;
-        const gapDaily = m.tgt > m.net ? (m.tgt - m.net) / remDays : 0;
-        return { n: m.raw.n.replace(/^IBOX\s+/i, ""), sap: m.raw.sap, achv, estAchv, w2w, gapDaily, tgt: m.tgt };
-      })
-      .filter((x) => salesSort === "WTW" ? x.w2w < 0 : (x.tgt > 0 && x.estAchv < 1))
-      .sort((a, b) => salesSort === "WTW" ? (a.w2w - b.w2w) : (a.estAchv - b.estAchv));
+    const isExecTshMode = STATE.tsh === "ALL" && STATE.store === "ALL";
+    const execTshMap = new Map();
+    if (isExecTshMode) {
+      for (const m of filtered) {
+        const tk = m.raw.tsh || "(No TSH)";
+        if (!execTshMap.has(tk)) execTshMap.set(tk, { tsh: tk, reg: m.raw.r || "-", list: [] });
+        execTshMap.get(tk).list.push(m);
+      }
+    }
+    const salesList = isExecTshMode
+      ? [...execTshMap.values()]
+          .map((g) => {
+            const a = aggList(g.list);
+            const achv = a.tgt > 0 ? a.net / a.tgt : 0;
+            const estAchv = a.tgt > 0 ? (a.est || a.net * decScale) / a.tgt : 0;
+            const w2w = a.w2w != null ? a.w2w : 0;
+            const gapDaily = a.tgt > a.net ? (a.tgt - a.net) / remDays : 0;
+            return { n: `${g.tsh} (${g.list.length} toko · ${g.reg})`, tsh: g.tsh, sap: "", achv, estAchv, w2w, gapDaily, tgt: a.tgt };
+          })
+          .filter((x) => salesSort === "WTW" ? x.w2w < 0 : (x.tgt > 0 && x.estAchv < 1))
+          .sort((a, b) => salesSort === "WTW" ? (a.w2w - b.w2w) : (a.estAchv - b.estAchv))
+      : [...filtered]
+          .map((m) => {
+            const achv = m.tgt > 0 ? m.net / m.tgt : 0;
+            const estAchv = m.tgt > 0 ? (m.est || m.net * decScale) / m.tgt : 0;
+            const w2w = m.w2w != null ? m.w2w : 0;
+            const gapDaily = m.tgt > m.net ? (m.tgt - m.net) / remDays : 0;
+            return { n: m.raw.n.replace(/^IBOX\s+/i, ""), tsh: "", sap: m.raw.sap, achv, estAchv, w2w, gapDaily, tgt: m.tgt };
+          })
+          .filter((x) => salesSort === "WTW" ? x.w2w < 0 : (x.tgt > 0 && x.estAchv < 1))
+          .sort((a, b) => salesSort === "WTW" ? (a.w2w - b.w2w) : (a.estAchv - b.estAchv));
 
-    // 2. Fokus Kategori Device Apple BY STORE (iPhone, iPad, Mac, AirPods, Apple Watch)
+    // 2. Fokus Kategori Device Apple BY TSH (saat Semua TSH) atau BY STORE (saat TSH spesifik)
     const devLabels = ["iPhone", "iPad", "Mac", "AirPods", "Apple Watch"];
     const catColors = [
       "bg-blue-500/15 text-blue-700 dark:text-blue-300",
@@ -14436,36 +14609,75 @@ const RAW_DATA =
     const valIdx = STATE.tax === "WT" ? 2 : 1;
     const wCurDispLbl = scaleW === 1 ? wCurLbl : `est ${wCurLbl}`;
     const catStoreRows = [];
-    for (const m of filtered) {
-      const s = m.raw;
-      const sName = s.n.replace(/^IBOX\s+/i, "");
-      for (let ci = 0; ci < 5; ci++) {
-        const c5w = s.c5w;
-        const wPrevVal = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][valIdx] || 0) : 0;
-        const wCurValRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][valIdx] || 0) : 0;
-        const wCurValEst = wCurValRaw * scaleW;
-        const wtwPct = wPrevVal > 0 ? (wCurValEst / wPrevVal) - 1 : null;
-
-        const novVal = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[valIdx]) || 0), 0) : 0;
-        const decVal = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][valIdx] || 0) : 0;
-        const decEstVal = decVal * decScale;
-        const mtdPct = novVal > 0 ? (decEstVal / novVal) - 1 : null;
-
-        if (catMode === "WTW") {
-          if (wPrevVal > 0 && wtwPct !== null && wtwPct < 0) {
-            catStoreRows.push({
-              sap: s.sap, store: sName, cat: devLabels[ci], catCls: catColors[ci],
-              pct: wtwPct, sub: `${wPrevLbl}: ${fCur(wPrevVal)} → ${wCurDispLbl}: ${fCur(wCurValEst)}`,
-              baseVol: wPrevVal
-            });
+    if (isExecTshMode) {
+      for (const g of execTshMap.values()) {
+        for (let ci = 0; ci < 5; ci++) {
+          let wPrevVal = 0, wCurValRaw = 0, novVal = 0, decVal = 0;
+          for (const m of g.list) {
+            const s = m.raw;
+            const c5w = s.c5w;
+            if (c5w && c5w.length >= 10) {
+              wPrevVal += (c5w[ci] && c5w[ci][valIdx]) || 0;
+              wCurValRaw += (c5w[5 + ci] && c5w[5 + ci][valIdx]) || 0;
+            }
+            if (s.c5n && s.c5n[ci]) novVal += s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[valIdx]) || 0), 0);
+            if (s.c5d && s.c5d[ci]) decVal += (s.c5d[ci][valIdx] || 0);
           }
-        } else {
-          if (novVal > 0 && mtdPct !== null && mtdPct < 0) {
-            catStoreRows.push({
-              sap: s.sap, store: sName, cat: devLabels[ci], catCls: catColors[ci],
-              pct: mtdPct, sub: `Nov: ${fCur(novVal)} → est Des: ${fCur(decEstVal)}`,
-              baseVol: novVal
-            });
+          const wCurValEst = wCurValRaw * scaleW;
+          const wtwPct = wPrevVal > 0 ? (wCurValEst / wPrevVal) - 1 : null;
+          const decEstVal = decVal * decScale;
+          const mtdPct = novVal > 0 ? (decEstVal / novVal) - 1 : null;
+          if (catMode === "WTW") {
+            if (wPrevVal > 0 && wtwPct !== null && wtwPct < 0) {
+              catStoreRows.push({
+                sap: "", tsh: g.tsh, store: `${g.tsh} (${g.list.length} toko)`, cat: devLabels[ci], catCls: catColors[ci],
+                pct: wtwPct, sub: `${wPrevLbl}: ${fCur(wPrevVal)} → ${wCurDispLbl}: ${fCur(wCurValEst)}`,
+                baseVol: wPrevVal
+              });
+            }
+          } else {
+            if (novVal > 0 && mtdPct !== null && mtdPct < 0) {
+              catStoreRows.push({
+                sap: "", tsh: g.tsh, store: `${g.tsh} (${g.list.length} toko)`, cat: devLabels[ci], catCls: catColors[ci],
+                pct: mtdPct, sub: `Nov: ${fCur(novVal)} → est Des: ${fCur(decEstVal)}`,
+                baseVol: novVal
+              });
+            }
+          }
+        }
+      }
+    } else {
+      for (const m of filtered) {
+        const s = m.raw;
+        const sName = s.n.replace(/^IBOX\s+/i, "");
+        for (let ci = 0; ci < 5; ci++) {
+          const c5w = s.c5w;
+          const wPrevVal = (c5w && c5w.length >= 10 && c5w[ci]) ? (c5w[ci][valIdx] || 0) : 0;
+          const wCurValRaw = (c5w && c5w.length >= 10 && c5w[5 + ci]) ? (c5w[5 + ci][valIdx] || 0) : 0;
+          const wCurValEst = wCurValRaw * scaleW;
+          const wtwPct = wPrevVal > 0 ? (wCurValEst / wPrevVal) - 1 : null;
+
+          const novVal = (s.c5n && s.c5n[ci]) ? s.c5n[ci].reduce((acc, arr) => acc + ((arr && arr[valIdx]) || 0), 0) : 0;
+          const decVal = (s.c5d && s.c5d[ci]) ? (s.c5d[ci][valIdx] || 0) : 0;
+          const decEstVal = decVal * decScale;
+          const mtdPct = novVal > 0 ? (decEstVal / novVal) - 1 : null;
+
+          if (catMode === "WTW") {
+            if (wPrevVal > 0 && wtwPct !== null && wtwPct < 0) {
+              catStoreRows.push({
+                sap: s.sap, tsh: "", store: sName, cat: devLabels[ci], catCls: catColors[ci],
+                pct: wtwPct, sub: `${wPrevLbl}: ${fCur(wPrevVal)} → ${wCurDispLbl}: ${fCur(wCurValEst)}`,
+                baseVol: wPrevVal
+              });
+            }
+          } else {
+            if (novVal > 0 && mtdPct !== null && mtdPct < 0) {
+              catStoreRows.push({
+                sap: s.sap, tsh: "", store: sName, cat: devLabels[ci], catCls: catColors[ci],
+                pct: mtdPct, sub: `Nov: ${fCur(novVal)} → est Des: ${fCur(decEstVal)}`,
+                baseVol: novVal
+              });
+            }
           }
         }
       }
@@ -14640,7 +14852,7 @@ const RAW_DATA =
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs tabular-nums">
         <div class="rounded-xl border border-rose-200/80 bg-rose-50/50 dark:bg-rose-950/20 p-3 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <div class="font-bold text-rose-700 dark:text-rose-400">🎯 Sales Overall (${salesList.length})</div>
+            <div class="font-bold text-rose-700 dark:text-rose-400">🎯 Sales Overall${isExecTshMode ? " by TSH" : ""} (${salesList.length})</div>
             <div class="inline-flex rounded-full border border-rose-200 bg-white/80 dark:bg-slate-900/60 p-0.5 text-[10px]">
               <button type="button" data-exsales="EST" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${salesSort === "EST" ? "bg-rose-600 text-white" : "text-slate-600"}">Est% Tgt</button>
               <button type="button" data-exsales="WTW" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${salesSort === "WTW" ? "bg-rose-600 text-white" : "text-slate-600"}">WtW%</button>
@@ -14648,7 +14860,7 @@ const RAW_DATA =
           </div>
           <div class="max-h-[250px] overflow-y-auto pr-1 space-y-1">
             ${salesList.length ? salesList.map((x) => `
-              <div data-exsap="${esc(x.sap)}" class="flex items-center justify-between gap-2 text-[11px] border-t border-rose-200/50 pt-1.5 cursor-pointer hover:bg-rose-500/10 rounded px-1">
+              <div ${x.tsh ? `data-extsh="${esc(x.tsh)}"` : `data-exsap="${esc(x.sap)}"`} class="flex items-center justify-between gap-2 text-[11px] border-t border-rose-200/50 pt-1.5 cursor-pointer hover:bg-rose-500/10 rounded px-1">
                 <div class="min-w-0">
                   <div class="truncate font-semibold">${esc(x.n)}</div>
                   <div class="text-[10px] text-[var(--muted-foreground)]">Est ${fPct(x.estAchv)} · WtW ${fSignedPct(x.w2w, 0)} · Need ${fCur(x.gapDaily)}/hr</div>
@@ -14660,7 +14872,7 @@ const RAW_DATA =
         </div>
         <div class="rounded-xl border border-amber-200/80 bg-amber-50/50 dark:bg-amber-950/20 p-3 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-1.5 flex-wrap">
-            <div class="font-bold text-amber-700 dark:text-amber-400">📊 Kategori Device by Store (${catStoreRows.length})</div>
+            <div class="font-bold text-amber-700 dark:text-amber-400">📊 Kategori Device by ${isExecTshMode ? "TSH" : "Store"} (${catStoreRows.length})</div>
             <div class="inline-flex rounded-full border border-amber-200 bg-white/80 dark:bg-slate-900/60 p-0.5 text-[10px]">
               <button type="button" data-excat="WTW" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${catMode === "WTW" ? "bg-amber-600 text-white" : "text-slate-600"}">Week Aktif</button>
               <button type="button" data-excat="MTD" class="px-2 py-0.5 rounded-full font-semibold cursor-pointer ${catMode === "MTD" ? "bg-amber-600 text-white" : "text-slate-600"}">MTD vs Nov</button>
@@ -14668,7 +14880,7 @@ const RAW_DATA =
           </div>
           <div class="max-h-[250px] overflow-y-auto pr-1 space-y-1">
             ${catStoreRows.length ? catStoreRows.map((x) => `
-              <div data-exsap="${esc(x.sap)}" class="flex items-center justify-between gap-2 text-[11px] border-t border-amber-200/50 pt-1.5 cursor-pointer hover:bg-amber-500/10 rounded px-1">
+              <div ${x.tsh ? `data-extsh="${esc(x.tsh)}"` : `data-exsap="${esc(x.sap)}"`} class="flex items-center justify-between gap-2 text-[11px] border-t border-amber-200/50 pt-1.5 cursor-pointer hover:bg-amber-500/10 rounded px-1">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1 min-w-0">
                     <span class="px-1.5 py-0.2 rounded text-[9.5px] font-bold shrink-0 ${x.catCls}">${esc(x.cat)}</span>
@@ -14726,6 +14938,12 @@ const RAW_DATA =
         </div>
       </div>
     `;
+    box.querySelectorAll("[data-extsh]").forEach((el) => el.addEventListener("click", () => {
+      const t = el.dataset.extsh;
+      if (!t || t === "(No TSH)") return;
+      STATE.tsh = t; STATE.store = "ALL"; STATE.sales = "ALL";
+      syncCascadeFilters(); autoSyncMatrixLvl(); renderAll();
+    }));
     box.querySelectorAll("[data-exsales]").forEach((btn) => btn.addEventListener("click", () => {
       STATE.execSalesSort = btn.dataset.exsales;
       renderExecPriority(getFilteredStores());
@@ -16887,7 +17105,7 @@ const RAW_DATA =
 
     $("fRegion").addEventListener("change", (e) => { STATE.region = e.target.value; STATE.lob = "ALL"; STATE.tsh = "ALL"; STATE.store = "ALL"; STATE.sales = "ALL"; syncCascadeFilters(); autoSyncMatrixLvl(); renderAll(); });
     $("fLob").addEventListener("change", (e) => { STATE.lob = e.target.value; STATE.tsh = "ALL"; STATE.store = "ALL"; STATE.sales = "ALL"; syncCascadeFilters(); autoSyncMatrixLvl(); renderAll(); });
-    $("fTsh").addEventListener("change", (e) => { STATE.tsh = e.target.value; STATE.store = "ALL"; STATE.sales = "ALL"; syncCascadeFilters(); autoSyncMatrixLvl(); renderAll(); });
+    $("fTsh").addEventListener("change", (e) => { STATE.tsh = e.target.value; STATE.store = "ALL"; STATE.sales = "ALL"; syncCascadeFilters(); autoSyncMatrixLvl(STATE.tsh === "ALL"); renderAll(); });
     $("fStore").addEventListener("change", (e) => { STATE.store = e.target.value; STATE.sales = "ALL"; syncCascadeFilters(); renderAll(); });
     const syncSearchClearBtn = () => {
       const b = $("btnClearSearch");
@@ -17797,7 +18015,7 @@ const RAW_DATA =
             <button type="button" data-qval="ALL" class="w-full text-left px-3 py-2.5 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2 ${allAct ? "bg-orange-500 text-white border-orange-500 font-bold" : "border-[var(--border)] hover:bg-[var(--secondary)]"}">
               <div>
                 <div class="font-bold">🌐 Semua TSH (${STATE.region === "ALL" ? "Nasional" : esc(STATE.region)})</div>
-                <div class="text-[10.5px] ${allAct ? "text-orange-100" : "text-[var(--muted-foreground)]"}">Lepas filter TSH · tampilkan semua store di region aktif</div>
+                <div class="text-[10.5px] ${allAct ? "text-orange-100" : "text-[var(--muted-foreground)]"}">Bandingkan semua analisis &amp; performa langsung by TSH</div>
               </div>
               <span class="shrink-0 text-[11px] font-bold">${stores.length} toko</span>
             </button>
@@ -17837,9 +18055,10 @@ const RAW_DATA =
                 STATE.sales = "ALL";
               }
             }
+            const pickedAllTsh = (mode === "TSH" && val === "ALL");
             closeModal();
             syncCascadeFilters();
-            autoSyncMatrixLvl();
+            autoSyncMatrixLvl(pickedAllTsh);
             renderAll();
           });
         });
