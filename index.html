@@ -18553,19 +18553,349 @@ const RAW_DATA =
 
     const exportReviewPdf = async () => {
       closeAllFullscreen();
-      const filtered = getFilteredStores();
-      $("printScopeLine").textContent = `Scope: ${$("activeScopePill").textContent} · Periode: ${pLabel()} · Basis: ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"} · Dicetak ${new Date().toLocaleString("id-ID")}`;
-      if (STATE.tab === "overview") {
-        drawMainChart(1); drawRadialGauge(filtered, 1); drawNightMonitor(filtered, 1); drawDonutChart(1);
-        document.querySelectorAll("#tab-overview .ring-arc").forEach((arc) => {
-          arc.style.transition = "none";
-          arc.setAttribute("stroke-dashoffset", arc.dataset.target);
+      const btn = $("btnExportPdf");
+      const stbBtn = $("stbPdf");
+      const origTxt = btn ? btn.textContent : "Export PDF ↓";
+      const origStb = stbBtn ? stbBtn.textContent : "PDF ↓";
+      if (btn) { btn.disabled = true; btn.textContent = "Membuat PDF..."; }
+      if (stbBtn) { stbBtn.disabled = true; stbBtn.textContent = "PDF..."; }
+      let hostWrap = null;
+      try {
+        await ensurePdfLibs();
+        const filtered = getFilteredStores();
+        const rawStores = filtered.map((m) => m.raw);
+        const scopeSaps = new Set(rawStores.map((s) => s.sap));
+        const agg = aggList(filtered);
+        const M = RAW_DATA.meta || {};
+        const decDays = Number(M.decDaysElapsed || 23);
+        const decMonth = Number(M.decDaysMonth || 31);
+        const remDays = Math.max(1, decMonth - decDays);
+        const days60 = Number(M.totalDays60d || 78);
+        const totNet = filtered.reduce((a, m) => a + (m.net || 0), 0);
+        const totTgt = filtered.reduce((a, m) => a + (m.tgt || 0), 0);
+        const estAchv = totTgt > 0 ? ((agg.est / totTgt) * 100) : null;
+        const mtdAchv = totTgt > 0 ? ((totNet / totTgt) * 100) : null;
+        const needDaily = totTgt > totNet ? ((totTgt - totNet) / remDays) : 0;
+        const wtwPct = isFinite(agg.w2w) ? (agg.w2w * 100) : null;
+        const momPct = agg.novNet > 0 ? (((agg.est / agg.novNet) - 1) * 100) : null;
+
+        const scopeTitle = STATE.store !== "ALL"
+          ? `${STATE.store} — ${(rawStores[0] && rawStores[0].n) || ""}`
+          : (STATE.tsh !== "ALL" ? `Area TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "iBox Nasional"));
+        const scopeSlug = (STATE.store !== "ALL" ? STATE.store : (STATE.tsh !== "ALL" ? STATE.tsh : (STATE.region !== "ALL" ? STATE.region : "Nasional"))).replace(/[^a-zA-Z0-9]+/g, "_");
+        const fRpS = (v) => {
+          const a = Math.abs(v || 0);
+          if (a >= 1e9) return (v < 0 ? "-" : "") + "Rp " + (a / 1e9).toFixed(2) + " M";
+          if (a >= 1e6) return (v < 0 ? "-" : "") + "Rp " + (a / 1e6).toFixed(1) + " Jt";
+          return "Rp " + Math.round(v || 0).toLocaleString("id-ID");
+        };
+        const fSign = (v) => v === null || !isFinite(v) ? "-" : `<span style="color:${v >= 0 ? "#059669" : "#e11d48"};font-weight:700;">${v >= 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
+        const nowStr = new Date().toLocaleString("id-ID", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+        // --- Prepare Page 1: Executive Scorecard + Store Performance Table ---
+        const storeRows = [...filtered].sort((a, b) => (b.net || 0) - (a.net || 0));
+        const storeTblRows = storeRows.slice(0, 22).map((m, i) => {
+          const estP = m.tgt > 0 ? ((m.est / m.tgt) * 100) : null;
+          const wtwP = isFinite(m.w2w) ? (m.w2w * 100) : null;
+          const momP = m.novNet > 0 ? (((m.est / m.novNet) - 1) * 100) : null;
+          const tecAr = m.dev4 > 0 ? (m.tq / m.dev4 * 100) : 0;
+          const telAr = m.ip > 0 ? (m.telq / m.ip * 100) : 0;
+          const accAr = m.dev > 0 ? (m.aq / m.dev * 100) : 0;
+          const accSob = m.net > 0 ? (m.av / m.net * 100) : 0;
+          return `<tr style="border-bottom:1px solid #e2e8f0;background:${i % 2 ? "#f8fafc" : "#ffffff"};">
+            <td style="padding:5px 6px;color:#64748b;">${i + 1}</td>
+            <td style="padding:5px 6px;font-weight:700;color:#0f172a;">${esc(m.raw.sap)} · ${esc(m.raw.n.replace(/^IBOX\s+/i, ""))}</td>
+            <td style="padding:5px 6px;text-align:right;font-weight:700;">${fRpS(m.net)}</td>
+            <td style="padding:5px 6px;text-align:right;font-weight:700;color:${estP !== null && estP >= 100 ? "#059669" : "#4f46e5"};">${estP !== null ? estP.toFixed(1) + "%" : "-"}</td>
+            <td style="padding:5px 6px;text-align:right;">${fSign(wtwP)}</td>
+            <td style="padding:5px 6px;text-align:right;">${fSign(momP)}</td>
+            <td style="padding:5px 6px;text-align:right;">${m.ip}</td>
+            <td style="padding:5px 6px;text-align:right;">${m.dev4}</td>
+            <td style="padding:5px 6px;text-align:right;">${m.tq} <span style="color:#64748b;">(${tecAr.toFixed(1)}%)</span></td>
+            <td style="padding:5px 6px;text-align:right;">${m.telq} <span style="color:#64748b;">(${telAr.toFixed(1)}%)</span></td>
+            <td style="padding:5px 6px;text-align:right;font-weight:700;color:${accAr >= 180 ? "#059669" : "#d97706"};">${accAr.toFixed(1)}%</td>
+            <td style="padding:5px 6px;text-align:right;font-weight:700;color:${accSob >= 8 ? "#059669" : "#e11d48"};">${accSob.toFixed(2)}%</td>
+          </tr>`;
+        }).join("");
+
+        const hdrBanner = (pgTitle) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#0f172a,#1e293b);color:#ffffff;padding:12px 16px;border-radius:12px;margin-bottom:10px;">
+            <div>
+              <div style="font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#fb923c;font-weight:800;">IBOX ANALYTICS · EXECUTIVE PERFORMANCE REPORT</div>
+              <div style="font-size:17px;font-weight:900;margin-top:2px;">${esc(scopeTitle)} <span style="font-size:12px;font-weight:600;color:#cbd5e1;">(${filtered.length} Store · ${pgTitle})</span></div>
+            </div>
+            <div style="text-align:right;font-size:10px;color:#cbd5e1;line-height:1.45;">
+              <div><strong style="color:#ffffff;">Periode:</strong> ${esc(pLabel())} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}</div>
+              <div><strong style="color:#ffffff;">Data:</strong> Sales ${esc(M.maxDate || "")} · Stock/STO ${esc(M.stockDate || "")}</div>
+              <div>Dicetak: ${esc(nowStr)}</div>
+            </div>
+          </div>`;
+
+        const page1Html = `
+          ${hdrBanner("Ringkasan Eksekutif & Pencapaian Store")}
+          <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px;">
+            <div style="border:1px solid #cbd5e1;border-left:4px solid #f97316;border-radius:10px;padding:8px 10px;background:#ffffff;">
+              <div style="font-size:9.5px;color:#64748b;font-weight:700;">OMZET MTD</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;margin:2px 0;">${fRpS(totNet)}</div>
+              <div style="font-size:9.5px;color:#4f46e5;font-weight:700;">Est ${estAchv !== null ? estAchv.toFixed(1) + "% Tgt" : "-"}</div>
+              <div style="font-size:9px;margin-top:1px;">WtW ${fSign(wtwPct)} · MoM ${fSign(momPct)}</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-left:4px solid #6366f1;border-radius:10px;padding:8px 10px;background:#ffffff;">
+              <div style="font-size:9.5px;color:#64748b;font-weight:700;">RUN-RATE (SISA ${remDays}H)</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;margin:2px 0;">${fRpS(totNet / decDays)}/hr</div>
+              <div style="font-size:9.5px;color:#ea580c;font-weight:700;">Need 100%: ${fRpS(needDaily)}/hr</div>
+              <div style="font-size:9px;color:#64748b;">Achv MTD ${mtdAchv !== null ? mtdAchv.toFixed(1) + "%" : "-"}</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-left:4px solid #0ea5e9;border-radius:10px;padding:8px 10px;background:#ffffff;">
+              <div style="font-size:9.5px;color:#64748b;font-weight:700;">DEVICE APPLE (MTD)</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;margin:2px 0;">${agg.dev4.toLocaleString("id-ID")} Dev4</div>
+              <div style="font-size:9px;color:#334155;">iP <strong>${agg.ip}</strong> · Mac <strong>${agg.mac}</strong> · iPad <strong>${agg.ipad}</strong></div>
+              <div style="font-size:9px;color:#64748b;">Watch <strong>${agg.wtc}</strong> · Base ACC ${agg.dev}</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-left:4px solid #8b5cf6;border-radius:10px;padding:8px 10px;background:#ffffff;">
+              <div style="font-size:9.5px;color:#64748b;font-weight:700;">BOLTTECH (TECPRO)</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;margin:2px 0;">${(agg.tecAr * 100).toFixed(1)}% AR</div>
+              <div style="font-size:9.5px;color:#334155;font-weight:700;">${agg.tq.toLocaleString("id-ID")} pcs · ${fRpS(agg.tv)}</div>
+              <div style="font-size:9px;color:#64748b;">12M: ${agg.t12} · 24M: ${agg.t24}</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-left:4px solid #10b981;border-radius:10px;padding:8px 10px;background:#ffffff;">
+              <div style="font-size:9.5px;color:#64748b;font-weight:700;">OPERATOR BUNDLING</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;margin:2px 0;">${(agg.telAr * 100).toFixed(1)}% AR</div>
+              <div style="font-size:9.5px;color:#334155;font-weight:700;">${agg.telq.toLocaleString("id-ID")} pcs · ${fRpS(agg.telv)}</div>
+              <div style="font-size:9px;color:#64748b;">ISAT ${agg.isq} · XL ${agg.xlq} · TSEL ${agg.tsq}</div>
+            </div>
+            <div style="border:1px solid #cbd5e1;border-left:4px solid #e11d48;border-radius:10px;padding:8px 10px;background:#ffffff;">
+              <div style="font-size:9.5px;color:#64748b;font-weight:700;">ACC &amp; MEDPOIN</div>
+              <div style="font-size:15px;font-weight:900;color:#0f172a;margin:2px 0;">${(agg.accAr * 100).toFixed(1)}% AR</div>
+              <div style="font-size:9.5px;color:${agg.accSob >= 0.08 ? "#059669" : "#e11d48"};font-weight:700;">SOB ${(agg.accSob * 100).toFixed(2)}% · ${agg.aq.toLocaleString("id-ID")} pcs</div>
+              <div style="font-size:9px;color:#64748b;">Medpoin: ${agg.mq} pcs (${(agg.medAr * 100).toFixed(1)}%)</div>
+            </div>
+          </div>
+          <div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;">
+            <div style="background:#f1f5f9;padding:7px 10px;font-size:11px;font-weight:800;color:#0f172a;border-bottom:1px solid #cbd5e1;">PENCAPAIAN PER STORE — OMZET, TARGET, GROWTH, VAS &amp; ACC</div>
+            <table style="width:100%;border-collapse:collapse;font-size:10px;">
+              <thead>
+                <tr style="background:#f8fafc;color:#475569;border-bottom:1px solid #cbd5e1;text-align:left;">
+                  <th style="padding:5px 6px;">#</th>
+                  <th style="padding:5px 6px;">Store</th>
+                  <th style="padding:5px 6px;text-align:right;">Omzet MTD</th>
+                  <th style="padding:5px 6px;text-align:right;">Est% Tgt</th>
+                  <th style="padding:5px 6px;text-align:right;">WtW%</th>
+                  <th style="padding:5px 6px;text-align:right;">MoM%</th>
+                  <th style="padding:5px 6px;text-align:right;">iP</th>
+                  <th style="padding:5px 6px;text-align:right;">Dev4</th>
+                  <th style="padding:5px 6px;text-align:right;">Tec (AR%)</th>
+                  <th style="padding:5px 6px;text-align:right;">Op (AR%)</th>
+                  <th style="padding:5px 6px;text-align:right;">ACC AR%</th>
+                  <th style="padding:5px 6px;text-align:right;">SOB%</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${storeTblRows}
+                <tr style="background:#eef2ff;font-weight:800;border-top:2px solid #818cf8;color:#0f172a;">
+                  <td style="padding:6px;">Σ</td>
+                  <td style="padding:6px;">TOTAL (${filtered.length} Store)</td>
+                  <td style="padding:6px;text-align:right;">${fRpS(totNet)}</td>
+                  <td style="padding:6px;text-align:right;color:#4f46e5;">${estAchv !== null ? estAchv.toFixed(1) + "%" : "-"}</td>
+                  <td style="padding:6px;text-align:right;">${fSign(wtwPct)}</td>
+                  <td style="padding:6px;text-align:right;">${fSign(momPct)}</td>
+                  <td style="padding:6px;text-align:right;">${agg.ip}</td>
+                  <td style="padding:6px;text-align:right;">${agg.dev4}</td>
+                  <td style="padding:6px;text-align:right;">${agg.tq} (${(agg.tecAr * 100).toFixed(1)}%)</td>
+                  <td style="padding:6px;text-align:right;">${agg.telq} (${(agg.telAr * 100).toFixed(1)}%)</td>
+                  <td style="padding:6px;text-align:right;">${(agg.accAr * 100).toFixed(1)}%</td>
+                  <td style="padding:6px;text-align:right;">${(agg.accSob * 100).toFixed(2)}%</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>`;
+
+        // --- Prepare Page 2: Demand 5 Kategori + Top 10 SKU Storage + STO IN Nyangkut ---
+        const artCat = RAW_DATA.artCat || [], skuCats = RAW_DATA.skuCats || [], sk = RAW_DATA.storeSkus || {}, ss = RAW_DATA.storeStock || {};
+        const r4St = (RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores) || {};
+        const c5Pil = { IPHONE: 0, IPAD: 1, MAC: 2, AIRPODS: 7, WATCH: 8 };
+        const c5KeyFn = (c) => c === "DEV:IPHONE" ? "IPHONE" : (c === "DEV:IPAD" ? "IPAD" : (c === "DEV:MAC" ? "MAC" : (c === "AIRPODS" ? "AIRPODS" : (c === "DEV:WATCH" ? "WATCH" : ""))));
+        const normSku = (desc, cat) => {
+          let u = String(desc || "").toUpperCase().replace(/\s+/g, " ").trim().replace(/^APP\s+/, "");
+          if (cat === "DEV:IPHONE" || cat === "DEV:IPAD") { const mm = u.match(/^(.*?\b(?:64GB|128GB|256GB|512GB|1TB|2TB))/); if (mm) return mm[1].trim(); }
+          if (cat === "DEV:MAC") { const mm = u.match(/^(.*?\b(?:256GB|512GB|1TB|2TB|4TB))/); if (mm) return mm[1].replace(/\b(SLV|MDN|STL|SPB|SPG|BLS|GLD|SILVER|MIDNIGHT|STARLIGHT|SPACE BLACK|SPACE GRAY|SKY BLUE|BLUE|PINK|GREEN|YELLOW|ORANGE|PURPLE)\b/g, "").replace(/\s+/g, " ").trim(); }
+          if (cat === "DEV:WATCH") { const mm = u.match(/^(.*?\b(?:40|41|42|44|45|46|49)(?:MM)?\b)/); if (mm) return mm[1].trim(); }
+          return u.replace(/\b(BLUE|MIDNIGHT|STARLIGHT|ORANGE|PURPLE|SILVER|BLACK|WHITE|SPACE GRAY|PINK|GREEN|SKY BLUE)\b/g, "").replace(/\s+/g, " ").trim();
+        };
+        const catMap = new Map(["IPHONE", "IPAD", "MAC", "AIRPODS", "WATCH"].map((k) => [k, { k, o: 0, n: 0, d: 0, stk: 0 }]));
+        const skuMap = new Map();
+        const aiToCat = new Map(), aiToSku = new Map();
+        for (let ai = 0; ai < artCat.length; ai++) {
+          const cat = skuCats[artCat[ai][3]] || "", ck = c5KeyFn(cat);
+          if (!ck) continue;
+          aiToCat.set(ai, ck);
+          const g = normSku(artCat[ai][1], cat);
+          aiToSku.set(ai, g);
+          if (!skuMap.has(g)) skuMap.set(g, { g, ck, o: 0, n: 0, d: 0, stk: 0, bi38: 0, bc38: 0, bic1: 0 });
+        }
+        [["o", "o"], ["n", "n"], ["d", "d"]].forEach(([mk, fld]) => {
+          const mp = sk[mk] || {};
+          for (const sap of scopeSaps) {
+            const fl = mp[sap]; if (!fl) continue;
+            for (let i = 0; i < fl.length; i += 4) {
+              const ck = aiToCat.get(fl[i]); if (ck) catMap.get(ck)[fld] += (fl[i + 1] || 0);
+              const g = aiToSku.get(fl[i]); if (g) skuMap.get(g)[fld] += (fl[i + 1] || 0);
+            }
+          }
         });
+        for (const sap of scopeSaps) {
+          const fl = ss[sap]; if (!fl) continue;
+          for (let i = 0; i < fl.length; i += 2) {
+            const ck = aiToCat.get(fl[i]); if (ck) catMap.get(ck).stk += (fl[i + 1] || 0);
+            const g = aiToSku.get(fl[i]); if (g) skuMap.get(g).stk += (fl[i + 1] || 0);
+          }
+        }
+        [["BI38", "bi38"], ["BC38", "bc38"], ["BIC1", "bic1"]].forEach(([pl, fld]) => {
+          const fl = ss[pl]; if (!fl) return;
+          for (let i = 0; i < fl.length; i += 2) { const g = aiToSku.get(fl[i]); if (g) skuMap.get(g)[fld] += (fl[i + 1] || 0); }
+        });
+
+        const catRowsHtml = [...catMap.values()].map((c) => {
+          const l3m = c.o + c.n + c.d, estD = c.d * (decMonth / decDays);
+          const mom = c.n > 0 ? ((estD / c.n - 1) * 100) : null;
+          const dos = l3m > 0 ? (c.stk / (l3m / days60)) : null;
+          let qN = 0, qN25 = 0, qY26 = 0, qY25 = 0;
+          const pi = c5Pil[c.k];
+          for (const sap of scopeSaps) { const hs = r4St[sap]; if (hs && hs.pil && hs.pil[pi]) { qN += hs.pil[pi][6] || 0; qN25 += hs.pil[pi][9] || 0; qY26 += hs.pil[pi][10] || 0; qY25 += hs.pil[pi][11] || 0; } }
+          const yoy = qN25 > 0 ? ((qN / qN25 - 1) * 100) : null;
+          const ytd = qY25 > 0 ? ((qY26 / qY25 - 1) * 100) : null;
+          return `<tr style="border-bottom:1px solid #e2e8f0;">
+            <td style="padding:5px 6px;font-weight:800;">${c.k}</td>
+            <td style="padding:5px 6px;text-align:right;">${c.o.toLocaleString("id-ID")}</td>
+            <td style="padding:5px 6px;text-align:right;">${c.n.toLocaleString("id-ID")}</td>
+            <td style="padding:5px 6px;text-align:right;font-weight:700;">${c.d.toLocaleString("id-ID")} (${Math.round(estD)})</td>
+            <td style="padding:5px 6px;text-align:right;">${l3m.toLocaleString("id-ID")}</td>
+            <td style="padding:5px 6px;text-align:right;">${fSign(mom)}</td>
+            <td style="padding:5px 6px;text-align:right;">${fSign(yoy)}</td>
+            <td style="padding:5px 6px;text-align:right;">${fSign(ytd)}</td>
+            <td style="padding:5px 6px;text-align:right;font-weight:700;color:#4338ca;">${c.stk.toLocaleString("id-ID")}</td>
+            <td style="padding:5px 6px;text-align:right;font-weight:700;">${dos !== null ? dos.toFixed(1) + "h" : "-"}</td>
+          </tr>`;
+        }).join("");
+
+        const topSkusHtml = [...skuMap.values()].filter((x) => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 10).map((s, i) => {
+          const l3m = s.o + s.n + s.d, estD = s.d * (decMonth / decDays);
+          const mom = s.n > 0 ? ((estD / s.n - 1) * 100) : null;
+          const dos = l3m > 0 ? (s.stk / (l3m / days60)) : null;
+          return `<tr style="border-bottom:1px solid #e2e8f0;background:${i % 2 ? "#f8fafc" : "#ffffff"};">
+            <td style="padding:4.5px 6px;color:#64748b;">${i + 1}</td>
+            <td style="padding:4.5px 6px;font-weight:700;">${esc(s.g)}</td>
+            <td style="padding:4.5px 6px;text-align:right;">${s.o}</td>
+            <td style="padding:4.5px 6px;text-align:right;">${s.n}</td>
+            <td style="padding:4.5px 6px;text-align:right;font-weight:700;">${s.d}</td>
+            <td style="padding:4.5px 6px;text-align:right;">${fSign(mom)}</td>
+            <td style="padding:4.5px 6px;text-align:right;font-weight:700;color:#4338ca;">${s.stk}</td>
+            <td style="padding:4.5px 6px;text-align:right;color:#64748b;">${s.bi38}/${s.bc38}/${s.bic1}</td>
+            <td style="padding:4.5px 6px;text-align:right;font-weight:700;color:${dos !== null && dos < 7 ? "#e11d48" : (dos !== null && dos < 20 ? "#d97706" : "#059669")};">${s.stk === 0 ? "KOSONG" : (dos !== null ? dos.toFixed(1) + "h" : "-")}</td>
+          </tr>`;
+        }).join("");
+
+        const refMs = new Date((M.stockDate || M.maxDate || "2026-12-24") + "T00:00:00").getTime();
+        const stuckSto = (RAW_DATA.stoIn || []).filter((r) => r[6] === "GI" && r[2] === "BI38" && scopeSaps.has(r[3]) && Math.floor((refMs - new Date(String(r[5]).slice(0, 10) + "T00:00:00").getTime()) / 86400000) > 2);
+        const stuckRowsHtml = stuckSto.length ? stuckSto.slice(0, 8).map((r) => `<tr style="border-bottom:1px solid #fecdd3;"><td style="padding:4px 6px;font-weight:700;">${esc(r[3])}</td><td style="padding:4px 6px;">${esc(r[1])}</td><td style="padding:4px 6px;text-align:right;font-weight:700;">${r[4]} u</td><td style="padding:4px 6px;text-align:right;color:#be123c;">${esc(r[5])}</td><td style="padding:4px 6px;font-family:monospace;">${esc(r[7])}</td></tr>`).join("") : `<tr><td colspan="5" style="padding:8px;text-align:center;color:#059669;font-weight:700;">✓ Tidak ada STO IN BI38 nyangkut &gt; 2 hari.</td></tr>`;
+
+        const page2Html = `
+          ${hdrBanner("Demand 5 Kategori, Top SKU Storage & Alert STO IN")}
+          <div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;margin-bottom:10px;">
+            <div style="background:#f1f5f9;padding:6px 10px;font-size:11px;font-weight:800;color:#0f172a;border-bottom:1px solid #cbd5e1;">DEMAND 5 KATEGORI DEVICE APPLE — HISTORY, GROWTH &amp; STOK/DOS</div>
+            <table style="width:100%;border-collapse:collapse;font-size:10px;">
+              <thead><tr style="background:#f8fafc;color:#475569;border-bottom:1px solid #cbd5e1;"><th style="padding:5px 6px;text-align:left;">Kategori</th><th style="padding:5px 6px;text-align:right;">Okt</th><th style="padding:5px 6px;text-align:right;">Nov</th><th style="padding:5px 6px;text-align:right;">Des (Est)</th><th style="padding:5px 6px;text-align:right;">L3M</th><th style="padding:5px 6px;text-align:right;">MoM%</th><th style="padding:5px 6px;text-align:right;">YoY%</th><th style="padding:5px 6px;text-align:right;">YTD%</th><th style="padding:5px 6px;text-align:right;">Stok</th><th style="padding:5px 6px;text-align:right;">DOS</th></tr></thead>
+              <tbody>${catRowsHtml}</tbody>
+            </table>
+          </div>
+          <div style="display:grid;grid-template-columns:1.35fr 1fr;gap:10px;">
+            <div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;">
+              <div style="background:#f1f5f9;padding:6px 10px;font-size:10.5px;font-weight:800;color:#0f172a;border-bottom:1px solid #cbd5e1;">TOP 10 SKU STORAGE (ALL WARNA) + STOK &amp; DOS</div>
+              <table style="width:100%;border-collapse:collapse;font-size:9.5px;">
+                <thead><tr style="background:#f8fafc;color:#475569;border-bottom:1px solid #cbd5e1;"><th style="padding:4px 5px;">#</th><th style="padding:4px 5px;text-align:left;">SKU Storage</th><th style="padding:4px 5px;text-align:right;">Okt</th><th style="padding:4px 5px;text-align:right;">Nov</th><th style="padding:4px 5px;text-align:right;">Des</th><th style="padding:4px 5px;text-align:right;">MoM%</th><th style="padding:4px 5px;text-align:right;">Stok</th><th style="padding:4px 5px;text-align:right;">BI38/BC/BIC</th><th style="padding:4px 5px;text-align:right;">DOS</th></tr></thead>
+                <tbody>${topSkusHtml}</tbody>
+              </table>
+            </div>
+            <div style="border:1px solid #fda4af;border-radius:10px;overflow:hidden;background:#fff1f2;">
+              <div style="background:#ffe4e6;padding:6px 10px;font-size:10.5px;font-weight:800;color:#9f1239;border-bottom:1px solid #fda4af;">🚨 ALERT STO IN NYANGKUT &gt; 2 HARI (${stuckSto.length} DO)</div>
+              <table style="width:100%;border-collapse:collapse;font-size:9.5px;background:#ffffff;">
+                <thead><tr style="background:#fff1f2;color:#9f1239;border-bottom:1px solid #fecdd3;"><th style="padding:4px 6px;text-align:left;">Store</th><th style="padding:4px 6px;text-align:left;">Material</th><th style="padding:4px 6px;text-align:right;">Qty</th><th style="padding:4px 6px;text-align:right;">Tgl GI</th><th style="padding:4px 6px;text-align:left;">No STO</th></tr></thead>
+                <tbody>${stuckRowsHtml}</tbody>
+              </table>
+            </div>
+          </div>`;
+
+        // --- Prepare Page 3: ERO Productivity (Top 10 & Coaching) + Learning & Kuis ---
+        const scopeStaff = (RAW_DATA.allStaff || []).filter((r) => scopeSaps.has(r[2]) && (r[17] || 0) > 0);
+        const topEro = [...scopeStaff].sort((a, b) => (b[15] || 0) - (a[15] || 0)).slice(0, 10);
+        const coachEro = [...scopeStaff].filter((r) => (r[17] || 0) >= 8).sort((a, b) => ((a[19] || 0) / Math.max(1, a[17]) - (b[19] || 0) / Math.max(1, b[17]))).slice(0, 8);
+        const eroRow = (r, i) => `<tr style="border-bottom:1px solid #e2e8f0;background:${i % 2 ? "#f8fafc" : "#ffffff"};"><td style="padding:4px 6px;color:#64748b;">${i + 1}</td><td style="padding:4px 6px;font-weight:700;">${esc(r[1])} <span style="color:#64748b;font-weight:400;">(${esc(r[2])})</span></td><td style="padding:4px 6px;text-align:right;">${fRpS(r[15] || 0)}</td><td style="padding:4px 6px;text-align:right;">${r[17] || 0}</td><td style="padding:4px 6px;text-align:right;font-weight:700;">${r[19] || 0}</td><td style="padding:4px 6px;text-align:right;font-weight:700;">${r[20] || 0}</td></tr>`;
+
+        const lqRows = ((RAW_DATA.learningQleap && RAW_DATA.learningQleap.rows) || []).filter((r) => scopeSaps.has(r[0]));
+        const lqDone = lqRows.filter((r) => r[7] === 1).length;
+        const lqBelum = lqRows.length - lqDone;
+
+        const page3Html = `
+          ${hdrBanner("Produktivitas ERO & Status Learning Kuis")}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+            <div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;">
+              <div style="background:#ecfdf5;padding:6px 10px;font-size:10.5px;font-weight:800;color:#065f46;border-bottom:1px solid #a7f3d0;">🏆 TOP 10 ERO TERBAIK (OMZET &amp; VAS MTD)</div>
+              <table style="width:100%;border-collapse:collapse;font-size:9.5px;">
+                <thead><tr style="background:#f8fafc;color:#475569;border-bottom:1px solid #cbd5e1;"><th style="padding:4px 6px;">#</th><th style="padding:4px 6px;text-align:left;">Nama ERO</th><th style="padding:4px 6px;text-align:right;">Omzet</th><th style="padding:4px 6px;text-align:right;">iP</th><th style="padding:4px 6px;text-align:right;">Tec</th><th style="padding:4px 6px;text-align:right;">Op</th></tr></thead>
+                <tbody>${topEro.map(eroRow).join("") || `<tr><td colspan="6" style="padding:8px;text-align:center;">-</td></tr>`}</tbody>
+              </table>
+            </div>
+            <div style="border:1px solid #fecdd3;border-radius:10px;overflow:hidden;background:#ffffff;">
+              <div style="background:#fff1f2;padding:6px 10px;font-size:10.5px;font-weight:800;color:#9f1239;border-bottom:1px solid #fecdd3;">🎯 COACHING PRIORITY ERO (iPhone ≥ 8 · Tec Terendah)</div>
+              <table style="width:100%;border-collapse:collapse;font-size:9.5px;">
+                <thead><tr style="background:#f8fafc;color:#475569;border-bottom:1px solid #cbd5e1;"><th style="padding:4px 6px;">#</th><th style="padding:4px 6px;text-align:left;">Nama ERO</th><th style="padding:4px 6px;text-align:right;">Omzet</th><th style="padding:4px 6px;text-align:right;">iP</th><th style="padding:4px 6px;text-align:right;">Tec</th><th style="padding:4px 6px;text-align:right;">Op</th></tr></thead>
+                <tbody>${coachEro.map(eroRow).join("") || `<tr><td colspan="6" style="padding:8px;text-align:center;">-</td></tr>`}</tbody>
+              </table>
+            </div>
+          </div>
+          <div style="border:1px solid #cbd5e1;border-radius:10px;padding:10px 14px;background:#ffffff;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:11px;font-weight:800;color:#0f172a;">📚 Status Kuis QLEAP NPI Series (Desember) — ${esc(scopeTitle)}</div>
+              <div style="font-size:10px;color:#64748b;margin-top:2px;">Total ERO terdaftar: <strong>${lqRows.length}</strong> · Sudah Selesai: <strong style="color:#059669;">${lqDone} (${lqRows.length ? (lqDone/lqRows.length*100).toFixed(1) : 0}%)</strong> · Belum Mengerjakan: <strong style="color:#e11d48;">${lqBelum} ERO</strong></div>
+            </div>
+            <div style="font-size:10px;color:#4f46e5;font-weight:700;">Link QLEAP: qleap.erajaya.com/e-univ/learning/courses/747</div>
+          </div>`;
+
+        // Render each of the 3 compact pages cleanly at zoom:1 on documentElement and save directly via jsPDF (NEVER window.print!)
+        const pages = [page1Html, page2Html, page3Html];
+        hostWrap = document.createElement("div");
+        hostWrap.style.cssText = "position:fixed;left:-20000px;top:0;width:1120px;z-index:-1;zoom:1 !important;background:#ffffff;font-family:Inter,system-ui,-apple-system,sans-serif;color:#0f172a;";
+        document.documentElement.appendChild(hostWrap);
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ orientation: "l", unit: "mm", format: "a4" });
+        const pageW = 297, pageH = 210, margin = 7, contentW = pageW - margin * 2, maxH = pageH - margin * 2 - 5;
+
+        for (let pi = 0; pi < pages.length; pi++) {
+          hostWrap.innerHTML = `<div style="width:1120px;padding:14px;background:#ffffff;box-sizing:border-box;">${pages[pi]}</div>`;
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const canvas = await window.html2canvas(hostWrap.firstElementChild, {
+            scale: 1.75, backgroundColor: "#ffffff", useCORS: true, logging: false, width: 1120, windowWidth: 1120
+          });
+          if (pi > 0) pdf.addPage("a4", "l");
+          let drawW = contentW;
+          let drawH = (canvas.height * drawW) / canvas.width;
+          if (drawH > maxH) { drawH = maxH; drawW = (canvas.width * drawH) / canvas.height; }
+          const xOff = margin + (contentW - drawW) / 2;
+          pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", xOff, margin, drawW, drawH, undefined, "FAST");
+          pdf.setFontSize(8);
+          pdf.setTextColor(100, 116, 139);
+          pdf.text(`iBox Analytics Executive Report · ${scopeTitle} · Halaman ${pi + 1} / ${pages.length}`, pageW / 2, pageH - 3.5, { align: "center" });
+        }
+        pdf.save(`iBox_Executive_${scopeSlug}_${M.maxDate || "report"}.pdf`);
+      } catch (err) {
+        console.error("Executive PDF export error:", err);
+        alert("Gagal membuat file PDF: " + (err && err.message ? err.message : err));
+      } finally {
+        if (hostWrap && hostWrap.parentNode) hostWrap.parentNode.removeChild(hostWrap);
+        if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+        if (stbBtn) { stbBtn.disabled = false; stbBtn.textContent = origStb; }
       }
-      const target = document.querySelector("body > div > div.flex-1") || document.body;
-      const isRacing = STATE.tab === "racing";
-      const scopeSlug = isRacing ? "all_ibox" : (STATE.tsh !== "ALL" ? STATE.tsh : (STATE.region !== "ALL" ? STATE.region : "nasional")).replace(/[^a-zA-Z0-9]+/g, "_");
-      await exportNodeToPdf(target, `ibox_${STATE.tab}_${scopeSlug}_${STATE.period.toLowerCase()}.pdf`, $("btnExportPdf"), "#eef2fb", { expandScroll: isRacing, allIboxRacing: isRacing });
     };
 
     document.querySelectorAll(".table-card .btn-fs").forEach((fsBtn) => {
