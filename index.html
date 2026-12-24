@@ -3194,7 +3194,7 @@
             <p class="text-[11px] text-[var(--muted-foreground)]">Detail per toko &times; material · DOS = (Stok toko &divide; Sales 60d toko) &times; 60 · Klik baris untuk modal toko</p>
           </div>
           <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto min-w-0">
-            <input id="dosStoreSearch" type="text" placeholder="Cari toko / item (mis. living 18 pro max 512 burgundy)..." class="ctrl w-full sm:w-64" />
+            <input id="dosStoreSearch" type="search" placeholder="Cari toko / item (mis. living 17 256 lavender)..." class="ctrl w-full sm:w-64" />
             <select id="dosStoreSelect" class="ctrl w-full sm:w-56"><option value="ALL">Semua Store</option></select>
             <div class="seg-wrap max-w-full overflow-x-auto no-scrollbar" id="dosStoreModeSwitch">
               <button class="seg-btn active" data-dsmode="HAS_STK">Stok &gt; 0</button>
@@ -3208,6 +3208,16 @@
             <button type="button" id="btnExportDosCsv" class="px-2.5 py-1.5 rounded-full border border-[var(--border)] bg-white text-[11px] font-semibold hover:bg-[var(--secondary)] cursor-pointer">CSV DOS ↓</button>
             <button type="button" class="btn-fs">⛶ Fullscreen</button>
           </div>
+        </div>
+        <!-- 3-Level Inverted-Pyramid Filter: General (Seri) -> Mid (Kapasitas/Varian) -> Specific (Warna/SKU) -->
+        <div id="dosPyrBar" class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/55 p-2 flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-[10.5px] font-bold text-orange-600 dark:text-orange-400 whitespace-nowrap px-1">🔻 Filter Bertingkat:</span>
+          <select id="dosPyrL1" class="ctrl !h-[30px] !text-[11px] flex-1 min-w-[130px] sm:max-w-[200px]" title="Level 1 (General): Pilih Seri / Model"><option value="ALL">1. Semua Seri</option></select>
+          <span class="text-slate-400 font-bold hidden sm:inline">›</span>
+          <select id="dosPyrL2" class="ctrl !h-[30px] !text-[11px] flex-1 min-w-[130px] sm:max-w-[210px] disabled:opacity-50" title="Level 2 (Mid): Pilih Kapasitas / Varian" disabled><option value="ALL">2. Pilih Seri dulu...</option></select>
+          <span class="text-slate-400 font-bold hidden sm:inline">›</span>
+          <select id="dosPyrL3" class="ctrl !h-[30px] !text-[11px] flex-1 min-w-[140px] sm:max-w-[240px] disabled:opacity-50" title="Level 3 (Spesifik): Pilih Warna / SKU" disabled><option value="ALL">3. Pilih Varian dulu...</option></select>
+          <button id="btnDosPyrReset" type="button" class="hidden px-2.5 h-[30px] rounded-full border border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-700 text-[10.5px] font-bold cursor-pointer whitespace-nowrap">✕ Reset</button>
         </div>
         <div id="dosStoreMatMobileWrap" class="mobile-cards-wrap space-y-2"></div>
         <div class="scroll-x desktop-tbl-wrap max-h-[540px]">
@@ -10570,17 +10580,156 @@ const RAW_DATA =
       storeOpts.map((o) => `<option value="${esc(o.sap)}">${esc(o.store)} (${esc(o.sap)}) · DOS ${fDos(o.dos)} (${o.cnt})</option>`).join("");
     $("dosStoreSelect").value = STATE.dosStoreSap;
 
+    const parseDosPyramid = (desc, cat) => {
+      const rawD = String(desc || "").trim();
+      const u = rawD.toUpperCase().replace(/^PO\s+/, "").replace(/^APP\s+/, "").trim();
+      const c = String(cat || "").toUpperCase();
+      // Level 1: General Series / Model
+      let l1 = "Lainnya";
+      if (c.includes("IPHONE") || /^IPHONE\b/.test(u)) {
+        const m = u.match(/IPHONE\s+(DUO|AIR|SE|[0-9]+[A-Z]*)(?:\s+(PRO\s+MAX|PRO|PLUS|MINI|AIR))?/);
+        if (m) {
+          l1 = `iPhone ${m[1]}${m[2] ? " " + m[2].replace(/\s+/g, " ") : ""}`
+            .replace(/\bPRO MAX\b/i, "Pro Max").replace(/\bPRO\b/i, "Pro")
+            .replace(/\bPLUS\b/i, "Plus").replace(/\bMINI\b/i, "Mini")
+            .replace(/\bAIR\b/i, "Air").replace(/\bDUO\b/i, "Duo");
+        } else l1 = "iPhone Lainnya";
+      } else if (c.includes("IPAD") || /^IPAD\b/.test(u)) {
+        if (/IPAD\s+PRO/.test(u)) { const sz = u.match(/\b(11|13)\b/); l1 = sz ? `iPad Pro ${sz[1]}"` : "iPad Pro"; }
+        else if (/IPAD\s+AIR/.test(u)) { const sz = u.match(/\b(11|13)\b/); l1 = sz ? `iPad Air ${sz[1]}"` : "iPad Air"; }
+        else if (/IPAD\s+MINI/.test(u)) l1 = "iPad Mini";
+        else { const g = u.match(/IPAD\s+(\d+|A16)/); l1 = g ? `iPad ${g[1]}` : "iPad"; }
+      } else if (c.includes("MAC") || /\b(MACBOOK|MBA|MBP|IMAC|MAC\s+MINI|MAC\s+STUDIO)\b/.test(u)) {
+        if (/MACBOOK\s+NEO|MB\s+NEO/.test(u)) l1 = "MacBook Neo";
+        else if (/MACBOOK\s+AIR|\bMBA\b/.test(u)) { const sz = u.match(/\b(13|15)\b/); l1 = sz ? `MacBook Air ${sz[1]}"` : "MacBook Air"; }
+        else if (/MACBOOK\s+PRO|\bMBP\b/.test(u)) { const sz = u.match(/\b(14|16)\b/); l1 = sz ? `MacBook Pro ${sz[1]}"` : "MacBook Pro"; }
+        else if (/\bIMAC\b/.test(u)) l1 = "iMac";
+        else if (/MAC\s+MINI/.test(u)) l1 = "Mac Mini";
+        else if (/MAC\s+STUDIO/.test(u)) l1 = "Mac Studio";
+        else l1 = "Mac Lainnya";
+      } else if (c.includes("AIRPOD") || /\b(AIRPOD|BEATS)\b/.test(u)) {
+        if (/AIRPODS?\s+PRO/.test(u)) l1 = "AirPods Pro";
+        else if (/AIRPODS?\s+MAX/.test(u)) l1 = "AirPods Max";
+        else if (/AIRPODS?\s+5/.test(u)) l1 = "AirPods 5";
+        else if (/AIRPODS?\s*\(?4/.test(u)) l1 = "AirPods 4";
+        else if (/BEATS/.test(u)) l1 = "Beats";
+        else l1 = "AirPods Lainnya";
+      } else if (c.includes("WATCH") || /^WATCH\b/.test(u)) {
+        const mu = u.match(/ULTRA\s*([0-9]*)/);
+        const ms = u.match(/\bS(1[0-9]|[7-9])\b/);
+        const mse = u.match(/\bSE\s*([0-9]*)/);
+        if (mu) l1 = `Watch Ultra${mu[1] ? " " + mu[1] : ""}`;
+        else if (ms) l1 = `Watch S${ms[1]}`;
+        else if (mse) l1 = `Watch SE${mse[1] ? " " + mse[1] : ""}`;
+        else l1 = "Apple Watch";
+      } else {
+        const words = rawD.replace(/^APP\s+/i, "").split(/\s+/).filter(Boolean);
+        l1 = words.slice(0, 2).join(" ") || c || "Lainnya";
+      }
+      // Level 2: Capacity / Size / Variant
+      const capM = u.match(/\b(64GB|128GB|256GB|512GB|1TB|2TB|4TB)\b/);
+      const szM = u.match(/\b(38MM|40MM|41MM|42MM|44MM|45MM|46MM|49MM)\b/);
+      const varM = u.match(/\b(ANC|WIFI\+CELL|CELLULAR|WIFI|GPS\+CELL|GPS|USB-C|MAGSAFE)\b/);
+      let l2Tok = capM ? capM[1] : (szM ? szM[1] : (varM ? varM[1] : "Standar"));
+      const l2 = `${l1} ${l2Tok}`;
+      // Level 3: Specific (Color / Full SKU)
+      const l3 = rawD.replace(/^PO\s+/i, "").replace(/^APP\s+/i, "").trim() || l2;
+      return { l1, l2, l2Tok, l3 };
+    };
+
+    if (!STATE.dosPyrL1) STATE.dosPyrL1 = "ALL";
+    if (!STATE.dosPyrL2) STATE.dosPyrL2 = "ALL";
+    if (!STATE.dosPyrL3) STATE.dosPyrL3 = "ALL";
+
+    const basePyrRows = storeMatRows
+      .filter((r) => STATE.dosStoreSap === "ALL" || r.sap === STATE.dosStoreSap)
+      .map((r) => ({ r, pyr: parseDosPyramid(r.desc, r.cat) }));
+
+    // Populate Level 1 (Seri)
+    const l1Map = new Map();
+    for (const { r, pyr } of basePyrRows) {
+      let o = l1Map.get(pyr.l1);
+      if (!o) { o = { k: pyr.l1, stk: 0, cnt: 0 }; l1Map.set(pyr.l1, o); }
+      o.stk += r.stk; o.cnt += 1;
+    }
+    if (STATE.dosPyrL1 !== "ALL" && !l1Map.has(STATE.dosPyrL1)) {
+      STATE.dosPyrL1 = "ALL"; STATE.dosPyrL2 = "ALL"; STATE.dosPyrL3 = "ALL";
+    }
+    const l1Opts = [...l1Map.values()].sort((a, b) => a.k.localeCompare(b.k, undefined, { numeric: true }));
+    if ($("dosPyrL1")) {
+      $("dosPyrL1").innerHTML = `<option value="ALL">1. Semua Seri (${l1Opts.length})</option>` +
+        l1Opts.map((o) => `<option value="${esc(o.k)}">${esc(o.k)} (${fNum(o.stk)} stk · ${o.cnt})</option>`).join("");
+      $("dosPyrL1").value = STATE.dosPyrL1;
+    }
+
+    // Populate Level 2 (Seri + Kapasitas/Varian) cascaded from Level 1
+    const l2Rows = STATE.dosPyrL1 === "ALL" ? [] : basePyrRows.filter(({ pyr }) => pyr.l1 === STATE.dosPyrL1);
+    const l2Map = new Map();
+    for (const { r, pyr } of l2Rows) {
+      let o = l2Map.get(pyr.l2);
+      if (!o) { o = { k: pyr.l2, lbl: pyr.l2, stk: 0, cnt: 0 }; l2Map.set(pyr.l2, o); }
+      o.stk += r.stk; o.cnt += 1;
+    }
+    if (STATE.dosPyrL2 !== "ALL" && !l2Map.has(STATE.dosPyrL2)) {
+      STATE.dosPyrL2 = "ALL"; STATE.dosPyrL3 = "ALL";
+    }
+    const l2Opts = [...l2Map.values()].sort((a, b) => a.k.localeCompare(b.k, undefined, { numeric: true }));
+    if ($("dosPyrL2")) {
+      if (STATE.dosPyrL1 === "ALL") {
+        $("dosPyrL2").disabled = true;
+        $("dosPyrL2").innerHTML = `<option value="ALL">2. Pilih Seri dulu...</option>`;
+      } else {
+        $("dosPyrL2").disabled = false;
+        $("dosPyrL2").innerHTML = `<option value="ALL">2. Semua ${esc(STATE.dosPyrL1)} (${l2Opts.length} varian)</option>` +
+          l2Opts.map((o) => `<option value="${esc(o.k)}">${esc(o.lbl)} (${fNum(o.stk)} stk)</option>`).join("");
+        $("dosPyrL2").value = STATE.dosPyrL2;
+      }
+    }
+
+    // Populate Level 3 (Warna / SKU Spesifik) cascaded from Level 1 + Level 2
+    const l3Rows = (STATE.dosPyrL1 === "ALL")
+      ? []
+      : l2Rows.filter(({ pyr }) => STATE.dosPyrL2 === "ALL" || pyr.l2 === STATE.dosPyrL2);
+    const l3Map = new Map();
+    for (const { r, pyr } of l3Rows) {
+      let o = l3Map.get(pyr.l3);
+      if (!o) { o = { k: pyr.l3, stk: 0, cnt: 0 }; l3Map.set(pyr.l3, o); }
+      o.stk += r.stk; o.cnt += 1;
+    }
+    if (STATE.dosPyrL3 !== "ALL" && !l3Map.has(STATE.dosPyrL3)) STATE.dosPyrL3 = "ALL";
+    const l3Opts = [...l3Map.values()].sort((a, b) => a.k.localeCompare(b.k, undefined, { numeric: true }));
+    if ($("dosPyrL3")) {
+      if (STATE.dosPyrL1 === "ALL") {
+        $("dosPyrL3").disabled = true;
+        $("dosPyrL3").innerHTML = `<option value="ALL">3. Pilih Varian dulu...</option>`;
+      } else {
+        $("dosPyrL3").disabled = false;
+        const l3BaseLbl = STATE.dosPyrL2 !== "ALL" ? STATE.dosPyrL2 : STATE.dosPyrL1;
+        $("dosPyrL3").innerHTML = `<option value="ALL">3. Semua Warna/SKU ${esc(l3BaseLbl)} (${l3Opts.length})</option>` +
+          l3Opts.map((o) => `<option value="${esc(o.k)}">${esc(o.k)} (${fNum(o.stk)} stk)</option>`).join("");
+        $("dosPyrL3").value = STATE.dosPyrL3;
+      }
+    }
+    if ($("btnDosPyrReset")) {
+      $("btnDosPyrReset").classList.toggle("hidden", STATE.dosPyrL1 === "ALL" && STATE.dosPyrL2 === "ALL" && STATE.dosPyrL3 === "ALL");
+    }
+
     const dsq = (STATE.dosStoreSearch || "").trim().toLowerCase();
     const dsTokens = dsq ? dsq.split(/\s+/).filter(Boolean) : [];
-    const scopedStoreRows = storeMatRows.filter((r) => {
-      if (STATE.dosStoreSap !== "ALL" && r.sap !== STATE.dosStoreSap) return false;
-      if (dsTokens.length) {
-        const hay = `${r.store} ${r.sap} ${r.tsh} ${r.reg} ${r.desc} ${r.art} ${r.br || ""} ${r.cat}`.toLowerCase();
-        if (!dsTokens.every((t) => hay.includes(t))) return false;
-      }
-      return true;
-    });
-    const rowCap = (STATE.dosStoreSap === "ALL" && !dsTokens.length) ? 200 : 500;
+    const scopedStoreRows = basePyrRows
+      .filter(({ r, pyr }) => {
+        if (STATE.dosPyrL1 !== "ALL" && pyr.l1 !== STATE.dosPyrL1) return false;
+        if (STATE.dosPyrL2 !== "ALL" && pyr.l2 !== STATE.dosPyrL2) return false;
+        if (STATE.dosPyrL3 !== "ALL" && pyr.l3 !== STATE.dosPyrL3) return false;
+        if (dsTokens.length) {
+          const hay = `${r.store} ${r.sap} ${r.tsh} ${r.reg} ${r.desc} ${r.art} ${r.br || ""} ${r.cat}`.toLowerCase();
+          if (!dsTokens.every((t) => hay.includes(t))) return false;
+        }
+        return true;
+      })
+      .map(({ r }) => r);
+    const hasPyrFilter = STATE.dosPyrL1 !== "ALL" || STATE.dosPyrL2 !== "ALL" || STATE.dosPyrL3 !== "ALL";
+    const rowCap = (STATE.dosStoreSap === "ALL" && !dsTokens.length && !hasPyrFilter) ? 200 : 500;
     const capStoreRows = scopedStoreRows.slice(0, rowCap);
     $("dosStoreMeta").textContent = `${fNum(scopedStoreRows.length)} baris${scopedStoreRows.length > rowCap ? ` (tampil ${rowCap} teratas)` : ""}`;
     $("dosStoreMatBody").innerHTML = capStoreRows.map((r, i) => {
@@ -16971,6 +17120,35 @@ const RAW_DATA =
     $("dosSearch").addEventListener("input", (e) => { STATE.dosSearch = e.target.value; renderDos(getFilteredStores()); });
     $("dosStoreSearch").addEventListener("input", (e) => { STATE.dosStoreSearch = e.target.value; renderDos(getFilteredStores()); });
     $("dosStoreSelect").addEventListener("change", (e) => { STATE.dosStoreSap = e.target.value; renderDos(getFilteredStores()); });
+    if ($("dosPyrL1")) {
+      $("dosPyrL1").addEventListener("change", (e) => {
+        STATE.dosPyrL1 = e.target.value;
+        STATE.dosPyrL2 = "ALL";
+        STATE.dosPyrL3 = "ALL";
+        renderDos(getFilteredStores());
+      });
+    }
+    if ($("dosPyrL2")) {
+      $("dosPyrL2").addEventListener("change", (e) => {
+        STATE.dosPyrL2 = e.target.value;
+        STATE.dosPyrL3 = "ALL";
+        renderDos(getFilteredStores());
+      });
+    }
+    if ($("dosPyrL3")) {
+      $("dosPyrL3").addEventListener("change", (e) => {
+        STATE.dosPyrL3 = e.target.value;
+        renderDos(getFilteredStores());
+      });
+    }
+    if ($("btnDosPyrReset")) {
+      $("btnDosPyrReset").addEventListener("click", () => {
+        STATE.dosPyrL1 = "ALL";
+        STATE.dosPyrL2 = "ALL";
+        STATE.dosPyrL3 = "ALL";
+        renderDos(getFilteredStores());
+      });
+    }
     const bindDosThSort = (sel, attr, stateKey) => {
       document.querySelectorAll(sel).forEach((th) => th.addEventListener("click", () => {
         const k = th.dataset[attr];
