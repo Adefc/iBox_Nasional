@@ -1314,7 +1314,15 @@
     html[data-role="ERO"] #hdrCtrlRow > div:first-child,
     html[data-role="ERO"] #hdrActionBtns,
     html[data-role="ERO"] #idnMapCard,
-    html[data-role="ERO"] #filterStrip { display: none !important; }
+    html[data-role="ERO"] #filterStrip,
+    html[data-role="ERO"] #btnLearnPortalLink,
+    html[data-role="ERO"] #btnLearnShareWa,
+    html[data-role="ERO"] #learnPortalEmbedCard,
+    html[data-role="ERO"] #learnStoreFilter,
+    html[data-role="ERO"] #learnSearch,
+    html[data-role="ERO"] #btnLearnToggleAll,
+    html[data-role="ERO"] #stbReg,
+    html[data-role="ERO"] #stbPdf { display: none !important; }
     html[data-role="ERO"][data-view="mobile"] #tabBarCard { display: none !important; }
     html[data-role="ERO"][data-view="desktop"] #hdrCtrlRow {
       justify-content: flex-start !important;
@@ -4391,7 +4399,7 @@
             <button id="btnSyncLearning" type="button" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer">↻ Sync Live</button>
             <a href="https://salescoach.apple.com/home/resource/T056668A-id_ID" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold">🌱 SEED ↗</a>
             <a href="https://qleap.erajaya.com/e-univ/learning/courses/747" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-bold">📝 QLEAP ↗</a>
-            <a href="https://script.google.com/macros/s/AKfycby4mQxsagk28w1n2H2MKcZP7O4gtp7JXZR5GK0ypR8D1tZ46XlsK5cRqXguT79i8tVd/exec" target="_blank" rel="noopener noreferrer" class="btn-sorvo-primary px-3 py-1 rounded-full text-[11px] font-bold">Portal ↗</a>
+            <a id="btnLearnPortalLink" href="https://script.google.com/macros/s/AKfycby4mQxsagk28w1n2H2MKcZP7O4gtp7JXZR5GK0ypR8D1tZ46XlsK5cRqXguT79i8tVd/exec" target="_blank" rel="noopener noreferrer" class="btn-sorvo-primary px-3 py-1 rounded-full text-[11px] font-bold">Portal ↗</a>
           <button id="btnLearnShareWa" type="button" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm cursor-pointer">📲 Share WA (Belum)</button>
           </div>
         </div>
@@ -4437,7 +4445,7 @@
       </div>
 
       <!-- Optional Collapsible Portal Embed -->
-      <div class="card p-3 space-y-2">
+      <div id="learnPortalEmbedCard" class="card p-3 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-[11px] font-semibold text-[var(--muted-foreground)]">🌐 Portal Asli Dashboard Apple Sales Coach (opsional)</div>
           <div class="flex items-center gap-1.5">
@@ -17139,6 +17147,21 @@ const RAW_DATA =
       });
     }
 
+    const isEroRole = !!(typeof AUTH_SESSION !== "undefined" && AUTH_SESSION && AUTH_SESSION.role === "ERO");
+    if (isEroRole) {
+      const eroNameNorm = String(AUTH_SESSION.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+      const eroCodeDigits = String(AUTH_SESSION.code || "").replace(/\D+/g, "");
+      const eroNikTail = eroCodeDigits.length >= 7 ? eroCodeDigits.slice(-7) : eroCodeDigits;
+      scopedRows = scopedRows.filter((x) => {
+        const xName = String(x.name || "").trim().toLowerCase().replace(/\s+/g, " ");
+        const xNik = String(x.nik || "").replace(/\D+/g, "");
+        if (eroNameNorm && xName === eroNameNorm) return true;
+        if (eroNikTail && xNik && (xNik === eroCodeDigits || xNik.endsWith(eroNikTail) || eroCodeDigits.endsWith(xNik))) return true;
+        if (eroNameNorm && xName && (xName.includes(eroNameNorm) || eroNameNorm.includes(xName))) return true;
+        return false;
+      });
+    }
+
     const totEro = scopedRows.length;
     const doneRows = scopedRows.filter((x) => x.done);
     const belumRows = scopedRows.filter((x) => !x.done);
@@ -17146,9 +17169,11 @@ const RAW_DATA =
     const belumPct = totEro > 0 ? belumRows.length / totEro : 0;
     const quizTitle = isMonthly ? `SEED Monthly (W${lm.week || 51})` : (isOther ? `Kuis Lainnya — NPI Series 2` : `Kuis NPI Series (Des)`);
 
-    const scopeTxt = STATE.store !== "ALL"
-      ? (storeBySap.get(STATE.store)?.n || STATE.store)
-      : (STATE.tsh !== "ALL" ? `TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional iBox"));
+    const scopeTxt = isEroRole
+      ? `${AUTH_SESSION.name || "ERO"} (${AUTH_SESSION.sap || ""})`
+      : (STATE.store !== "ALL"
+        ? (storeBySap.get(STATE.store)?.n || STATE.store)
+        : (STATE.tsh !== "ALL" ? `TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional iBox")));
     if ($("learnScopeSub")) {
       $("learnScopeSub").textContent = `${quizTitle} · Scope: ${scopeTxt} · ${totEro} ERO iBox · Sudah: ${doneRows.length} (${fPct(donePct)}) · Belum: ${belumRows.length} (${fPct(belumPct)})`;
     }
