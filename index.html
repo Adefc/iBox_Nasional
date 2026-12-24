@@ -2084,7 +2084,7 @@
             <div id="hdrMetaRow" class="flex flex-wrap items-center gap-1.5 no-scrollbar">
               <button id="authUserPill" type="button" class="pill bg-orange-500/15 border border-orange-400/35 text-orange-600 dark:text-orange-300 hover:bg-orange-500/25 px-2.5 py-1 sm:py-1.5 font-semibold hidden transition-colors" title="Klik untuk pilih TSH sesuai coverage store"></button>
               <button id="btnQuickRegion" type="button" class="pill bg-indigo-500/15 border border-indigo-400/35 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/25 px-2.5 py-1 sm:py-1.5 font-semibold cursor-pointer hidden transition-colors" title="Klik untuk filter cepat by Region">🗺 Region ▾</button>
-              <span id="dataFreshPill" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 sm:py-1.5 text-[10.5px] font-semibold whitespace-nowrap"></span>
+              <button id="dataFreshPill" type="button" title="Klik untuk detail status 5 file harian" class="hidden pill bg-emerald-500/15 border border-emerald-400/35 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25 px-2 py-1 sm:py-1.5 text-[10px] font-semibold whitespace-nowrap cursor-pointer transition-colors"></button>
               <span id="activeScopePill" class="pill bg-indigo-50 border border-indigo-200/70 text-indigo-700 px-2.5 py-1 sm:py-1.5">All National · 230 STO</span>
               <span id="hdrLivePill" class="pill bg-white/70 border border-white text-slate-600 px-2.5 py-1 sm:py-1.5">
                 <span class="status-dot bg-emerald-500 shrink-0"></span> <span id="liveDataChip">Live Data · 1 Sep – 29 Nov 2026</span>
@@ -2132,12 +2132,6 @@
             </div>
           </div>
 
-          <div id="scopePresetBar" class="flex items-center justify-end w-full">
-            <button id="freshness5Badge" type="button" title="Klik untuk detail status 5 file harian" class="h-[22px] px-2.5 rounded-full text-[10px] font-semibold border border-emerald-300/70 bg-emerald-50/80 text-emerald-800 hover:bg-emerald-100 cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
-              <span id="freshness5Text">5 File: Sales 23 Des · Stock/Gudang/STO/INV 24 Des</span>
-            </button>
-          </div>
           <div id="filterStrip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full min-w-0">
             <select id="fRegion" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua Region (1–6)</option></select>
             <select id="fLob" class="ctrl !h-[30px] !text-[11px]"><option value="ALL">Semua LOB</option></select>
@@ -20337,6 +20331,7 @@ const RAW_DATA =
         }
       };
       if ($("freshness5Badge")) $("freshness5Badge").addEventListener("click", () => { renderFreshness5(); $("freshness5Modal").classList.add("open"); });
+      if ($("dataFreshPill")) $("dataFreshPill").addEventListener("click", () => { renderFreshness5(); $("freshness5Modal").classList.add("open"); });
       if ($("freshness5Close")) $("freshness5Close").addEventListener("click", () => $("freshness5Modal").classList.remove("open"));
       if ($("freshness5Modal")) $("freshness5Modal").addEventListener("click", (e) => { if (e.target === $("freshness5Modal")) $("freshness5Modal").classList.remove("open"); });
 
@@ -20641,7 +20636,7 @@ const RAW_DATA =
         `;
       };
 
-      const renderExecSuite = (filtered, replen) => {
+      const renderExecSuite = (filtered, replen, computedList) => {
         const stores = (filtered && filtered.length) ? filtered : (RAW_DATA.stores || []);
         const nSto = Math.max(1, stores.length);
         const m = RAW_DATA.meta || {};
@@ -20679,12 +20674,42 @@ const RAW_DATA =
         const topUrgent = [...(replen.mutasi || []), ...(replen.gudang || [])].slice(0, 5);
         const scopeLbl = STATE.store !== "ALL" ? STATE.store : (STATE.tsh !== "ALL" ? `Area TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "iBox Nasional"));
 
+        const compArr = (computedList && computedList.length) ? computedList : (typeof getFilteredStores === "function" ? getFilteredStores() : []);
+        const agg = (typeof aggList === "function" && compArr.length) ? aggList(compArr) : null;
+        const totNetC = compArr.reduce((s, x) => s + (x.net || 0), 0);
+        const totTgtC = compArr.reduce((s, x) => s + (x.tgt || 0), 0);
+        const achvPct = totTgtC > 0 ? (totNetC / totTgtC * 100) : null;
+        const wtwPct = (agg && isFinite(agg.w2w)) ? (agg.w2w * 100) : null;
+        const momPct = (agg && agg.novNet > 0) ? ((agg.est / agg.novNet - 1) * 100) : projMom;
+        const fmtSign = (v) => v === null ? "-" : ((v >= 0 ? "+" : "") + v.toFixed(1) + "%");
+        const clrSign = (v) => v === null ? "text-[var(--muted-foreground)]" : (v >= 0 ? "text-emerald-600" : "text-rose-600");
+
         if ($("waDigestHighlights")) {
           $("waDigestHighlights").innerHTML = `
-            <div class="rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">MTD Omzet</div><div class="font-extrabold text-slate-900">${fRpM(decWt)}</div></div>
-            <div class="rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] px-2.5 py-1.5"><div class="text-[10px] text-[var(--muted-foreground)]">AR BT / Op</div><div class="font-extrabold text-slate-900">${decIp ? (decTec/decIp*100).toFixed(1) : 0}% / ${decIp ? (decTel/decIp*100).toFixed(1) : 0}%</div></div>
-            <div class="rounded-xl ${stuckSto.length ? "bg-rose-50 border-rose-200" : "bg-emerald-50 border-emerald-200"} border px-2.5 py-1.5"><div class="text-[10px] ${stuckSto.length ? "text-rose-700" : "text-emerald-700"}">STO Nyangkut &gt;2h</div><div class="font-extrabold ${stuckSto.length ? "text-rose-900" : "text-emerald-900"}">${stuckSto.length} DO</div></div>
-            <div class="rounded-xl bg-indigo-50/70 border border-indigo-200 px-2.5 py-1.5"><div class="text-[10px] text-indigo-700">Aksi Mutasi/BI38</div><div class="font-extrabold text-indigo-900">${(replen.mutasi||[]).length + (replen.gudang||[]).length} SKU</div></div>
+            <button type="button" data-wa-go="matrix" class="text-left rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] hover:border-orange-400 px-2.5 py-1.5 cursor-pointer transition-colors">
+              <div class="flex items-center justify-between gap-1 text-[10px] text-[var(--muted-foreground)]"><span>MTD Omzet</span><span class="text-orange-500 font-bold">↘</span></div>
+              <div class="font-extrabold text-slate-900">${fRpM(agg ? agg.net : decWt)}</div>
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] font-bold mt-0.5 tabular-nums">
+                <span class="text-indigo-600">Tgt ${achvPct !== null ? achvPct.toFixed(1) + "%" : "-"}</span>
+                <span class="${clrSign(wtwPct)}">WtW ${fmtSign(wtwPct)}</span>
+                <span class="${clrSign(momPct)}">MoM ${fmtSign(momPct)}</span>
+              </div>
+            </button>
+            <button type="button" data-wa-go="vas" class="text-left rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] hover:border-orange-400 px-2.5 py-1.5 cursor-pointer transition-colors">
+              <div class="flex items-center justify-between gap-1 text-[10px] text-[var(--muted-foreground)]"><span>AR BT / Op</span><span class="text-orange-500 font-bold">↗</span></div>
+              <div class="font-extrabold text-slate-900">${decIp ? (decTec/decIp*100).toFixed(1) : 0}% / ${decIp ? (decTel/decIp*100).toFixed(1) : 0}%</div>
+              <div class="text-[9.5px] text-[var(--muted-foreground)] mt-0.5">${decTec} BT · ${decTel} Op</div>
+            </button>
+            <button type="button" data-wa-go="stostuck" class="text-left rounded-xl ${stuckSto.length ? "bg-rose-50 border-rose-200 hover:border-rose-400" : "bg-emerald-50 border-emerald-200 hover:border-emerald-400"} border px-2.5 py-1.5 cursor-pointer transition-colors">
+              <div class="flex items-center justify-between gap-1 text-[10px] ${stuckSto.length ? "text-rose-700" : "text-emerald-700"}"><span>STO Nyangkut &gt;2h</span><span class="font-bold">↗</span></div>
+              <div class="font-extrabold ${stuckSto.length ? "text-rose-900" : "text-emerald-900"}">${stuckSto.length} DO</div>
+              <div class="text-[9.5px] ${stuckSto.length ? "text-rose-600" : "text-emerald-600"} mt-0.5">Klik → Menu 10</div>
+            </button>
+            <button type="button" data-wa-go="replen" class="text-left rounded-xl bg-indigo-50/70 border border-indigo-200 hover:border-indigo-400 px-2.5 py-1.5 cursor-pointer transition-colors">
+              <div class="flex items-center justify-between gap-1 text-[10px] text-indigo-700"><span>Aksi Mutasi/BI38</span><span class="font-bold">↗</span></div>
+              <div class="font-extrabold text-indigo-900">${(replen.mutasi||[]).length + (replen.gudang||[]).length} SKU</div>
+              <div class="text-[9.5px] text-indigo-600 mt-0.5">Klik → Rencana Stok</div>
+            </button>
           `;
         }
         const waLines = [
@@ -20709,6 +20734,33 @@ const RAW_DATA =
         if ($("waBriefingPreview")) $("waBriefingPreview").textContent = SUITE.lastWaText;
       };
       if ($("btnToggleWaPreview")) $("btnToggleWaPreview").addEventListener("click", () => $("waBriefingPreview").classList.toggle("hidden"));
+      if ($("waDigestHighlights")) $("waDigestHighlights").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-wa-go]"); if (!b) return;
+        const go = b.dataset.waGo;
+        const goTab = (tid) => {
+          if (typeof openTabById === "function") openTabById(tid);
+          else { const t = document.querySelector(`[data-tab="${tid}"]`); if (t) t.click(); }
+        };
+        if (go === "matrix") {
+          const target = ($("matrixBody") && $("matrixBody").closest(".card")) || $("matrixLevelSwitch") || $("matrixBody");
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (go === "stostuck") {
+          STATE.stoInStatus = "GI";
+          if ($("stoInStatus")) $("stoInStatus").value = "GI";
+          goTab("dos");
+          setTimeout(() => {
+            const el = ($("stoInStuckAlert") && !$("stoInStuckAlert").classList.contains("hidden")) ? $("stoInStuckAlert") : $("stoInSection");
+            if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 180);
+        } else if (go === "replen") {
+          goTab("dos");
+          setTimeout(() => {
+            if ($("smartReplenCard")) $("smartReplenCard").scrollIntoView({ behavior: "smooth", block: "start" });
+          }, 180);
+        } else if (go === "vas") {
+          goTab("vas");
+        }
+      });
       if ($("btnCopyWaBriefing")) $("btnCopyWaBriefing").addEventListener("click", () => { if (!SUITE.lastWaText && typeof window.renderUpgradesSuite === "function") window.renderUpgradesSuite(getFilteredStores()); copyTextSafe(SUITE.lastWaText, $("btnCopyWaBriefing"), "✓ Briefing Tersalin!"); });
       document.querySelectorAll(".rr-btn").forEach((b) => {
         b.addEventListener("click", () => {
@@ -20828,7 +20880,7 @@ const RAW_DATA =
         syncPresetHighlight();
         const replen = renderSmartReplen(rawStores);
         renderStoInSla(rawStores);
-        renderExecSuite(rawStores, replen);
+        renderExecSuite(rawStores, replen, filtered);
         renderOppLoss(rawStores);
         renderEroTierGap(rawStores);
       };
