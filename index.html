@@ -21181,6 +21181,8 @@ const RAW_DATA =
             if (sKey === "l3m") return r.l3m || 0;
             if (sKey === "wtw") return r.wtw === null || r.wtw === undefined ? (dir === -1 ? -1e9 : 1e9) : r.wtw;
             if (sKey === "mom") return r.mom === null || r.mom === undefined ? (dir === -1 ? -1e9 : 1e9) : r.mom;
+            if (sKey === "yoy") return r.yoy === null || r.yoy === undefined ? (dir === -1 ? -1e9 : 1e9) : r.yoy;
+            if (sKey === "ytd") return r.ytd === null || r.ytd === undefined ? (dir === -1 ? -1e9 : 1e9) : r.ytd;
             if (sKey === "stk") return r.stk || 0;
             if (sKey === "dos") return r.dos === null || r.dos === undefined ? (dir === -1 ? -1 : 1e9) : r.dos;
             return r.d || 0;
@@ -21195,6 +21197,47 @@ const RAW_DATA =
           const active = (SUITE.fsSort === col) || (col === "d" && SUITE.fsSort === "des");
           const arrow = active ? (SUITE.fsSortDir === -1 ? " ▼" : " ▲") : "";
           return `<th data-fssortcol="${col}" class="py-2 px-1.5 ${align} ${extra} cursor-pointer select-none hover:text-orange-600 transition-colors ${active ? "text-orange-600 font-extrabold" : ""}">${lbl}${arrow}</th>`;
+        };
+
+        const r4Stores = (RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores) || {};
+        const c5ToPilIdx = { IPHONE: 0, IPAD: 1, MAC: 2, AIRPODS: 7, WATCH: 8 };
+        const calcCatHistPct = (c5k, sapsSet) => {
+          const pi = c5ToPilIdx[c5k];
+          if (pi === undefined) return { yoy: null, ytd: null };
+          let qNov = 0, qNov25 = 0, qYtd26 = 0, qYtd25 = 0;
+          for (const sap of sapsSet) {
+            const hs = r4Stores[sap];
+            if (!hs || !hs.pil || !hs.pil[pi]) continue;
+            const p = hs.pil[pi];
+            qNov += (p[6] || 0); qNov25 += (p[9] || 0);
+            qYtd26 += (p[10] || 0); qYtd25 += (p[11] || 0);
+          }
+          return {
+            yoy: qNov25 > 0 ? ((qNov / qNov25 - 1) * 100) : null,
+            ytd: qYtd25 > 0 ? ((qYtd26 / qYtd25 - 1) * 100) : null
+          };
+        };
+        const calcStoreHistPct = (sap, c5k) => {
+          const hs = r4Stores[sap];
+          if (!hs) return { yoy: null, ytd: null };
+          if (c5k && c5k !== "ALL" && c5ToPilIdx[c5k] !== undefined && hs.pil && hs.pil[c5ToPilIdx[c5k]]) {
+            const p = hs.pil[c5ToPilIdx[c5k]];
+            return {
+              yoy: (p[9] || 0) > 0 ? (((p[6] || 0) / p[9] - 1) * 100) : null,
+              ytd: (p[11] || 0) > 0 ? (((p[10] || 0) / p[11] - 1) * 100) : null
+            };
+          }
+          const mx = hs.mEx || [];
+          if (mx.length >= 23) {
+            const nov25 = mx[10] || 0, nov26 = mx[22] || 0;
+            let y25 = 0, y26 = 0;
+            for (let i = 0; i < 11; i++) { y25 += (mx[i] || 0); y26 += (mx[12 + i] || 0); }
+            return {
+              yoy: nov25 > 0 ? ((nov26 / nov25 - 1) * 100) : null,
+              ytd: y25 > 0 ? ((y26 / y25 - 1) * 100) : null
+            };
+          }
+          return { yoy: null, ytd: null };
         };
 
         if (view === "cat") {
@@ -21230,12 +21273,13 @@ const RAW_DATA =
             const mom = g.n > 0 ? ((estD / g.n - 1) * 100) : null;
             const wtw = g.wPrev > 0 ? (((g.wCur * wScaleUse) / g.wPrev - 1) * 100) : null;
             const dos = l3m > 0 ? (g.stk / (l3m / days60)) : null;
-            return { ...g, l3m, estD, mom, wtw, dos };
+            const hp = calcCatHistPct(g.key, scopeSaps);
+            return { ...g, l3m, estD, mom, wtw, yoy: hp.yoy, ytd: hp.ytd, dos };
           });
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 Demand Device Apple — By Category (${isAde ? "Area Ade 11S" : "Nasional"})`;
           if ($("skuFsMeta")) $("skuFsMeta").textContent = `Klik baris kategori untuk bedah By SKU Storage`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Kategori","text-left","min-w-[125px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Kategori","text-left","min-w-[125px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.map((r, i) => `
             <tr data-drill-cat="${r.key}" class="hover:bg-orange-50/70 cursor-pointer">
               <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21246,6 +21290,8 @@ const RAW_DATA =
               <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.wtw)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
+              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td>
+              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.ytd)}</td>
               <td class="py-2 px-1.5 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right">${fDos(r.stk, r.dos)}</td>
             </tr>
@@ -21291,12 +21337,12 @@ const RAW_DATA =
             const mom = g.n > 0 ? ((estD / g.n - 1) * 100) : null;
             const wtw = g.wPrev > 0 ? (((g.wCur * wScaleUse) / g.wPrev - 1) * 100) : null;
             const dos = l3m > 0 ? (g.stk / (l3m / days60)) : (g.d > 0 ? g.stk / (g.d / decDays) : null);
-            rows.push({ ...g, l3m, estD, mom, wtw, dos });
+            rows.push({ ...g, l3m, estD, mom, wtw, yoy: null, ytd: null, dos });
           });
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 By SKU Storage — ${selCat === "ALL" ? "Semua 5 Kategori" : selCat} (${isAde ? "Area Ade 11S" : "Nasional"})`;
           if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · Klik baris SKU untuk bedah By Store`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[160px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[160px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.length ? rows.map((r, i) => `
             <tr data-drill-sku="${esc(r.grp)}" class="hover:bg-orange-50/70 cursor-pointer">
               <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21307,10 +21353,12 @@ const RAW_DATA =
               <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.wtw)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
+              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td>
+              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.ytd)}</td>
               <td class="py-2 px-1.5 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right">${fDos(r.stk, r.dos)}</td>
             </tr>
-          `).join("") : `<tr><td colspan="10" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada SKU Storage yang cocok.</td></tr>`;
+          `).join("") : `<tr><td colspan="12" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada SKU Storage yang cocok.</td></tr>`;
           return;
         }
 
@@ -21333,13 +21381,14 @@ const RAW_DATA =
           const estD = d * (decMonth / Math.max(1, decDays));
           const mom = n > 0 ? ((estD / n - 1) * 100) : null;
           const dos = l3m > 0 ? (stk / (l3m / days60)) : (d > 0 ? stk / (d / decDays) : null);
-          rows.push({ sap, stName, tsh: st.tsh || "-", o, n, d, estD, l3m, mom, wtw: null, stk, dos });
+          const hp = SUITE.fsSkuFilter ? { yoy: null, ytd: null } : calcStoreHistPct(sap, selCat);
+          rows.push({ sap, stName, tsh: st.tsh || "-", o, n, d, estD, l3m, mom, wtw: null, yoy: hp.yoy, ytd: hp.ytd, stk, dos });
         }
         sortRows(rows);
         const subLbl = SUITE.fsSkuFilter ? SUITE.fsSkuFilter : (selCat === "ALL" ? "Semua 5 Kategori" : selCat);
         if ($("skuFsTitle")) $("skuFsTitle").textContent = `🏪 By Store — ${subLbl} (${isAde ? "Area Ade 11S" : "Nasional"})`;
         if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} store · Okt · Nov · Des (Est) · L3M · MoM% · Stok & DOS`;
-        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Store","text-left","min-w-[150px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Store","text-left","min-w-[150px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
         tbody.innerHTML = rows.length ? rows.map((r, i) => `
           <tr class="hover:bg-[var(--secondary)]/50">
             <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21349,10 +21398,12 @@ const RAW_DATA =
             <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
             <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
+            <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td>
+            <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.ytd)}</td>
             <td class="py-2 px-1.5 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right">${fDos(r.stk, r.dos)}</td>
           </tr>
-        `).join("") : `<tr><td colspan="9" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data store yang cocok.</td></tr>`;
+        `).join("") : `<tr><td colspan="11" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data store yang cocok.</td></tr>`;
       };
 
       const openSkuFsModal = (catKey, viewMode) => {
