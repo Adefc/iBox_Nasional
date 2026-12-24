@@ -455,7 +455,7 @@
       box-shadow: 0 6px 16px -4px rgba(255, 140, 66, 0.55);
     }
     .status-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
-    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable, table thead th { cursor: pointer; user-select: none; }
     th.sortable:hover { color: var(--foreground); }
     .scroll-x { overflow-x: auto; overflow-y: auto; max-width: 100%; padding-left: 0 !important; padding-right: 0 !important; }
     .scroll-x > table { border-collapse: separate; border-spacing: 0; }
@@ -4625,7 +4625,10 @@
           <h3 id="skuFsTitle" class="text-sm font-extrabold text-slate-900 truncate">📊 Demand Device Apple — By SKU</h3>
           <p id="skuFsMeta" class="text-[10.5px] text-[var(--muted-foreground)] truncate">Okt · Nov · Des (Est) · L3M · WtW% · MoM% · Stok &amp; DOS</p>
         </div>
-        <button id="skuFsClose" type="button" class="px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer shrink-0">✕ Tutup</button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnCapSkuFs" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white cursor-pointer shrink-0">📸 Capture HD</button>
+          <button id="skuFsClose" type="button" class="px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer shrink-0">✕ Tutup</button>
+        </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-1.5">
         <div class="flex items-center gap-1" id="skuFsViewWrap">
@@ -20944,7 +20947,8 @@ const RAW_DATA =
       SUITE.fsView = "sku";
       SUITE.fsScope = "ADE";
       SUITE.fsCat = "IPHONE";
-      SUITE.fsSort = "des";
+      SUITE.fsSort = "d";
+      SUITE.fsSortDir = -1; // -1 = Desc (1st click), 1 = Asc (2nd click)
       SUITE.fsSkuFilter = "";
       const normSkuStorage = (desc, cat) => {
         let u = String(desc || "").toUpperCase().replace(/\s+/g, " ").trim().replace(/^APP\s+/, "");
@@ -21020,13 +21024,30 @@ const RAW_DATA =
         const wScaleUse = (sampleLen >= expectedFullLen && Number(m.wCurDays || 7) < 7) ? (7 / Number(m.wCurDays || 7)) : 1;
 
         const sortRows = (rows) => {
-          const sKey = SUITE.fsSort || "des";
+          const sKey = SUITE.fsSort || "d";
+          const dir = SUITE.fsSortDir || -1; // -1 = Desc, 1 = Asc
+          const getVal = (r) => {
+            if (sKey === "name") return String(r.grp || r.stName || r.name || "");
+            if (sKey === "o") return r.o || 0;
+            if (sKey === "n") return r.n || 0;
+            if (sKey === "d" || sKey === "des") return r.d || 0;
+            if (sKey === "l3m") return r.l3m || 0;
+            if (sKey === "wtw") return r.wtw === null || r.wtw === undefined ? (dir === -1 ? -1e9 : 1e9) : r.wtw;
+            if (sKey === "mom") return r.mom === null || r.mom === undefined ? (dir === -1 ? -1e9 : 1e9) : r.mom;
+            if (sKey === "stk") return r.stk || 0;
+            if (sKey === "dos") return r.dos === null || r.dos === undefined ? (dir === -1 ? -1 : 1e9) : r.dos;
+            return r.d || 0;
+          };
           rows.sort((a, b) => {
-            if (sKey === "dos") return ((a.dos ?? 99999) - (b.dos ?? 99999)) || (b.l3m - a.l3m);
-            if (sKey === "mom") return ((b.mom ?? -9999) - (a.mom ?? -9999)) || (b.d - a.d);
-            if (sKey === "wtw") return ((b.wtw ?? -9999) - (a.wtw ?? -9999)) || (b.d - a.d);
-            return (b.d - a.d) || (b.l3m - a.l3m);
+            const va = getVal(a), vb = getVal(b);
+            if (typeof va === "string") return dir * va.localeCompare(vb);
+            return dir * (va - vb) || ((b.d || 0) - (a.d || 0));
           });
+        };
+        const thSort = (col, lbl, align = "text-right", extra = "") => {
+          const active = (SUITE.fsSort === col) || (col === "d" && SUITE.fsSort === "des");
+          const arrow = active ? (SUITE.fsSortDir === -1 ? " ▼" : " ▲") : "";
+          return `<th data-fssortcol="${col}" class="py-2 px-1.5 ${align} ${extra} cursor-pointer select-none hover:text-orange-600 transition-colors ${active ? "text-orange-600 font-extrabold" : ""}">${lbl}${arrow}</th>`;
         };
 
         if (view === "cat") {
@@ -21067,7 +21088,7 @@ const RAW_DATA =
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 Demand Device Apple — By Category (${isAde ? "Area Ade 11S" : "Nasional"})`;
           if ($("skuFsMeta")) $("skuFsMeta").textContent = `Klik baris kategori untuk bedah By SKU Storage`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th><th class="py-2 px-1.5 min-w-[120px]">Kategori</th><th class="py-2 px-1.5 text-right">Okt</th><th class="py-2 px-1.5 text-right">Nov</th><th class="py-2 px-1.5 text-right">Des (Est)</th><th class="py-2 px-1.5 text-right">L3M</th><th class="py-2 px-1.5 text-right">WtW%</th><th class="py-2 px-1.5 text-right">MoM%</th><th class="py-2 px-1.5 text-right">Stok</th><th class="py-2 px-1.5 text-right">DOS</th></tr>`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th>${thSort("name","Kategori","text-left","min-w-[120px]")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.map((r, i) => `
             <tr data-drill-cat="${r.key}" class="hover:bg-orange-50/70 cursor-pointer">
               <td class="py-2 px-1.5 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21128,7 +21149,7 @@ const RAW_DATA =
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 By SKU Storage — ${selCat === "ALL" ? "Semua 5 Kategori" : selCat} (${isAde ? "Area Ade 11S" : "Nasional"})`;
           if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · Klik baris SKU untuk bedah By Store`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th><th class="py-2 px-1.5 min-w-[155px]">SKU Storage (Klik → By Store)</th><th class="py-2 px-1.5 text-right">Okt</th><th class="py-2 px-1.5 text-right">Nov</th><th class="py-2 px-1.5 text-right">Des (Est)</th><th class="py-2 px-1.5 text-right">L3M</th><th class="py-2 px-1.5 text-right">WtW%</th><th class="py-2 px-1.5 text-right">MoM%</th><th class="py-2 px-1.5 text-right">Stok</th><th class="py-2 px-1.5 text-right">DOS</th></tr>`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[155px]")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.length ? rows.map((r, i) => `
             <tr data-drill-sku="${esc(r.grp)}" class="hover:bg-orange-50/70 cursor-pointer">
               <td class="py-2 px-1.5 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21171,7 +21192,7 @@ const RAW_DATA =
         const subLbl = SUITE.fsSkuFilter ? SUITE.fsSkuFilter : (selCat === "ALL" ? "Semua 5 Kategori" : selCat);
         if ($("skuFsTitle")) $("skuFsTitle").textContent = `🏪 By Store — ${subLbl} (${isAde ? "Area Ade 11S" : "Nasional"})`;
         if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} store · Okt · Nov · Des (Est) · L3M · MoM% · Stok & DOS`;
-        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th><th class="py-2 px-1.5 min-w-[145px]">Store</th><th class="py-2 px-1.5 text-right">Okt</th><th class="py-2 px-1.5 text-right">Nov</th><th class="py-2 px-1.5 text-right">Des (Est)</th><th class="py-2 px-1.5 text-right">L3M</th><th class="py-2 px-1.5 text-right">MoM%</th><th class="py-2 px-1.5 text-right">Stok</th><th class="py-2 px-1.5 text-right">DOS</th></tr>`;
+        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th>${thSort("name","Store","text-left","min-w-[145px]")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
         tbody.innerHTML = rows.length ? rows.map((r, i) => `
           <tr class="hover:bg-[var(--secondary)]/50">
             <td class="py-2 px-1.5 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21207,7 +21228,114 @@ const RAW_DATA =
       document.querySelectorAll(".skufs-view").forEach((b) => b.addEventListener("click", () => { SUITE.fsView = b.dataset.fsview; if (SUITE.fsView !== "store") SUITE.fsSkuFilter = ""; renderSkuFsTable(); }));
       document.querySelectorAll(".skufs-scope").forEach((b) => b.addEventListener("click", () => { SUITE.fsScope = b.dataset.fsscope; renderSkuFsTable(); }));
       document.querySelectorAll(".skufs-cat").forEach((b) => b.addEventListener("click", () => { SUITE.fsCat = b.dataset.fscat; SUITE.fsSkuFilter = ""; renderSkuFsTable(); }));
-      document.querySelectorAll(".skufs-sort").forEach((b) => b.addEventListener("click", () => { SUITE.fsSort = b.dataset.fssort; renderSkuFsTable(); }));
+      document.querySelectorAll(".skufs-sort").forEach((b) => b.addEventListener("click", () => {
+        const k = b.dataset.fssort === "des" ? "d" : b.dataset.fssort;
+        if (SUITE.fsSort === k) SUITE.fsSortDir = -SUITE.fsSortDir;
+        else { SUITE.fsSort = k; SUITE.fsSortDir = -1; }
+        renderSkuFsTable();
+      }));
+      if ($("skuFsHead")) $("skuFsHead").addEventListener("click", (e) => {
+        const th = e.target.closest("th[data-fssortcol]");
+        if (!th) return;
+        const col = th.dataset.fssortcol;
+        if (SUITE.fsSort === col) SUITE.fsSortDir = -SUITE.fsSortDir;
+        else { SUITE.fsSort = col; SUITE.fsSortDir = -1; }
+        renderSkuFsTable();
+      });
+      if ($("btnCapSkuFs")) $("btnCapSkuFs").addEventListener("click", () => {
+        if (typeof window.captureCardHD === "function" && fsModalEl) {
+          window.captureCardHD(fsModalEl, $("btnCapSkuFs"));
+        }
+      });
+
+      // --- UNIVERSAL AUTO-SORTABLE TABLE ENGINE FOR ALL DASHBOARD TABLES ---
+      // Any <thead><th> without an existing custom sort attribute becomes clickable: 1st click = Descending (▼), 2nd click = Ascending (▲)
+      const parseCellSortVal = (td) => {
+        const raw = (td ? td.textContent : "").replace(/\s+/g, " ").trim();
+        if (!raw || raw === "-" || raw === "—") return { type: "empty", v: 0 };
+        const up = raw.toUpperCase();
+        if (up.includes("KOSONG")) return { type: "num", v: 0 };
+        if (up === "∞") return { type: "num", v: 1e12 };
+        // Match leading number with optional Rp / +/- / M / Jt / K / % / h
+        const mRp = raw.match(/([-+]?\d+(?:[.,]\d+)?)\s*(M|Jt|K)/i);
+        if (mRp) {
+          let n = parseFloat(mRp[1].replace(",", "."));
+          const u = mRp[2].toUpperCase();
+          if (u === "M") n *= 1e9; else if (u === "JT") n *= 1e6; else if (u === "K") n *= 1e3;
+          return { type: "num", v: n };
+        }
+        const mPct = raw.match(/([-+]?\d+(?:[.,]\d+)?)\s*%/);
+        if (mPct) return { type: "num", v: parseFloat(mPct[1].replace(",", ".")) };
+        const mDos = raw.match(/([-+]?\d+(?:[.,]\d+)?)\s*h/i);
+        if (mDos) return { type: "num", v: parseFloat(mDos[1].replace(",", ".")) };
+        const mDate = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (mDate) return { type: "str", v: mDate[1] };
+        // Pure Indonesian integer/decimal (e.g. "1.193", "Rp 584.992", "+5 u", "387 (522)")
+        const mNum = raw.match(/^Rp\.?\s*([-+]?[\d.]+(?:,\d+)?)|^([-+]?[\d.]+(?:,\d+)?)(?:\s*(?:u|pcs|tx|DO|SKU|\(|$))/i);
+        if (mNum) {
+          const s = (mNum[1] || mNum[2] || "").replace(/\./g, "").replace(",", ".");
+          const n = parseFloat(s);
+          if (isFinite(n)) return { type: "num", v: n };
+        }
+        return { type: "str", v: raw.toLowerCase() };
+      };
+      document.addEventListener("click", (e) => {
+        const th = e.target.closest("table thead th");
+        if (!th) return;
+        // Skip if this header already has a custom dashboard sort attribute or is "#" index col
+        const attrs = Array.from(th.attributes).map((a) => a.name);
+        if (attrs.some((n) => n.startsWith("data-") && n.includes("sort"))) return;
+        const txt = (th.textContent || "").replace(/[▲▼]/g, "").trim();
+        if (!txt || txt === "#" || txt.toLowerCase() === "no") return;
+        const table = th.closest("table");
+        const tbody = table && table.tBodies && table.tBodies[0];
+        if (!tbody || tbody.rows.length < 2) return;
+        const trHead = th.parentElement;
+        const colIdx = Array.from(trHead.children).indexOf(th);
+        if (colIdx < 0) return;
+
+        // 1st click = Descending (-1), 2nd click = Ascending (1)
+        const curDir = th.dataset.autoSortDir === "-1" ? 1 : -1;
+        Array.from(trHead.children).forEach((h) => {
+          delete h.dataset.autoSortDir;
+          const sp = h.querySelector(".auto-sort-ind");
+          if (sp) sp.remove();
+        });
+        th.dataset.autoSortDir = String(curDir);
+        const ind = document.createElement("span");
+        ind.className = "auto-sort-ind text-orange-600 ml-0.5 font-extrabold";
+        ind.textContent = curDir === -1 ? "▼" : "▲";
+        th.appendChild(ind);
+
+        const rows = Array.from(tbody.rows);
+        // Keep any Grand Total / Total summary rows pinned at top or bottom
+        const pinnedTop = [], sortable = [], pinnedBot = [];
+        rows.forEach((r, idx) => {
+          const rt = (r.textContent || "").toLowerCase();
+          if (r.dataset.pin === "top" || (idx === 0 && (rt.includes("grand total") || rt.startsWith("total")))) pinnedTop.push(r);
+          else if (r.dataset.pin === "bottom" || (idx === rows.length - 1 && (rt.includes("grand total") || rt.trim().startsWith("total")))) pinnedBot.push(r);
+          else sortable.push(r);
+        });
+        sortable.sort((ra, rb) => {
+          const va = parseCellSortVal(ra.cells[colIdx]);
+          const vb = parseCellSortVal(rb.cells[colIdx]);
+          if (va.type === "empty" && vb.type === "empty") return 0;
+          if (va.type === "empty") return 1;
+          if (vb.type === "empty") return -1;
+          if (va.type === "num" && vb.type === "num") return curDir * (va.v - vb.v);
+          return curDir * String(va.v).localeCompare(String(vb.v));
+        });
+        const firstThTxt = (trHead.children[0] && trHead.children[0].textContent || "").trim();
+        const renum = firstThTxt === "#" || firstThTxt.toLowerCase() === "no";
+        const frag = document.createDocumentFragment();
+        pinnedTop.forEach((r) => frag.appendChild(r));
+        sortable.forEach((r, i) => {
+          if (renum && r.cells[0] && /^\d+$/.test((r.cells[0].textContent || "").trim())) r.cells[0].textContent = String(i + 1);
+          frag.appendChild(r);
+        });
+        pinnedBot.forEach((r) => frag.appendChild(r));
+        tbody.appendChild(frag);
+      });
       if ($("skuFsBody")) $("skuFsBody").addEventListener("click", (e) => {
         const trCat = e.target.closest("tr[data-drill-cat]");
         if (trCat) { SUITE.fsCat = trCat.dataset.drillCat; SUITE.fsView = "sku"; SUITE.fsSkuFilter = ""; renderSkuFsTable(); return; }
