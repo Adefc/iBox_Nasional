@@ -2250,7 +2250,7 @@
                 </div>
               </div>
               <div id="rrTargetBtns" class="flex items-center gap-1 shrink-0">
-                <button type="button" data-rr="est" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Est</button>
+                <button id="rrBtnEst" type="button" data-rr="est" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Est%</button>
                 <button type="button" data-rr="100" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-orange-400 bg-orange-500 text-white cursor-pointer">100%</button>
                 <button type="button" data-rr="110" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">110%</button>
                 <button type="button" data-rr="120" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">120%</button>
@@ -20660,7 +20660,8 @@ const RAW_DATA =
         const curDailyNet = _totNet / decDays;
         const estTgtNow = _totTgt > 0 ? ((curDailyNet * decMonth) / _totTgt * 100) : null;
         const isSameEst = String(SUITE.rrPct) === "est";
-        const rrLabel = isSameEst ? `Est ${estTgtNow !== null ? estTgtNow.toFixed(1) + "%" : "Sama"}` : `${SUITE.rrPct}% Tgt`;
+        if ($("rrBtnEst")) $("rrBtnEst").textContent = estTgtNow !== null ? `${estTgtNow.toFixed(1)}%` : "Est%";
+        const rrLabel = isSameEst ? `${estTgtNow !== null ? estTgtNow.toFixed(1) + "%" : "Est%"} Tgt` : `${SUITE.rrPct}% Tgt`;
         const targetGoal = isSameEst ? (curDailyNet * decMonth) : (_totTgt > 0 ? (_totTgt * (Number(SUITE.rrPct) / 100)) : (novWt * (Number(SUITE.rrPct) / 100)));
         const gapWt = Math.max(0, targetGoal - _totNet);
         const needDailyWt = gapWt / daysLeft;
