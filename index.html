@@ -1306,32 +1306,65 @@
     html[data-view="mobile"]:not(.mob-filters-open) #filterStrip,
     html[data-view="mobile"]:not(.mob-filters-open) #reconBar,
     html[data-view="mobile"]:not(.mob-filters-open) #idnMapCard { display: none !important; }
-    /* ERO Access: show all 7 menus directly without bottom-dock collapse */
-    html[data-role="ERO"] #tabBarCard { display: flex !important; flex-wrap: wrap !important; padding: 8px !important; }
+    /* ERO Access: clean top header + use floating bottom dock on mobile (same as SL & TSH) */
     html[data-role="ERO"] #tabBarCard [aria-hidden="true"],
     html[data-role="ERO"] #tabBarCard .ux-tab-pill { display: none !important; }
     html[data-role="ERO"] #tabBarCard #tabHint { display: none !important; }
-    html[data-role="ERO"] #mobileBottomDock,
-    html[data-role="ERO"] #mobMenuSheet,
     html[data-role="ERO"] #btnMobFilterToggle { display: none !important; }
-    html[data-role="ERO"][data-view="mobile"] #tabBarCard [role="tablist"] {
+    html[data-role="ERO"] #hdrCtrlRow > div:first-child,
+    html[data-role="ERO"] #hdrActionBtns { display: none !important; }
+    html[data-role="ERO"][data-view="mobile"] #tabBarCard { display: none !important; }
+    html[data-role="ERO"][data-view="desktop"] #tabBarCard { display: flex !important; flex-wrap: wrap !important; padding: 8px !important; }
+    html[data-role="ERO"][data-view="mobile"] #hdrMetaRow {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 4px !important;
+      width: 100% !important;
+      overflow: hidden !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] #hdrMetaRow #authUserPill {
+      max-width: 44% !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+      flex-shrink: 1 !important;
+      font-size: 9.5px !important;
+      padding: 3px 7px !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] #hdrMetaRow #dataFreshPill {
+      flex-shrink: 0 !important;
+      font-size: 9.5px !important;
+      padding: 3px 7px !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] #hdrMetaRow #activeScopePill {
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+      font-size: 9.5px !important;
+      padding: 3px 7px !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] #hdrToolRow {
       display: grid !important;
       grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       gap: 6px !important;
       width: 100% !important;
-      overflow: visible !important;
     }
-    html[data-role="ERO"][data-view="mobile"] #tabBarCard .nav-pill {
-      text-align: left !important;
-      padding: 8px 10px !important;
-      font-size: 11.5px !important;
-      white-space: nowrap !important;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      color: var(--foreground) !important;
-      background: var(--card) !important;
-      border: 1px solid var(--border) !important;
-      border-radius: 10px !important;
+    html[data-role="ERO"][data-view="mobile"] #hdrToolRow > button {
+      width: 100% !important;
+      justify-content: center !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] #hdrCtrlRow {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    html[data-role="ERO"][data-view="mobile"] #hdrCtrlRow #taxSwitch,
+    html[data-role="ERO"][data-view="mobile"] #hdrCtrlRow #periodSwitch {
+      width: 100% !important;
     }
     html[data-role="ERO"] #tabBarCard .nav-pill.active,
     html[data-role="ERO"] #tabBarCard .ux-tab-host.ux-pill-ready > .nav-pill.active {
@@ -1341,8 +1374,6 @@
       box-shadow: 0 6px 16px -4px rgba(255, 140, 66, 0.55) !important;
       font-weight: 700 !important;
     }
-    html[data-role="ERO"][data-view="mobile"] body { padding-bottom: 24px !important; }
-    html[data-role="ERO"][data-view="mobile"] #btnBackToTop { bottom: 18px !important; }
     /* Clean Mobile View grid enforcement for analysis card boxes (prevents 4/5/6-col cramping on 980px PWA viewport) */
     html[data-view="mobile"] .ero-kpi-grid,
     html[data-view="mobile"] .ero-cat-grid,
@@ -4436,9 +4467,21 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>
         <span>Stock DOS</span>
       </button>
+      <button type="button" class="mob-dock-btn nav-pill-sync hidden ero-only-dock" data-tab="skustaff" style="display:none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Saya</span>
+      </button>
+      <button type="button" class="mob-dock-btn nav-pill-sync hidden ero-only-dock" data-tab="promoibox" style="display:none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+        <span>Promo</span>
+      </button>
       <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="ranktec">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
         <span>Rank ERO</span>
+      </button>
+      <button type="button" class="mob-dock-btn nav-pill-sync hidden ero-only-dock" data-tab="learning" style="display:none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+        <span>Kuis</span>
       </button>
       <button type="button" id="btnMobAllMenu" class="mob-dock-btn" aria-label="Semua Menu">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
@@ -19733,6 +19776,7 @@ const RAW_DATA =
         const isSosmed = sess.role === "SOSMED";
         const SOSMED_ALLOWED_TABS = new Set(["promoibox", "competitor"]);
         const eroDesk = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO", learning: "7. Learning & Kuis" };
+        const eroMob = { skustaff: "Saya", promoibox: "Promo", ranktec: "Rank ERO", learning: "Kuis" };
         const boltDesk = { bolttech: "1. Bolttech", ranktec: "2. Ranking Bolttech" };
         const boltMob = { bolttech: "1. Bolttech", ranktec: "2. Rank Bolttech" };
         const sosmedDesk = { competitor: "1. Menu Kompetitor", promoibox: "2. Menu Promo iBox" };
@@ -19741,13 +19785,15 @@ const RAW_DATA =
           const t = el.getAttribute("data-tab");
           const hide = el.classList.contains("sl-only-dock")
             ? !isSl
-            : ((isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t)) || (isSl && (t === "rank" || t === "top10")));
+            : (el.classList.contains("ero-only-dock")
+              ? !isEro
+              : ((isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t)) || (isSl && (t === "rank" || t === "top10"))));
           el.classList.toggle("hidden", hide);
           el.style.display = hide ? "none" : "";
           const lbl = el.querySelector(".rail-label") || el.querySelector("span") || el;
           if (!lbl.dataset.origLbl) lbl.dataset.origLbl = lbl.textContent;
           if (isEro && eroDesk[t]) {
-            lbl.textContent = eroDesk[t];
+            lbl.textContent = el.classList.contains("mob-dock-btn") ? (eroMob[t] || eroDesk[t]) : eroDesk[t];
           } else if (isSosmed && sosmedDesk[t]) {
             lbl.textContent = el.classList.contains("mob-dock-btn") ? sosmedMob[t] : sosmedDesk[t];
           } else if (isBoltPic && boltDesk[t]) {
