@@ -3197,7 +3197,8 @@
             <input id="dosStoreSearch" type="search" placeholder="Cari toko / item (mis. living 17 256 lavender)..." class="ctrl w-full sm:w-64" />
             <select id="dosStoreSelect" class="ctrl w-full sm:w-56"><option value="ALL">Semua Store</option></select>
             <div class="seg-wrap max-w-full overflow-x-auto no-scrollbar" id="dosStoreModeSwitch">
-              <button class="seg-btn active" data-dsmode="HAS_STK">Stok &gt; 0</button>
+              <button class="seg-btn active" data-dsmode="PRIORITY">Prioritas (Stok + Kosong Laris)</button>
+              <button class="seg-btn" data-dsmode="HAS_STK">Stok &gt; 0</button>
               <button class="seg-btn" data-dsmode="LOW">Waspada (&lt;20h)</button>
               <button class="seg-btn" data-dsmode="OVER60">Segera Jual (&gt;60h)</button>
               <button class="seg-btn" data-dsmode="ZERO_STK">Stok 0 (Ada Sales)</button>
@@ -4561,7 +4562,7 @@ const RAW_DATA =
     cat5Search: "",
     dosCat: "DEV5",
     dosSort: "dosAsc",
-    dosStoreMode: "HAS_STK",
+    dosStoreMode: "PRIORITY",
     dosStoreSearch: "",
     compCh: "ALL",
     compCat: "ALL",
@@ -10083,7 +10084,7 @@ const RAW_DATA =
     const skuN = (RAW_DATA.storeSkus && RAW_DATA.storeSkus.n) || {};
     const dCat = STATE.dosCat || "DEV5";
     const dq = (STATE.dosSearch || "").trim().toLowerCase();
-    const dMode = STATE.dosStoreMode || "HAS_STK";
+    const dMode = STATE.dosStoreMode || "PRIORITY";
 
     const catStats = {};
     DOS_DEV5_DEFS.forEach((d) => { catStats[d.cat] = { ...d, stk: 0, s60: 0, lowPairs: 0, storesWithStk: new Set() }; });
@@ -10148,6 +10149,7 @@ const RAW_DATA =
 
         if (dq && !matTxt.includes(dq) && !storeTxt.includes(dq)) continue;
         const dos = calcDos(stk, s60);
+        if (dMode === "PRIORITY" && !(stk > 0 || (stk === 0 && s60 > 0))) continue;
         if (dMode === "HAS_STK" && stk <= 0) continue;
         if (dMode === "LOW" && !(dos !== null && dos < 20)) continue;
         if (dMode === "OVER60" && !(dos !== null && dos !== Infinity && dos > 60)) continue;
@@ -10741,7 +10743,7 @@ const RAW_DATA =
           ? `<div class="font-bold text-indigo-700 leading-tight">Gudang BI38 (Bali)</div><div class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">Stok ${fNum(wh[0])} · Siap kirim</div>`
           : `<span class="text-slate-400">—</span>`);
       return `
-      <tr data-sap="${esc(r.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums">
+      <tr data-sap="${esc(r.sap)}" class="${r.stk === 0 && r.s60 > 0 ? "bg-rose-50/70 dark:bg-rose-950/25 hover:bg-rose-100/70" : "hover:bg-[var(--secondary)]"} cursor-pointer tabular-nums">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2">
           <div class="font-semibold text-[var(--foreground)]">${esc(r.store)}</div>
@@ -10763,7 +10765,7 @@ const RAW_DATA =
         <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${dosCol(r.dos)}">${fDos(r.dos)}</td>
         <td class="py-1.5 px-2 text-right font-medium text-slate-600 whitespace-nowrap">${fDos(nd)}</td>
         <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${dosDeltaCol(r.dos, nd)}">${fDosDelta(r.dos, nd)}</td>
-        <td class="py-1.5 px-2 text-center whitespace-nowrap">${dosBadge(r.dos)}</td>
+        <td class="py-1.5 px-2 text-center whitespace-nowrap">${r.stk === 0 && r.s60 > 0 ? `<span class="pill bg-rose-100 text-rose-700 border border-rose-300 font-bold">KOSONG · URGENT</span>` : dosBadge(r.dos)}</td>
       </tr>
     `; }).join("") || `<tr><td colspan="16" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data stok &amp; DOS toko pada filter aktif</td></tr>`;
     bindTableModalClicks("dosStoreMatBody");
@@ -10777,7 +10779,7 @@ const RAW_DATA =
       return mCardRow(
         `${i + 1}.`, r.desc,
         `${r.store} (${r.sap}) · ${r.art} · ${r.cat}`,
-        `<div class="font-bold text-xs" style="color:${dosCol(r.dos)}">${fDos(r.dos)}</div><div class="mt-0.5">${dosBadge(r.dos)}</div>`,
+        `<div class="font-bold text-xs" style="color:${r.stk === 0 && r.s60 > 0 ? "var(--error)" : dosCol(r.dos)}">${fDos(r.dos)}</div><div class="mt-0.5">${r.stk === 0 && r.s60 > 0 ? `<span class="pill bg-rose-100 text-rose-700 border border-rose-300 font-bold text-[9.5px]">KOSONG · URGENT</span>` : dosBadge(r.dos)}</div>`,
         [
           ["Ambil Dari", donorMobile],
           ["Stok / Area / 60d", `${fNum(r.stk)} / ${fNum(r.areaStk)} / ${fNum(r.s60)}`],
