@@ -17217,7 +17217,11 @@ const RAW_DATA =
         : `Akumulasi by ${isAllTshMode ? "TSH" : "Store"} & detail per ERO · 5 Modul Exam: ${examHdrs.join(" · ")}`;
     }
 
-    const colCount = isMonthly ? 6 : 9;
+    const quizUrl = isMonthly
+      ? "https://salescoach.apple.com/home/resource/T056668A-id_ID"
+      : "https://qleap.erajaya.com/e-univ/learning/courses/747";
+    const quizShort = isMonthly ? "SEED" : "QLEAP";
+    const colCount = isMonthly ? 7 : 10;
     if ($("learnEroHead")) {
       $("learnEroHead").innerHTML = isMonthly
         ? `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
@@ -17227,6 +17231,7 @@ const RAW_DATA =
             <th class="py-2 px-2 text-center whitespace-nowrap">Program Level</th>
             <th class="py-2 px-2 text-right whitespace-nowrap">Active Account</th>
             <th class="py-2 px-2">Keterangan</th>
+            <th class="py-2 px-2 text-center whitespace-nowrap">Link Kuis</th>
           </tr>`
         : `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
             <th class="py-2 px-2 sticky-col-idx">#</th>
@@ -17234,6 +17239,7 @@ const RAW_DATA =
             <th class="py-2 px-2 text-center whitespace-nowrap">Status / Rekap</th>
             <th class="py-2 px-2 text-right whitespace-nowrap">Avg Skor</th>
             ${examHdrs.map((h) => `<th class="py-2 px-2 text-right whitespace-nowrap">${esc(h)}</th>`).join("")}
+            <th class="py-2 px-2 text-center whitespace-nowrap">Link Kuis</th>
           </tr>`;
     }
 
@@ -17267,6 +17273,7 @@ const RAW_DATA =
         <td class="py-2 px-2 text-center text-[10.5px] text-[var(--muted-foreground)]">${visibleEros.filter((x) => x.level.toLowerCase().includes("champion")).length} Champ</td>
         <td class="py-2 px-2 text-right">${vMetric}</td>
         <td class="py-2 px-2 text-[10.5px] text-[var(--muted-foreground)]">Avg Active Account</td>
+        <td class="py-2 px-2 text-center whitespace-nowrap"><a href="${quizUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">🔗 ${quizShort} ↗</a></td>
       </tr>` : `
       <tr class="row-total font-bold bg-slate-100/90 dark:bg-slate-800/80 border-b-2 border-indigo-200">
         <td class="py-2 px-2 sticky-col-idx">Σ</td>
@@ -17274,6 +17281,7 @@ const RAW_DATA =
         <td class="py-2 px-2 text-center whitespace-nowrap"><span class="text-emerald-700">${vDone} Sudah</span> · <span class="text-rose-600">${vBelum} Belum</span> (${fPct(vPct)})</td>
         <td class="py-2 px-2 text-right">${vMetric}</td>
         <td colspan="5" class="py-2 px-2 text-[10.5px] font-normal text-[var(--muted-foreground)]">Avg skor dari ERO yang sudah Completed</td>
+        <td class="py-2 px-2 text-center whitespace-nowrap"><a href="${quizUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">🔗 ${quizShort} ↗</a></td>
       </tr>`) : "";
 
     const unifiedRowsHtml = groups.map((g, gi) => {
@@ -17290,6 +17298,7 @@ const RAW_DATA =
           <td class="py-1.5 px-2 text-center text-[10.5px] text-[var(--muted-foreground)]">${g.items.filter((x) => x.level.toLowerCase().includes("champion")).length} Champ</td>
           <td class="py-1.5 px-2 text-right font-bold">${grpAvgTxt}</td>
           <td class="py-1.5 px-2 text-[10px] text-indigo-600">${col ? "Klik untuk lihat ERO" : "Klik untuk tutup"}</td>
+          <td class="py-1.5 px-2 text-center whitespace-nowrap"><a href="${quizUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center px-2 py-0.5 rounded-full border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 text-[10px] font-bold">🔗 ${quizShort} ↗</a></td>
         </tr>` : `
         <tr data-lgrp="${esc(g.key)}" class="bg-indigo-50/55 dark:bg-slate-800/60 hover:bg-indigo-100/60 dark:hover:bg-slate-800 cursor-pointer font-semibold border-t border-[var(--border)]">
           <td class="py-1.5 px-2 sticky-col-idx text-indigo-600 font-bold">${gi + 1}</td>
@@ -17300,6 +17309,7 @@ const RAW_DATA =
           <td class="py-1.5 px-2 text-center whitespace-nowrap">${stBadge(g.pct, g.belum)} <span class="text-[10.5px] ml-1"><strong class="text-emerald-600">${g.done}</strong>/${g.tot}</span></td>
           <td class="py-1.5 px-2 text-right font-bold">${grpAvgTxt}</td>
           <td colspan="5" class="py-1.5 px-2 text-[10px] text-indigo-600">${col ? "Klik untuk lihat detail ERO" : "Klik untuk tutup"}</td>
+          <td class="py-1.5 px-2 text-center whitespace-nowrap"><a href="${quizUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center px-2 py-0.5 rounded-full border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-700 text-[10px] font-bold">🔗 ${quizShort} ↗</a></td>
         </tr>`;
 
       const childHtml = col ? "" : g.items.map((r) => isMonthly ? `
@@ -17317,6 +17327,7 @@ const RAW_DATA =
           <td class="py-1 px-2 text-center whitespace-nowrap">${lvlBadge(r.level)}</td>
           <td class="py-1 px-2 text-right font-bold" style="color:${r.aksesNum >= 75 ? "var(--success)" : (r.aksesNum >= 50 ? "var(--warning)" : "var(--error)")}">${esc(r.akses)}</td>
           <td class="py-1 px-2 text-[10.5px] text-[var(--muted-foreground)]">${esc(r.ket || "—")}</td>
+          <td class="py-1 px-2 text-center whitespace-nowrap"><a href="${quizUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${r.done ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-orange-500 hover:bg-orange-600 text-white shadow-sm"}">${r.done ? "Buka ↗" : "Kerjakan ↗"}</a></td>
         </tr>` : `
         <tr class="${r.done ? "hover:bg-[var(--secondary)]/60" : "bg-rose-50/60 dark:bg-rose-950/25 hover:bg-rose-100/60"} text-[11.5px]">
           <td class="py-1 px-2 sticky-col-idx text-slate-400">↳</td>
@@ -17335,6 +17346,7 @@ const RAW_DATA =
           <td class="py-1 px-2 text-right">${fmtSc(r.scores[2])}</td>
           <td class="py-1 px-2 text-right">${fmtSc(r.scores[3])}</td>
           <td class="py-1 px-2 text-right">${fmtSc(r.scores[4])}</td>
+          <td class="py-1 px-2 text-center whitespace-nowrap"><a href="${quizUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${r.done ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-orange-500 hover:bg-orange-600 text-white shadow-sm"}">${r.done ? "Buka ↗" : "Kerjakan ↗"}</a></td>
         </tr>`).join("");
       return grpHdr + childHtml;
     }).join("");
@@ -17376,7 +17388,7 @@ const RAW_DATA =
                     <div class="font-semibold truncate">${esc(r.name)}</div>
                     <div class="text-[10px] text-[var(--muted-foreground)] truncate">${isMonthly ? `${esc(r.level)} · Akses ${esc(r.akses)}` : `${esc(r.nik)} · Skor ${r.avg !== null ? r.avg.toFixed(0) : "—"}`}</div>
                   </div>
-                  <div class="shrink-0">${r.done ? `<span class="pill bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[9.5px]">✅ Sudah</span>` : `<span class="pill bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[9.5px]">❌ Belum</span>`}</div>
+                  <div class="shrink-0 flex items-center gap-1">${r.done ? `<span class="pill bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[9.5px]">✅ Sudah</span>` : `<span class="pill bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[9.5px]">❌ Belum</span><a href="${quizUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded-full bg-orange-500 text-white font-bold text-[9.5px]">Kerjakan ↗</a>`}</div>
                 </div>
               `).join("")}
             </div>`}
