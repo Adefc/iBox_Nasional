@@ -3071,6 +3071,10 @@
               <button class="seg-btn" data-acclvl="LOB">LOB</button>
               <button class="seg-btn" data-acclvl="TSH">TSH (Territory)</button>
             </div>
+            <div class="seg-wrap" id="accHierSortSwitch" title="Urutkan ranking berdasarkan AR% atau SOB%">
+              <button class="seg-btn active" data-acchsort="AR">Rank AR%</button>
+              <button class="seg-btn" data-acchsort="SOB">Rank SOB%</button>
+            </div>
             <button type="button" class="btn-fs">⛶ Fullscreen</button>
           </div>
         </div>
@@ -9694,6 +9698,7 @@ const RAW_DATA =
       if (!groups.has(k)) groups.set(k, []);
       groups.get(k).push(m.raw);
     }
+    const hSort = STATE.accHierSort || "AR";
     const gRows = [...groups.entries()].map(([name, grpRaws]) => {
       const ws = aggWeeksAcc(grpRaws, weeksMeta, isWt);
       const oct = calcPeriodAcc(grpRaws, prevKey, isWt);
@@ -9701,7 +9706,7 @@ const RAW_DATA =
       const wPrev = wowIdx ? ws[wowIdx[0]] : null;
       const wCur = wowIdx ? ws[wowIdx[1]] : null;
       return { name, nos: grpRaws.length, ws, oct, nov, wPrev, wCur, hor: grpRaws[0]?.hor, reg: grpRaws[0]?.r };
-    }).sort((a, b) => b.nov.ar - a.nov.ar);
+    }).sort((a, b) => hSort === "SOB" ? (b.nov.sob - a.nov.sob) : (b.nov.ar - a.nov.ar));
 
     const wkThs = weeksMeta.map((w) => `
       <th class="py-2 px-2 text-right whitespace-nowrap ${w.mo === "NOV" || w.mo === "DEC_W49" ? "text-indigo-700" : ""}">
@@ -9737,8 +9742,9 @@ const RAW_DATA =
           ${accCellHtml(row.oct, mode)}
           ${row.ws.map((w) => accCellHtml(w, mode)).join("")}
           <td class="py-1.5 px-2 text-right border-l border-[var(--border)] bg-indigo-50/35">
-            ${mode !== "SOB" ? `<div class="font-bold text-slate-900">${fPct(row.nov.ar)}</div>` : ""}
-            ${mode !== "AR" ? `<div class="text-[10px] font-semibold text-indigo-700">${fPct(row.nov.sob, 2)}</div>` : ""}
+            ${hSort === "SOB"
+              ? `${mode !== "AR" ? `<div class="font-bold text-indigo-700">${fPct(row.nov.sob, 2)}</div>` : ""}${mode !== "SOB" ? `<div class="text-[10px] font-semibold text-slate-600">${fPct(row.nov.ar)}</div>` : ""}`
+              : `${mode !== "SOB" ? `<div class="font-bold text-slate-900">${fPct(row.nov.ar)}</div>` : ""}${mode !== "AR" ? `<div class="text-[10px] font-semibold text-indigo-700">${fPct(row.nov.sob, 2)}</div>` : ""}`}
           </td>
           <td class="py-1.5 px-2 text-right whitespace-nowrap">
             ${mode !== "SOB" ? `<div class="font-semibold" style="color:${signedCol(dMomAr, 0.005)}">${fPp(row.nov.ar, row.oct.ar)}</div>` : ""}
@@ -16924,6 +16930,10 @@ const RAW_DATA =
     document.querySelectorAll("#accLevelSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("#accLevelSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
       b.classList.add("active"); STATE.accLvl = b.dataset.acclvl; renderAccWeekly(getFilteredStores());
+    }));
+    document.querySelectorAll("#accHierSortSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("#accHierSortSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active"); STATE.accHierSort = b.dataset.acchsort; renderAccWeekly(getFilteredStores());
     }));
     document.querySelectorAll("#accSkuCatSwitch .seg-btn").forEach((b) => b.addEventListener("click", () => {
       document.querySelectorAll("#accSkuCatSwitch .seg-btn").forEach((x) => x.classList.remove("active"));
