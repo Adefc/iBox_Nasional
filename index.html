@@ -21619,7 +21619,7 @@ const RAW_DATA =
             if (sKey === "o") return r.o || 0;
             if (sKey === "n") return r.n || 0;
             if (sKey === "d" || sKey === "des") return r.d || 0;
-            if (sKey === "l3m") return r.l3m || 0;
+            if (sKey === "l3m") return r.l3mPct === null || r.l3mPct === undefined ? (dir === -1 ? -1e9 : 1e9) : r.l3mPct;
             if (sKey === "wtw") return r.wtw === null || r.wtw === undefined ? (dir === -1 ? -1e9 : 1e9) : r.wtw;
             if (sKey === "mom") return r.mom === null || r.mom === undefined ? (dir === -1 ? -1e9 : 1e9) : r.mom;
             if (sKey === "yoy") return r.yoy === null || r.yoy === undefined ? (dir === -1 ? -1e9 : 1e9) : r.yoy;
@@ -21642,43 +21642,61 @@ const RAW_DATA =
 
         const r4Stores = (RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores) || {};
         const c5ToPilIdx = { IPHONE: 0, IPAD: 1, MAC: 2, AIRPODS: 7, WATCH: 8 };
-        const calcCatHistPct = (c5k, sapsSet) => {
+        const calcCatHistPct = (c5k, sapsSet, estD, fallbackO, fallbackN) => {
           const pi = c5ToPilIdx[c5k];
-          if (pi === undefined) return { yoy: null, ytd: null };
-          let qNov = 0, qNov25 = 0, qYtd26 = 0, qYtd25 = 0;
+          const fbAvg = (fallbackO > 0 && fallbackN > 0) ? ((fallbackO + fallbackN) / 2) : (fallbackN || fallbackO || 0);
+          const fbL3m = fbAvg > 0 ? ((estD / fbAvg - 1) * 100) : null;
+          if (pi === undefined) return { l3mPct: fbL3m, yoy: null, ytd: null };
+          let qSep = 0, qOct = 0, qNov = 0, qNov25 = 0, qDec25 = 0, qYtd26 = 0, qYtd25 = 0;
           for (const sap of sapsSet) {
             const hs = r4Stores[sap];
             if (!hs || !hs.pil || !hs.pil[pi]) continue;
             const p = hs.pil[pi];
-            qNov += (p[6] || 0); qNov25 += (p[9] || 0);
+            qSep += (p[14] || 0); qOct += (p[7] || 0); qNov += (p[6] || 0);
+            qNov25 += (p[9] || 0); qDec25 += (p[15] || 0);
             qYtd26 += (p[10] || 0); qYtd25 += (p[11] || 0);
           }
+          const avgSepNov = (qSep + qOct + qNov) / 3;
           return {
-            yoy: qNov25 > 0 ? ((qNov / qNov25 - 1) * 100) : null,
+            l3mPct: avgSepNov > 0 ? ((estD / avgSepNov - 1) * 100) : fbL3m,
+            yoy: qDec25 > 0 ? ((estD / qDec25 - 1) * 100) : (qNov25 > 0 ? ((qNov / qNov25 - 1) * 100) : null),
             ytd: qYtd25 > 0 ? ((qYtd26 / qYtd25 - 1) * 100) : null
           };
         };
-        const calcStoreHistPct = (sap, c5k) => {
+        const calcStoreHistPct = (sap, c5k, estD, fallbackO, fallbackN) => {
           const hs = r4Stores[sap];
-          if (!hs) return { yoy: null, ytd: null };
+          const fbAvg = (fallbackO > 0 && fallbackN > 0) ? ((fallbackO + fallbackN) / 2) : (fallbackN || fallbackO || 0);
+          const fbL3m = fbAvg > 0 ? ((estD / fbAvg - 1) * 100) : null;
+          if (!hs) return { l3mPct: fbL3m, yoy: null, ytd: null };
           if (c5k && c5k !== "ALL" && c5ToPilIdx[c5k] !== undefined && hs.pil && hs.pil[c5ToPilIdx[c5k]]) {
             const p = hs.pil[c5ToPilIdx[c5k]];
+            const avgSepNov = ((p[14] || 0) + (p[7] || 0) + (p[6] || 0)) / 3;
             return {
-              yoy: (p[9] || 0) > 0 ? (((p[6] || 0) / p[9] - 1) * 100) : null,
+              l3mPct: avgSepNov > 0 ? ((estD / avgSepNov - 1) * 100) : fbL3m,
+              yoy: (p[15] || 0) > 0 ? ((estD / p[15] - 1) * 100) : ((p[9] || 0) > 0 ? (((p[6] || 0) / p[9] - 1) * 100) : null),
               ytd: (p[11] || 0) > 0 ? (((p[10] || 0) / p[11] - 1) * 100) : null
             };
           }
+          let qSep = 0, qOct = 0, qNov = 0;
+          if (hs.pil) {
+            for (const pi of [0, 1, 2, 7, 8]) {
+              const p = hs.pil[pi]; if (!p) continue;
+              qSep += (p[14] || 0); qOct += (p[7] || 0); qNov += (p[6] || 0);
+            }
+          }
+          const avgSepNov = (qSep + qOct + qNov) / 3;
           const mx = hs.mEx || [];
           if (mx.length >= 23) {
             const nov25 = mx[10] || 0, nov26 = mx[22] || 0;
             let y25 = 0, y26 = 0;
             for (let i = 0; i < 11; i++) { y25 += (mx[i] || 0); y26 += (mx[12 + i] || 0); }
             return {
+              l3mPct: avgSepNov > 0 ? ((estD / avgSepNov - 1) * 100) : fbL3m,
               yoy: nov25 > 0 ? ((nov26 / nov25 - 1) * 100) : null,
               ytd: y25 > 0 ? ((y26 / y25 - 1) * 100) : null
             };
           }
-          return { yoy: null, ytd: null };
+          return { l3mPct: avgSepNov > 0 ? ((estD / avgSepNov - 1) * 100) : fbL3m, yoy: null, ytd: null };
         };
 
         if (view === "cat") {
@@ -21710,17 +21728,17 @@ const RAW_DATA =
             for (let i = 0; i < fl.length; i += 2) { const ck = aiToCat.get(fl[i]); if (ck) catMap.get(ck)[fld] += (fl[i + 1] || 0); }
           });
           const rows = [...catMap.values()].map((g) => {
-            const l3m = g.o + g.n + g.d, estD = g.d * (decMonth / Math.max(1, decDays));
+            const l3mVol = g.o + g.n + g.d, estD = g.d * (decMonth / Math.max(1, decDays));
             const mom = g.n > 0 ? ((estD / g.n - 1) * 100) : null;
             const wtw = g.wPrev > 0 ? (((g.wCur * wScaleUse) / g.wPrev - 1) * 100) : null;
-            const dos = l3m > 0 ? (g.stk / (l3m / days60)) : null;
-            const hp = calcCatHistPct(g.key, scopeSaps);
-            return { ...g, l3m, estD, mom, wtw, yoy: hp.yoy, ytd: hp.ytd, dos };
+            const dos = l3mVol > 0 ? (g.stk / (l3mVol / days60)) : null;
+            const hp = calcCatHistPct(g.key, scopeSaps, estD, g.o, g.n);
+            return { ...g, l3mPct: hp.l3mPct, estD, mom, wtw, yoy: hp.yoy, ytd: hp.ytd, dos };
           });
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 Demand Device Apple — By Category (${isAde ? "Area Ade 11S" : "Nasional"})`;
-          if ($("skuFsMeta")) $("skuFsMeta").textContent = `Klik baris kategori untuk bedah By SKU Storage`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Kategori","text-left","min-w-[125px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+          if ($("skuFsMeta")) $("skuFsMeta").textContent = `Klik baris kategori untuk bedah By SKU · L3M% = Est Des vs Avg Sep–Nov`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Kategori","text-left","min-w-[125px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M%")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.map((r, i) => `
             <tr data-drill-cat="${r.key}" class="hover:bg-orange-50/70 cursor-pointer">
               <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21728,7 +21746,7 @@ const RAW_DATA =
               <td class="py-2 px-1.5 text-right">${r.o.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right">${r.n.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
-              <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
+              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.l3mPct)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.wtw)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td>
@@ -21773,17 +21791,19 @@ const RAW_DATA =
           });
           const rows = [];
           grpMap.forEach((g) => {
-            const l3m = g.o + g.n + g.d; if (l3m <= 0 && g.stk <= 0) return;
+            const l3mVol = g.o + g.n + g.d; if (l3mVol <= 0 && g.stk <= 0) return;
             const estD = g.d * (decMonth / Math.max(1, decDays));
+            const avgPrev = (g.o > 0 && g.n > 0) ? ((g.o + g.n) / 2) : (g.n > 0 ? g.n : g.o);
+            const l3mPct = avgPrev > 0 ? ((estD / avgPrev - 1) * 100) : null;
             const mom = g.n > 0 ? ((estD / g.n - 1) * 100) : null;
             const wtw = g.wPrev > 0 ? (((g.wCur * wScaleUse) / g.wPrev - 1) * 100) : null;
-            const dos = l3m > 0 ? (g.stk / (l3m / days60)) : (g.d > 0 ? g.stk / (g.d / decDays) : null);
-            rows.push({ ...g, l3m, estD, mom, wtw, yoy: null, ytd: null, dos });
+            const dos = l3mVol > 0 ? (g.stk / (l3mVol / days60)) : (g.d > 0 ? g.stk / (g.d / decDays) : null);
+            rows.push({ ...g, l3mPct, estD, mom, wtw, yoy: null, ytd: null, dos });
           });
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 By SKU Storage — ${selCat === "ALL" ? "Semua 5 Kategori" : selCat} (${isAde ? "Area Ade 11S" : "Nasional"})`;
-          if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · Klik baris untuk By Store · YoY% & YTD% tersedia di tab By Category & By Store`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[160px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+          if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · L3M% = Est Des vs Avg Okt–Nov · YoY% & YTD% tersedia di By Category & By Store`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[160px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M%")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.length ? rows.map((r, i) => `
             <tr data-drill-sku="${esc(r.grp)}" class="hover:bg-orange-50/70 cursor-pointer">
               <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21791,7 +21811,7 @@ const RAW_DATA =
               <td class="py-2 px-1.5 text-right">${r.o.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right">${r.n.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
-              <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
+              <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.l3mPct)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.wtw)}</td>
               <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
               <td class="py-2 px-1.5 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")}</td>
@@ -21817,18 +21837,20 @@ const RAW_DATA =
           const o = sumSk("o"), n = sumSk("n"), d = sumSk("d");
           let stk = 0; const sfl = ss[sap];
           if (sfl) for (let i = 0; i < sfl.length; i += 2) if (validAis.has(sfl[i])) stk += (sfl[i + 1] || 0);
-          const l3m = o + n + d; if (l3m <= 0 && stk <= 0) continue;
+          const l3mVol = o + n + d; if (l3mVol <= 0 && stk <= 0) continue;
           const estD = d * (decMonth / Math.max(1, decDays));
           const mom = n > 0 ? ((estD / n - 1) * 100) : null;
-          const dos = l3m > 0 ? (stk / (l3m / days60)) : (d > 0 ? stk / (d / decDays) : null);
-          const hp = showHist ? calcStoreHistPct(sap, selCat) : { yoy: null, ytd: null };
-          rows.push({ sap, stName, tsh: st.tsh || "-", o, n, d, estD, l3m, mom, wtw: null, yoy: hp.yoy, ytd: hp.ytd, stk, dos });
+          const dos = l3mVol > 0 ? (stk / (l3mVol / days60)) : (d > 0 ? stk / (d / decDays) : null);
+          const avgPrev = (o > 0 && n > 0) ? ((o + n) / 2) : (n > 0 ? n : o);
+          const fbL3m = avgPrev > 0 ? ((estD / avgPrev - 1) * 100) : null;
+          const hp = showHist ? calcStoreHistPct(sap, selCat, estD, o, n) : { l3mPct: fbL3m, yoy: null, ytd: null };
+          rows.push({ sap, stName, tsh: st.tsh || "-", o, n, d, estD, l3mPct: hp.l3mPct, mom, wtw: null, yoy: hp.yoy, ytd: hp.ytd, stk, dos });
         }
         sortRows(rows);
         const subLbl = SUITE.fsSkuFilter ? SUITE.fsSkuFilter : (selCat === "ALL" ? "Semua 5 Kategori" : selCat);
         if ($("skuFsTitle")) $("skuFsTitle").textContent = `🏪 By Store — ${subLbl} (${isAde ? "Area Ade 11S" : "Nasional"})`;
-        if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} store · Okt · Nov · Des (Est) · L3M · MoM%${showHist ? " · YoY% · YTD%" : ""} · Stok & DOS`;
-        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Store","text-left","min-w-[150px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${showHist ? `${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}` : ""}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+        if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} store · L3M% = Est Des vs Avg ${showHist ? "Sep–Nov" : "Okt–Nov"} · MoM%${showHist ? " · YoY% · YTD%" : ""} · Stok & DOS`;
+        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Store","text-left","min-w-[150px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M%")}${thSort("mom","MoM%")}${showHist ? `${thSort("yoy","YoY%")}${thSort("ytd","YTD%")}` : ""}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
         tbody.innerHTML = rows.length ? rows.map((r, i) => `
           <tr class="hover:bg-[var(--secondary)]/50">
             <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
@@ -21836,7 +21858,7 @@ const RAW_DATA =
             <td class="py-2 px-1.5 text-right">${r.o.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right">${r.n.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
-            <td class="py-2 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
+            <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.l3mPct)}</td>
             <td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
             ${showHist ? `<td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.yoy)}</td><td class="py-2 px-1.5 text-right whitespace-nowrap">${fPct(r.ytd)}</td>` : ""}
             <td class="py-2 px-1.5 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")}</td>
