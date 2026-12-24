@@ -1312,9 +1312,27 @@
     html[data-role="ERO"] #tabBarCard #tabHint { display: none !important; }
     html[data-role="ERO"] #btnMobFilterToggle { display: none !important; }
     html[data-role="ERO"] #hdrCtrlRow > div:first-child,
-    html[data-role="ERO"] #hdrActionBtns { display: none !important; }
+    html[data-role="ERO"] #hdrActionBtns,
+    html[data-role="ERO"] #idnMapCard,
+    html[data-role="ERO"] #filterStrip { display: none !important; }
     html[data-role="ERO"][data-view="mobile"] #tabBarCard { display: none !important; }
-    html[data-role="ERO"][data-view="desktop"] #tabBarCard { display: flex !important; flex-wrap: wrap !important; padding: 8px !important; }
+    html[data-role="ERO"][data-view="desktop"] #hdrCtrlRow {
+      justify-content: flex-start !important;
+      gap: 8px !important;
+    }
+    html[data-role="ERO"][data-view="desktop"] #tabBarCard { display: flex !important; flex-wrap: wrap !important; padding: 8px 10px !important; }
+    html[data-role="ERO"][data-view="desktop"] #tabBarCard [role="tablist"] {
+      display: grid !important;
+      grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+      gap: 5px !important;
+      width: 100% !important;
+    }
+    html[data-role="ERO"][data-view="desktop"] #tabBarCard .nav-pill {
+      font-size: 11px !important;
+      padding: 6px 8px !important;
+      justify-content: center !important;
+      text-align: center !important;
+    }
     html[data-role="ERO"][data-view="mobile"] #hdrMetaRow {
       display: flex !important;
       flex-wrap: nowrap !important;
