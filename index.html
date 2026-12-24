@@ -1999,6 +1999,10 @@
             <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <span class="rail-label">19. Komunitas ERO</span>
           </button>
+          <button class="rail-btn nav-pill-sync" data-tab="learning" data-tip="20. Learning &amp; Kuis (Monthly SEED)">
+            <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            <span class="rail-label">20. Learning &amp; Kuis</span>
+          </button>
         </nav>
       </div>
       <div class="w-full flex flex-col gap-1.5 items-center shrink-0">
@@ -2188,6 +2192,7 @@
           <button class="nav-pill" data-tab="ranktec">17. Ranking Bolttech</button>
           <button class="nav-pill" data-tab="rankop">18. Ranking Operator</button>
           <button class="nav-pill" data-tab="erofeed">19. Komunitas ERO</button>
+          <button class="nav-pill" data-tab="learning">20. Learning &amp; Kuis</button>
         </div>
       </div>
 
@@ -4118,6 +4123,53 @@
       <div id="eroFeedList" class="space-y-3"></div>
     </section>
 
+    <!-- TAB 20: LEARNING & KUIS (MONTHLY SEED) -->
+    <section id="tab-learning" class="tab-panel hidden space-y-4">
+      <div class="card p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">📚 Learning Center — Monthly SEED &amp; Kuis</h2>
+              <span class="pill bg-orange-500/15 border border-orange-400/35 text-orange-600 dark:text-orange-300 text-[10px] font-bold">ERO &amp; Store Leader</span>
+            </div>
+            <p class="text-[11.5px] text-[var(--muted-foreground)] leading-relaxed">Akses langsung materi <strong>Monthly SEED</strong>, kuis produk Apple, promo aktif, dan evaluasi kompetensi tim.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button id="btnReloadLearning" type="button" class="px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold cursor-pointer transition-colors">↻ Muat Ulang</button>
+            <a id="btnOpenLearningExt" href="https://script.google.com/macros/s/AKfycby4mQxsagk28w1n2H2MKcZP7O4gtp7JXZR5GK0ypR8D1tZ46XlsK5cRqXguT79i8tVd/exec" target="_blank" rel="noopener noreferrer" class="btn-sorvo-primary px-3.5 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">Buka di Tab Baru ↗</a>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="rounded-xl border border-indigo-200/70 bg-indigo-50/55 dark:bg-indigo-950/25 dark:border-indigo-500/30 p-3 space-y-0.5">
+            <div class="font-bold text-indigo-700 dark:text-indigo-300">🌱 Monthly SEED</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Materi pembelajaran bulanan Apple SEED &amp; update fitur terbaru.</div>
+          </div>
+          <div class="rounded-xl border border-emerald-200/70 bg-emerald-50/55 dark:bg-emerald-950/25 dark:border-emerald-500/30 p-3 space-y-0.5">
+            <div class="font-bold text-emerald-700 dark:text-emerald-300">📝 Kuis &amp; Evaluasi</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Kerjakan kuis rutin produk, VAS, aksesoris, dan standar pelayanan iBox.</div>
+          </div>
+          <div class="rounded-xl border border-amber-200/70 bg-amber-50/55 dark:bg-amber-950/25 dark:border-amber-500/30 p-3 space-y-0.5">
+            <div class="font-bold text-amber-700 dark:text-amber-300">💡 Tips Akses</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Jika portal butuh login Google / layar penuh di HP, klik <strong>Buka di Tab Baru ↗</strong>.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card table-card p-3 sm:p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900">Portal Learning &amp; Kuis (Live)</h3>
+            <p id="learningPortalStatus" class="text-[10.5px] text-[var(--muted-foreground)]">Memuat portal Monthly SEED &amp; Kuis...</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="btn-fs">⛶ Fullscreen</button>
+          </div>
+        </div>
+        <div class="relative w-full rounded-xl overflow-hidden border border-[var(--border)] bg-white dark:bg-slate-950" style="min-height:700px;height:76vh;">
+          <iframe id="learningPortalFrame" title="Portal Learning Monthly SEED & Kuis iBox" class="w-full h-full border-0 block" allow="clipboard-read; clipboard-write; fullscreen" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        </div>
+      </div>
+    </section>
+
     </div>
   </div>
 
@@ -4142,7 +4194,7 @@
       </button>
       <button type="button" id="btnMobAllMenu" class="mob-dock-btn" aria-label="Semua Menu">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
-        <span>Menu (19)</span>
+        <span>Menu (20)</span>
       </button>
     </div>
   </nav>
@@ -4152,7 +4204,7 @@
     <div class="card w-full max-w-md overflow-y-auto p-3.5 space-y-3 shadow-2xl !rounded-2xl" style="max-height:calc(100% - 24px);-webkit-overflow-scrolling:touch;">
       <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
         <div>
-          <div id="mobMenuSheetTitle" class="text-sm font-bold text-slate-900">Semua Menu Dashboard (19)</div>
+          <div id="mobMenuSheetTitle" class="text-sm font-bold text-slate-900">Semua Menu Dashboard (20)</div>
           <div class="text-[10.5px] text-[var(--muted-foreground)]">Pilih kategori untuk berpindah cepat</div>
         </div>
         <button id="btnMobMenuClose" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-xs font-semibold cursor-pointer">Tutup</button>
@@ -4199,6 +4251,7 @@
             <button type="button" class="mob-sheet-btn" data-tab="ranktec">17. Ranking Bolttech</button>
             <button type="button" class="mob-sheet-btn" data-tab="rankop">18. Ranking Operator</button>
             <button type="button" class="mob-sheet-btn" data-tab="erofeed">19. Komunitas ERO</button>
+            <button type="button" class="mob-sheet-btn" data-tab="learning">20. Learning &amp; Kuis</button>
           </div>
         </div>
       </div>
@@ -14431,7 +14484,8 @@ const RAW_DATA =
     rankacc: "Ranking Acc ERO",
     ranktec: "Ranking Bolttech ERO",
     rankop: "Ranking Operator ERO",
-    erofeed: "Komunitas ERO"
+    erofeed: "Komunitas ERO",
+    learning: "Learning & Kuis (Monthly SEED)"
   };
 
   function sorvoAnimateTab(panelEl) {
@@ -14454,7 +14508,7 @@ const RAW_DATA =
     });
   }
 
-  const ERO_ALLOWED_TABS = new Set(["skustaff", "promoibox", "rankacc", "ranktec", "rankop", "erofeed"]);
+  const ERO_ALLOWED_TABS = new Set(["skustaff", "promoibox", "rankacc", "ranktec", "rankop", "erofeed", "learning"]);
   const BOLT_PIC_ALLOWED_TABS = new Set(["bolttech", "ranktec"]);
   function switchTab(tabId) {
     if (typeof window.closeAllFullscreen === "function") window.closeAllFullscreen();
@@ -14488,7 +14542,7 @@ const RAW_DATA =
     });
     const mobAct = document.querySelector(`#mobileBottomDock .mob-dock-btn[data-tab="${tabId}"]`);
     if (mobAct && mobAct.scrollIntoView) mobAct.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    const eroMap = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO" };
+    const eroMap = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO", learning: "7. Learning & Kuis" };
     $("headerTabChip").textContent = (AUTH_SESSION && AUTH_SESSION.role === "ERO")
       ? (eroMap[tabId] || TAB_NAMES[tabId] || tabId)
       : (TAB_NAMES[tabId] || tabId);
@@ -16285,6 +16339,7 @@ const RAW_DATA =
     else if (STATE.tab === "ranktec") { renderRankTec(filtered); }
     else if (STATE.tab === "rankop") { renderRankOp(filtered); }
     else if (STATE.tab === "erofeed") { renderEroFeed(); }
+    else if (STATE.tab === "learning") { renderLearningPortal(); }
   }
 
   const ERO_FEED_URL = "https://ibox-ero-komunitas-default-rtdb.asia-southeast1.firebasedatabase.app/ero_feed.json"; // Live sync lintas HP semua ERO via Firebase RTDB
@@ -16507,6 +16562,26 @@ const RAW_DATA =
     `;
     targets.forEach((el) => { el.innerHTML = html; });
   }
+  const LEARNING_PORTAL_URL = "https://script.google.com/macros/s/AKfycby4mQxsagk28w1n2H2MKcZP7O4gtp7JXZR5GK0ypR8D1tZ46XlsK5cRqXguT79i8tVd/exec";
+  function renderLearningPortal(forceReload = false) {
+    const frame = $("learningPortalFrame");
+    const status = $("learningPortalStatus");
+    if (!frame) return;
+    if (forceReload || !frame.dataset.loaded) {
+      frame.dataset.loaded = "1";
+      if (status) status.textContent = "Memuat portal Monthly SEED & Kuis...";
+      frame.onload = () => {
+        if (status) status.textContent = "Portal Monthly SEED & Kuis aktif · Klik Buka di Tab Baru ↗ jika ingin tampilan penuh.";
+      };
+      frame.src = forceReload ? `${LEARNING_PORTAL_URL}${LEARNING_PORTAL_URL.includes("?") ? "&" : "?"}t=${Date.now()}` : LEARNING_PORTAL_URL;
+    }
+    const btnRel = $("btnReloadLearning");
+    if (btnRel && !btnRel.dataset.bound) {
+      btnRel.dataset.bound = "1";
+      btnRel.addEventListener("click", () => renderLearningPortal(true));
+    }
+  }
+
   function renderEroFeed(skipRemote) {
     if (!$("eroFeedList")) return;
     updateEroNotifPermBtn();
@@ -18430,7 +18505,7 @@ const RAW_DATA =
         const isBoltPic = sess.role === "BOLTTECH_PIC";
         const isSosmed = sess.role === "SOSMED";
         const SOSMED_ALLOWED_TABS = new Set(["promoibox", "competitor"]);
-        const eroDesk = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO" };
+        const eroDesk = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO", learning: "7. Learning & Kuis" };
         const boltDesk = { bolttech: "1. Bolttech", ranktec: "2. Ranking Bolttech" };
         const boltMob = { bolttech: "1. Bolttech", ranktec: "2. Rank Bolttech" };
         const sosmedDesk = { competitor: "1. Menu Kompetitor", promoibox: "2. Menu Promo iBox" };
@@ -18504,9 +18579,9 @@ const RAW_DATA =
         const mobSheet = $("mobMenuSheet");
         if (mobSheet) {
           mobSheet.querySelectorAll("[data-mob-cat-group]").forEach((grp) => { grp.style.display = ""; });
-          if ($("mobMenuSheetTitle")) $("mobMenuSheetTitle").textContent = "Semua Menu Dashboard (19)";
+          if ($("mobMenuSheetTitle")) $("mobMenuSheetTitle").textContent = "Semua Menu Dashboard (20)";
           const allMenuLbl = $("btnMobAllMenu") && $("btnMobAllMenu").querySelector("span");
-          if (allMenuLbl) allMenuLbl.textContent = "Menu (19)";
+          if (allMenuLbl) allMenuLbl.textContent = "Menu (20)";
         }
         if ($("authGate")) $("authGate").classList.remove("hidden");
         document.body.style.overflow = "hidden";
