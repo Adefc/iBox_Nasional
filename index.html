@@ -456,6 +456,81 @@
     }
     .status-dot { width: 6px; height: 6px; border-radius: 999px; display: inline-block; }
     th.sortable, table thead th { cursor: pointer; user-select: none; }
+    /* Freeze leftmost SKU/Store columns cleanly with solid opaque background (zero overlap on horizontal scroll) */
+    #skuStorageFsModal table { border-collapse: separate !important; border-spacing: 0 !important; }
+    #skuStorageFsModal thead th { position: sticky; top: 0; z-index: 12; background: #ffffff !important; }
+    html[data-theme="dark"] #skuStorageFsModal thead th { background: #0f172a !important; }
+    #skuStorageFsModal th.fs-col-1, #skuStorageFsModal td.fs-col-1 {
+      position: sticky !important; left: 0 !important; width: 28px !important; min-width: 28px !important; max-width: 28px !important;
+      background: #ffffff !important; z-index: 16;
+    }
+    #skuStorageFsModal th.fs-col-2, #skuStorageFsModal td.fs-col-2 {
+      position: sticky !important; left: 28px !important;
+      background: #ffffff !important; z-index: 16;
+      box-shadow: 3px 0 8px -3px rgba(15, 23, 42, 0.16);
+    }
+    html[data-theme="dark"] #skuStorageFsModal th.fs-col-1, html[data-theme="dark"] #skuStorageFsModal td.fs-col-1,
+    html[data-theme="dark"] #skuStorageFsModal th.fs-col-2, html[data-theme="dark"] #skuStorageFsModal td.fs-col-2 {
+      background: #0f172a !important;
+      box-shadow: 3px 0 8px -3px rgba(0, 0, 0, 0.5);
+    }
+    #skuStorageFsModal thead th.fs-col-1, #skuStorageFsModal thead th.fs-col-2 { z-index: 32 !important; }
+    /* Also guarantee all dashboard tables with .sticky-col-idx / .sticky-col-2 never overlap headers on horizontal scroll */
+    table thead th.sticky-col-idx, table thead th.sticky-col-2 { z-index: 30 !important; background: var(--card) !important; }
+    table tbody td.sticky-col-idx, table tbody td.sticky-col-2 { z-index: 14 !important; background: var(--card) !important; }
+    table tbody td.sticky-col-2, table thead th.sticky-col-2 { box-shadow: 3px 0 8px -3px rgba(15, 23, 42, 0.14); }
+
+    /* Compact Sticky Top Bar on scroll down (TSH · Region · Tanggal · View · Export PDF) */
+    #stickyTopBar {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      width: 100% !important;
+      z-index: 58 !important;
+      zoom: 1 !important;
+      padding: calc(6px * var(--dock-scale, 1) + env(safe-area-inset-top, 0px)) calc(8px * var(--dock-scale, 1)) calc(6px * var(--dock-scale, 1)) calc(8px * var(--dock-scale, 1)) !important;
+      background: rgba(255, 255, 255, 0.95) !important;
+      backdrop-filter: blur(22px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+      border-bottom: 1px solid rgba(15, 23, 42, 0.09) !important;
+      box-shadow: 0 6px 20px -8px rgba(15, 23, 42, 0.18) !important;
+      transform: translate3d(0, -110%, 0);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    #stickyTopBar.stb-visible {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    html[data-theme="dark"] #stickyTopBar {
+      background: rgba(15, 23, 42, 0.95) !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+    }
+    #stickyTopBar .stb-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: calc(4px * var(--dock-scale, 1));
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    #stickyTopBar .stb-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: calc(3px * var(--dock-scale, 1));
+      height: calc(30px * var(--dock-scale, 1));
+      padding: 0 calc(5px * var(--dock-scale, 1));
+      border-radius: calc(999px);
+      font-size: calc(10px * var(--dock-scale, 1));
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+    }
     th.sortable:hover { color: var(--foreground); }
     .scroll-x { overflow-x: auto; overflow-y: auto; max-width: 100%; padding-left: 0 !important; padding-right: 0 !important; }
     .scroll-x > table { border-collapse: separate; border-spacing: 0; }
@@ -4319,6 +4394,17 @@
     </div>
   </div>
 
+  <!-- Sticky Frozen Top Bar on Scroll Down (TSH · Region · Tanggal · View · Export PDF) -->
+  <div id="stickyTopBar" aria-label="Quick frozen toolbar">
+    <div class="stb-grid">
+      <button id="stbTsh" type="button" class="stb-btn bg-orange-50 border border-orange-300/80 text-orange-700">Ade.. ▾</button>
+      <button id="stbReg" type="button" class="stb-btn bg-indigo-50 border border-indigo-300/80 text-indigo-700">All Reg ▾</button>
+      <button id="stbDate" type="button" class="stb-btn bg-white border border-slate-300 text-slate-800">📅 24 Des</button>
+      <button id="stbView" type="button" class="stb-btn bg-sky-50 border border-sky-300 text-sky-700">🖥 Desk</button>
+      <button id="stbPdf" type="button" class="stb-btn bg-orange-500 border border-orange-500 text-white">PDF ↓</button>
+    </div>
+  </div>
+
   <!-- Mobile Floating Bottom App Dock (5 Pinned Shortcuts + All Menu Sheet) -->
   <nav id="mobileBottomDock" class="md:hidden fixed bottom-0 left-0 right-0 z-40 mob-dock px-2 pt-1.5 pb-1.5" aria-label="Mobile navigation">
     <div class="grid grid-cols-5 items-center gap-1 w-full">
@@ -6437,6 +6523,7 @@ const RAW_DATA =
     const col = pct >= 1 ? "var(--success)" : (pct >= 0.8 ? "var(--warning)" : "var(--error)");
     return `<div style="height:4px;width:46px;margin:2px 0 0 auto;border-radius:999px;background:rgba(148,163,184,0.22);overflow:hidden;"><div style="height:100%;width:${w}%;border-radius:999px;background:${col};"></div></div>`;
       if (typeof window.renderCat5SkuStorage === "function") window.renderCat5SkuStorage();
+        if (typeof window._syncStickyTopBar === "function") window._syncStickyTopBar();
   }
 
   function renderMatrix(filtered) {
@@ -20922,7 +21009,9 @@ const RAW_DATA =
         }
         const syncDockPos = () => {
           const bz = parseFloat(document.body && document.body.style && document.body.style.zoom) || 1;
-          mobDock.style.setProperty("--dock-scale", Math.min(2.45, Math.max(1, bz)).toFixed(2));
+          const scVal = Math.min(2.45, Math.max(1, bz)).toFixed(2);
+          mobDock.style.setProperty("--dock-scale", scVal);
+          if ($("stickyTopBar")) $("stickyTopBar").style.setProperty("--dock-scale", scVal);
           if (window.visualViewport) {
             const vv = window.visualViewport;
             const gap = Math.max(0, Math.round(window.innerHeight - (vv.height + vv.offsetTop)));
@@ -21088,11 +21177,11 @@ const RAW_DATA =
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 Demand Device Apple — By Category (${isAde ? "Area Ade 11S" : "Nasional"})`;
           if ($("skuFsMeta")) $("skuFsMeta").textContent = `Klik baris kategori untuk bedah By SKU Storage`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th>${thSort("name","Kategori","text-left","min-w-[120px]")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Kategori","text-left","min-w-[125px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.map((r, i) => `
             <tr data-drill-cat="${r.key}" class="hover:bg-orange-50/70 cursor-pointer">
-              <td class="py-2 px-1.5 text-[var(--muted-foreground)]">${i + 1}</td>
-              <td class="py-2 px-1.5"><div class="font-extrabold text-slate-900">${esc(r.name)} →</div>${isAde ? `<div class="text-[10px] text-[var(--muted-foreground)]">BI38 ${r.bi38} · BC38 ${r.bc38} · BIC1 ${r.bic1}</div>` : ""}</td>
+              <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
+              <td class="py-2 px-1.5 fs-col-2"><div class="font-extrabold text-slate-900">${esc(r.name)} →</div>${isAde ? `<div class="text-[10px] text-[var(--muted-foreground)]">BI38 ${r.bi38} · BC38 ${r.bc38} · BIC1 ${r.bic1}</div>` : ""}</td>
               <td class="py-2 px-1.5 text-right">${r.o.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right">${r.n.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
@@ -21149,11 +21238,11 @@ const RAW_DATA =
           sortRows(rows);
           if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 By SKU Storage — ${selCat === "ALL" ? "Semua 5 Kategori" : selCat} (${isAde ? "Area Ade 11S" : "Nasional"})`;
           if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · Klik baris SKU untuk bedah By Store`;
-          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[155px]")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+          thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","SKU Storage (Klik → By Store)","text-left","min-w-[160px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("wtw","WtW%")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
           tbody.innerHTML = rows.length ? rows.map((r, i) => `
             <tr data-drill-sku="${esc(r.grp)}" class="hover:bg-orange-50/70 cursor-pointer">
-              <td class="py-2 px-1.5 text-[var(--muted-foreground)]">${i + 1}</td>
-              <td class="py-2 px-1.5"><div class="font-bold text-slate-900 leading-tight">${esc(r.grp)} →</div><div class="text-[10px] text-[var(--muted-foreground)]">${r.variants} warna${isAde ? ` · BI38 ${r.bi38} · BC38 ${r.bc38} · BIC1 ${r.bic1}` : ""}</div></td>
+              <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
+              <td class="py-2 px-1.5 fs-col-2"><div class="font-bold text-slate-900 leading-tight">${esc(r.grp)} →</div><div class="text-[10px] text-[var(--muted-foreground)]">${r.variants} warna${isAde ? ` · BI38 ${r.bi38} · BC38 ${r.bc38} · BIC1 ${r.bic1}` : ""}</div></td>
               <td class="py-2 px-1.5 text-right">${r.o.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right">${r.n.toLocaleString("id-ID")}</td>
               <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
@@ -21192,11 +21281,11 @@ const RAW_DATA =
         const subLbl = SUITE.fsSkuFilter ? SUITE.fsSkuFilter : (selCat === "ALL" ? "Semua 5 Kategori" : selCat);
         if ($("skuFsTitle")) $("skuFsTitle").textContent = `🏪 By Store — ${subLbl} (${isAde ? "Area Ade 11S" : "Nasional"})`;
         if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} store · Okt · Nov · Des (Est) · L3M · MoM% · Stok & DOS`;
-        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5">#</th>${thSort("name","Store","text-left","min-w-[145px]")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
+        thead.innerHTML = `<tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap"><th class="py-2 px-1.5 fs-col-1">#</th>${thSort("name","Store","text-left","min-w-[150px] fs-col-2")}${thSort("o","Okt")}${thSort("n","Nov")}${thSort("d","Des (Est)")}${thSort("l3m","L3M")}${thSort("mom","MoM%")}${thSort("stk","Stok")}${thSort("dos","DOS")}</tr>`;
         tbody.innerHTML = rows.length ? rows.map((r, i) => `
           <tr class="hover:bg-[var(--secondary)]/50">
-            <td class="py-2 px-1.5 text-[var(--muted-foreground)]">${i + 1}</td>
-            <td class="py-2 px-1.5"><div class="font-bold text-slate-900 leading-tight">${esc(r.sap)} · ${esc(r.stName)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.tsh)}</div></td>
+            <td class="py-2 px-1.5 fs-col-1 text-[var(--muted-foreground)]">${i + 1}</td>
+            <td class="py-2 px-1.5 fs-col-2"><div class="font-bold text-slate-900 leading-tight">${esc(r.sap)} · ${esc(r.stName)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.tsh)}</div></td>
             <td class="py-2 px-1.5 text-right">${r.o.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right">${r.n.toLocaleString("id-ID")}</td>
             <td class="py-2 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
@@ -21344,7 +21433,42 @@ const RAW_DATA =
       });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSkuFsModal(); });
 
-            window.renderUpgradesSuite = (filtered) => {
+            
+      // --- Sticky Frozen Top Bar on scroll down (TSH · Region · Tanggal · Mobile/Desktop View · Export PDF) ---
+      const stbEl = $("stickyTopBar");
+      if (stbEl) {
+        if (stbEl.parentElement !== document.documentElement) document.documentElement.appendChild(stbEl);
+        const syncStb = () => {
+          const ag = $("authGate");
+          const loginOpen = ag && !ag.classList.contains("hidden");
+          const modalOpen = ($("skuStorageFsModal") && !$("skuStorageFsModal").classList.contains("hidden"));
+          const scrolled = (window.scrollY || document.documentElement.scrollTop || 0) > 150;
+          stbEl.classList.toggle("stb-visible", scrolled && !loginOpen && !modalOpen);
+          const bz = parseFloat(document.body && document.body.style && document.body.style.zoom) || 1;
+          stbEl.style.setProperty("--dock-scale", Math.min(2.45, Math.max(1, bz)).toFixed(2));
+          if ($("stbTsh") && $("authUserPill")) $("stbTsh").textContent = $("authUserPill").textContent || "TSH ▾";
+          if ($("stbReg") && $("btnQuickRegion")) $("stbReg").textContent = ($("btnQuickRegion").textContent || "All Reg ▾").replace("🗺 ", "");
+          if ($("stbDate") && $("calBtnLabel")) {
+            const ct = ($("calBtnLabel").textContent || "24 Des").replace(/^[A-Za-z]+,\s*/i, "").replace(/\s*20\d\d/, "");
+            $("stbDate").textContent = "📅 " + ct;
+          }
+          if ($("stbView") && $("viewModeLabel")) {
+            const isMob = document.documentElement.getAttribute("data-view") === "mobile";
+            $("stbView").textContent = isMob ? "🖥 Desk" : "📱 Mob";
+          }
+        };
+        window._syncStickyTopBar = syncStb;
+        window.addEventListener("scroll", syncStb, { passive: true });
+        window.addEventListener("resize", syncStb, { passive: true });
+        setTimeout(syncStb, 300);
+        if ($("stbTsh")) $("stbTsh").addEventListener("click", () => { if ($("authUserPill")) $("authUserPill").click(); });
+        if ($("stbReg")) $("stbReg").addEventListener("click", () => { if ($("btnQuickRegion")) $("btnQuickRegion").click(); });
+        if ($("stbDate")) $("stbDate").addEventListener("click", () => { if ($("btnCalendar")) $("btnCalendar").click(); });
+        if ($("stbView")) $("stbView").addEventListener("click", () => { if ($("btnViewMode")) $("btnViewMode").click(); setTimeout(syncStb, 120); });
+        if ($("stbPdf")) $("stbPdf").addEventListener("click", () => { if ($("btnExportPdf")) $("btnExportPdf").click(); });
+      }
+
+      window.renderUpgradesSuite = (filtered) => {
         const rawStores = ((filtered && filtered.length) ? filtered : (RAW_DATA.stores || [])).map((x) => (x && x.raw) ? x.raw : x);
         window.__lastFilteredStores = rawStores;
         renderFreshness5();
