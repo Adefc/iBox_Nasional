@@ -1306,9 +1306,10 @@
     html[data-view="mobile"]:not(.mob-filters-open) #filterStrip,
     html[data-view="mobile"]:not(.mob-filters-open) #reconBar,
     html[data-view="mobile"]:not(.mob-filters-open) #idnMapCard { display: none !important; }
-    /* ERO Access: show all 6 menus directly without bottom-dock collapse */
+    /* ERO Access: show all 7 menus directly without bottom-dock collapse */
     html[data-role="ERO"] #tabBarCard { display: flex !important; flex-wrap: wrap !important; padding: 8px !important; }
-    html[data-role="ERO"] #tabBarCard [aria-hidden="true"] { display: none !important; }
+    html[data-role="ERO"] #tabBarCard [aria-hidden="true"],
+    html[data-role="ERO"] #tabBarCard .ux-tab-pill { display: none !important; }
     html[data-role="ERO"] #tabBarCard #tabHint { display: none !important; }
     html[data-role="ERO"] #mobileBottomDock,
     html[data-role="ERO"] #mobMenuSheet,
@@ -1327,8 +1328,18 @@
       white-space: nowrap !important;
       overflow: hidden !important;
       text-overflow: ellipsis !important;
+      color: var(--foreground) !important;
+      background: var(--card) !important;
       border: 1px solid var(--border) !important;
       border-radius: 10px !important;
+    }
+    html[data-role="ERO"] #tabBarCard .nav-pill.active,
+    html[data-role="ERO"] #tabBarCard .ux-tab-host.ux-pill-ready > .nav-pill.active {
+      background: linear-gradient(150deg, #ffa264, #ff8c42 60%, #e0651a) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+      box-shadow: 0 6px 16px -4px rgba(255, 140, 66, 0.55) !important;
+      font-weight: 700 !important;
     }
     html[data-role="ERO"][data-view="mobile"] body { padding-bottom: 24px !important; }
     html[data-role="ERO"][data-view="mobile"] #btnBackToTop { bottom: 18px !important; }
