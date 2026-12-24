@@ -2250,9 +2250,10 @@
                 </div>
               </div>
               <div id="rrTargetBtns" class="flex items-center gap-1 shrink-0">
-                <button type="button" data-rr="100" class="rr-btn h-[24px] px-2.5 rounded-md text-[10px] font-bold border border-orange-400 bg-orange-500 text-white cursor-pointer">100%</button>
-                <button type="button" data-rr="110" class="rr-btn h-[24px] px-2.5 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">110%</button>
-                <button type="button" data-rr="120" class="rr-btn h-[24px] px-2.5 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">120%</button>
+                <button type="button" data-rr="est" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Est</button>
+                <button type="button" data-rr="100" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-orange-400 bg-orange-500 text-white cursor-pointer">100%</button>
+                <button type="button" data-rr="110" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">110%</button>
+                <button type="button" data-rr="120" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">120%</button>
               </div>
             </div>
             <div id="rrSimBody" class="grid grid-cols-3 gap-2 text-[11px]"></div>
@@ -20658,7 +20659,9 @@ const RAW_DATA =
         const _totTgt = _compList.reduce((s, x) => s + (x.tgt || 0), 0);
         const curDailyNet = _totNet / decDays;
         const estTgtNow = _totTgt > 0 ? ((curDailyNet * decMonth) / _totTgt * 100) : null;
-        const targetGoal = _totTgt > 0 ? (_totTgt * (SUITE.rrPct / 100)) : (novWt * (SUITE.rrPct / 100));
+        const isSameEst = String(SUITE.rrPct) === "est";
+        const rrLabel = isSameEst ? `Est ${estTgtNow !== null ? estTgtNow.toFixed(1) + "%" : "Sama"}` : `${SUITE.rrPct}% Tgt`;
+        const targetGoal = isSameEst ? (curDailyNet * decMonth) : (_totTgt > 0 ? (_totTgt * (Number(SUITE.rrPct) / 100)) : (novWt * (Number(SUITE.rrPct) / 100)));
         const gapWt = Math.max(0, targetGoal - _totNet);
         const needDailyWt = gapWt / daysLeft;
         const needPerStore = needDailyWt / nSto;
@@ -20668,7 +20671,7 @@ const RAW_DATA =
         if ($("rrSimBody")) {
           $("rrSimBody").innerHTML = `
             <div class="rounded-xl bg-[var(--secondary)]/80 border border-[var(--border)] p-2"><div class="text-[10px] text-[var(--muted-foreground)] font-semibold">Run-Rate Saat Ini</div><div class="text-xs sm:text-sm font-extrabold text-slate-900">${fRpM(curDailyNet)}/hr</div><div class="text-[10px] ${estTgtNow !== null && estTgtNow >= 100 ? "text-emerald-600" : "text-indigo-600"} font-bold">Est ${estTgtNow !== null ? estTgtNow.toFixed(1) + "% Tgt" : "-"}</div></div>
-            <div class="rounded-xl bg-orange-50/80 border border-orange-200 p-2"><div class="text-[10px] text-orange-700 font-semibold">Kebutuhan (${SUITE.rrPct}% Tgt)</div><div class="text-xs sm:text-sm font-extrabold text-orange-900">${fRpM(needDailyWt)}/hr</div><div class="text-[10px] text-orange-700 font-bold">≈ ${needIpDay} iPhone/hr</div></div>
+            <div class="rounded-xl bg-orange-50/80 border border-orange-200 p-2"><div class="text-[10px] text-orange-700 font-semibold">Kebutuhan (${rrLabel})</div><div class="text-xs sm:text-sm font-extrabold text-orange-900">${fRpM(needDailyWt)}/hr</div><div class="text-[10px] text-orange-700 font-bold">≈ ${needIpDay} iPhone/hr</div></div>
             <div class="rounded-xl bg-indigo-50/80 border border-indigo-200 p-2"><div class="text-[10px] text-indigo-700 font-semibold">Avg / Store / Hari</div><div class="text-xs sm:text-sm font-extrabold text-indigo-900">${fRpM(needPerStore)}</div><div class="text-[10px] text-indigo-700 font-bold">Gap ${fRpM(gapWt)}</div></div>
           `;
         }
@@ -20726,7 +20729,7 @@ const RAW_DATA =
           ``,
           `📊 *PACING MTD (H+${decDays}/${decMonth}, sisa ${daysLeft} hari)*`,
           `• Omzet MTD: *${fRpM(decWt)}* (Run-rate ${fRpM(curDailyWt)}/hr, proyeksi ${projMom >= 0 ? "+" : ""}${projMom.toFixed(1)}% MoM)`,
-          `• Untuk tembus *${SUITE.rrPct}% Target* butuh: *${fRpM(needDailyWt)}/hr* (avg ${fRpM(needPerStore)}/store)`,
+          `• Untuk *${rrLabel}* butuh: *${fRpM(needDailyWt)}/hr* (avg ${fRpM(needPerStore)}/store)`,
           `• VAS MTD: Dev4 *${agg ? agg.dev4 : 0}* (iP *${decIp}*) | Tec *${decTec}* (AR ${agg ? (agg.tecAr*100).toFixed(1) : 0}%) | Op *${decTel}* (AR ${agg ? (agg.telAr*100).toFixed(1) : 0}%) | ACC AR *${agg ? (agg.accAr*100).toFixed(1) + "%" : "-"}* · SOB *${agg ? (agg.accSob*100).toFixed(2) + "%" : "-"}*`,
           ``,
           `🚨 *STO IN NYANGKUT > 2 HARI (BI38 → Store): ${stuckSto.length} DO*`,
@@ -20772,9 +20775,9 @@ const RAW_DATA =
       if ($("btnCopyWaBriefing")) $("btnCopyWaBriefing").addEventListener("click", () => { if (!SUITE.lastWaText && typeof window.renderUpgradesSuite === "function") window.renderUpgradesSuite(getFilteredStores()); copyTextSafe(SUITE.lastWaText, $("btnCopyWaBriefing"), "✓ Briefing Tersalin!"); });
       document.querySelectorAll(".rr-btn").forEach((b) => {
         b.addEventListener("click", () => {
-          SUITE.rrPct = Number(b.dataset.rr || 0);
+          SUITE.rrPct = b.dataset.rr === "est" ? "est" : Number(b.dataset.rr || 100);
           document.querySelectorAll(".rr-btn").forEach((x) => {
-            const act = Number(x.dataset.rr) === SUITE.rrPct;
+            const act = String(x.dataset.rr) === String(SUITE.rrPct);
             x.classList.toggle("bg-orange-500", act); x.classList.toggle("text-white", act); x.classList.toggle("border-orange-400", act);
             x.classList.toggle("bg-[var(--secondary)]", !act);
           });
