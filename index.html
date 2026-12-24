@@ -18902,8 +18902,30 @@ const RAW_DATA =
         sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;background:${bgCol};padding:0;margin:0;width:max-content;max-width:none;overflow:visible;zoom:1;`;
         const clone = card.cloneNode(true);
         clone.classList.remove("is-fullscreen");
-        clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:960px;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;opacity:1;`;
+        const isAccHierCap = Boolean(clone.querySelector("#accHierTable"));
+        clone.style.cssText = `position:static;inset:auto;width:max-content;min-width:${isAccHierCap ? "640px" : "960px"};max-width:none;height:auto;max-height:none;overflow:visible;margin:0;border-radius:16px;background:${bgCol};box-shadow:none;opacity:1;`;
         clone.querySelectorAll(".btn-fs, .btn-pdf-tbl, .btn-cap-hd, .no-cap, .mobile-cards-wrap").forEach((b) => b.remove());
+        if (isAccHierCap) {
+          const accTbl = clone.querySelector("#accHierTable");
+          if (accTbl) {
+            accTbl.querySelectorAll("tr").forEach((tr) => {
+              const cells = Array.from(tr.children);
+              // Keep: col 0 (#), col 1 (Region/LOB/TSH), and last 4 cols (MTD, MoM, WtW, Status AR)
+              if (cells.length > 6) {
+                for (let ci = 2; ci < cells.length - 4; ci++) {
+                  cells[ci].remove();
+                }
+              }
+            });
+          }
+          const h2 = clone.querySelector("h2");
+          if (h2) {
+            const lvlLbl = STATE.accLvl === "REGION" ? "Region (HOR)" : (STATE.accLvl === "LOB" ? "LOB" : "TSH (Territory)");
+            const sortLbl = (STATE.accHierSort || "AR") === "SOB" ? "Rank SOB%" : "Rank AR%";
+            h2.textContent = `Ranking ACC MTD vs MoM & WtW — ${lvlLbl} (${sortLbl})`;
+          }
+          clone.querySelectorAll("#accLevelSwitch, #accHierSortSwitch").forEach((el) => el.remove());
+        }
         clone.querySelectorAll(".desktop-tbl-wrap, .scroll-x").forEach((s) => {
           s.style.setProperty("display", "block", "important");
           s.style.setProperty("overflow", "visible", "important");
@@ -18919,7 +18941,7 @@ const RAW_DATA =
         document.documentElement.appendChild(sandbox);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         const tblWidths = [...clone.querySelectorAll("table")].map((t) => Math.ceil(t.scrollWidth) + 40);
-        const finalW = Math.ceil(Math.max(clone.scrollWidth, ...tblWidths, 960));
+        const finalW = Math.ceil(Math.max(clone.scrollWidth, ...tblWidths, isAccHierCap ? 640 : 960));
         clone.style.width = `${finalW}px`;
         await new Promise((r) => requestAnimationFrame(r));
         const finalH = Math.ceil(clone.scrollHeight);
