@@ -20699,9 +20699,12 @@ const RAW_DATA =
               </div>
             </button>
             <div class="text-left rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] px-2.5 py-1.5">
-              <div class="text-[10px] text-[var(--muted-foreground)]">AR BT / Op</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">AR BT · Op · ACC</div>
               <div class="font-extrabold text-slate-900">${decIp ? (decTec/decIp*100).toFixed(1) : 0}% / ${decIp ? (decTel/decIp*100).toFixed(1) : 0}%</div>
-              <div class="text-[9.5px] text-[var(--muted-foreground)] mt-0.5">${decTec} BT · ${decTel} Op</div>
+              <div class="flex flex-wrap items-center gap-x-1.5 text-[9.5px] font-bold mt-0.5 tabular-nums">
+                <span class="${agg && agg.accAr >= 1.8 ? "text-emerald-600" : "text-amber-600"}">ACC AR ${agg ? (agg.accAr * 100).toFixed(1) + "%" : "-"}</span>
+                <span class="${agg && agg.accSob >= 0.08 ? "text-emerald-600" : "text-rose-600"}">SOB ${agg ? (agg.accSob * 100).toFixed(2) + "%" : "-"}</span>
+              </div>
             </div>
             <div class="text-left rounded-xl ${stuckSto.length ? "bg-rose-50 border-rose-200" : "bg-emerald-50 border-emerald-200"} border px-2.5 py-1.5">
               <div class="text-[10px] ${stuckSto.length ? "text-rose-700" : "text-emerald-700"}">STO Nyangkut &gt;2h</div>
@@ -20720,7 +20723,7 @@ const RAW_DATA =
           `📊 *PACING MTD (H+${decDays}/${decMonth}, sisa ${daysLeft} hari)*`,
           `• Omzet MTD: *${fRpM(decWt)}* (Run-rate ${fRpM(curDailyWt)}/hr, proyeksi ${projMom >= 0 ? "+" : ""}${projMom.toFixed(1)}% MoM)`,
           `• Target +${SUITE.rrPct}% MoM butuh: *${fRpM(needDailyWt)}/hr* (avg ${fRpM(needPerStore)}/store)`,
-          `• VAS MTD: iPhone *${decIp}* | Bolttech *${decTec}* (${decIp ? (decTec/decIp*100).toFixed(1) : 0}%) | Operator *${decTel}* (${decIp ? (decTel/decIp*100).toFixed(1) : 0}%)`,
+          `• VAS MTD: iPhone *${decIp}* | Bolttech *${decTec}* (${decIp ? (decTec/decIp*100).toFixed(1) : 0}%) | Operator *${decTel}* (${decIp ? (decTel/decIp*100).toFixed(1) : 0}%) | ACC AR *${agg ? (agg.accAr*100).toFixed(1) + "%" : "-"}* · SOB *${agg ? (agg.accSob*100).toFixed(2) + "%" : "-"}*`,
           ``,
           `🚨 *STO IN NYANGKUT > 2 HARI (BI38 → Store): ${stuckSto.length} DO*`,
           ...(stuckSto.length ? stuckSto.slice(0, 5).map((r) => `• ${r[3]}: ${r[1]} (${r[4]} u, GI ${r[5]}, DO ${r[7]})`) : [`• ✓ Aman, tidak ada STO nyangkut > 2 hari.`]),
