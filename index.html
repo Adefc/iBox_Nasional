@@ -1088,11 +1088,14 @@
       max-height: 108px !important;
     }
     /* Forced Mobile View (works even when Chrome/PWA locks desktop viewport) */
-    html[data-view="mobile"] { font-size: 16px !important; }
+    html[data-view="mobile"] { font-size: 16px !important; min-height: 100%; background-color: var(--background); }
     html[data-view="mobile"] body {
       font-size: 15px !important;
+      min-height: 0 !important;
+      height: auto !important;
       padding-bottom: 90px !important;
     }
+    html[data-view="mobile"] #sorvoSidebar { display: none !important; }
     html[data-view="mobile"] .mobile-cards-wrap { display: block !important; }
     html[data-view="mobile"] .table-card:not(.is-fullscreen) .desktop-tbl-wrap { display: none !important; }
     html[data-view="mobile"] .table-card.is-fullscreen .mobile-cards-wrap { display: none !important; }
