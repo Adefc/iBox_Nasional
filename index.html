@@ -4428,6 +4428,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
         <span>Rank 230</span>
       </button>
+      <button type="button" class="mob-dock-btn nav-pill-sync hidden sl-only-dock" data-tab="vas" style="display:none">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>VAS &amp; Acc</span>
+      </button>
       <button type="button" class="mob-dock-btn nav-pill-sync" data-tab="dos">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/></svg>
         <span>Stock DOS</span>
@@ -19735,7 +19739,9 @@ const RAW_DATA =
         const sosmedMob = { competitor: "1. Kompetitor", promoibox: "2. Promo iBox" };
         document.querySelectorAll("[data-tab]").forEach((el) => {
           const t = el.getAttribute("data-tab");
-          const hide = (isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t)) || (isSl && (t === "rank" || t === "top10"));
+          const hide = el.classList.contains("sl-only-dock")
+            ? !isSl
+            : ((isEro && !ERO_ALLOWED_TABS.has(t)) || (isBoltPic && !BOLT_PIC_ALLOWED_TABS.has(t)) || (isSosmed && !SOSMED_ALLOWED_TABS.has(t)) || (isSl && (t === "rank" || t === "top10")));
           el.classList.toggle("hidden", hide);
           el.style.display = hide ? "none" : "";
           const lbl = el.querySelector(".rail-label") || el.querySelector("span") || el;
