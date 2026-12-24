@@ -20270,12 +20270,6 @@ const RAW_DATA =
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
-  init();
-  try { initCaptureHD(); } catch (e) { console.error(e); }
-  try { initInstallPrompt(); } catch (e) { console.error(e); }
-  try { initNotifications(); } catch (e) { console.error(e); }
-  try { initUxMotionPolish(); } catch (e) { console.error(e); }
-})();
 
     // UPGRADES SUITE: A1-A5 + B1, B3, B4, B5
     (function initUpgradesSuite() {
@@ -20337,7 +20331,7 @@ const RAW_DATA =
       const syncPresetHighlight = () => {
         const isAde = STATE.tsh && STATE.tsh.toLowerCase().includes("ade fajri") && STATE.store === "ALL";
         const isNas = STATE.region === "ALL" && STATE.lob === "ALL" && STATE.tsh === "ALL" && STATE.store === "ALL" && STATE.sales === "ALL";
-        const isAllTsh = isNas && STATE.matrixLvl === "tsh";
+        const isAllTsh = isNas && STATE.matrixLvl === "TSH";
         document.querySelectorAll(".preset-chip").forEach((b) => {
           const p = b.dataset.preset;
           const active = (p === "ade" && isAde) || (p === "all_tsh" && isAllTsh) || (p === "nasional" && isNas && !isAllTsh);
@@ -20356,11 +20350,12 @@ const RAW_DATA =
             renderAll();
           } else if (p === "all_tsh") {
             STATE.region = "ALL"; STATE.lob = "ALL"; STATE.tsh = "ALL"; STATE.store = "ALL"; STATE.sales = "ALL";
-            STATE.matrixLvl = "tsh";
+            STATE.matrixLvl = "TSH";
+            document.querySelectorAll("#matrixLevelSwitch .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.lvl === "TSH"));
             if (typeof syncCascadeFilters === "function") syncCascadeFilters();
             renderAll();
           } else {
-            if (typeof resetAll === "function") resetAll();
+            if (typeof resetAll === "function") { resetAll(); STATE.matrixLvl = "REGION"; document.querySelectorAll("#matrixLevelSwitch .seg-btn").forEach((x) => x.classList.toggle("active", x.dataset.lvl === "REGION")); renderAll(); }
             else { STATE.region = "ALL"; STATE.lob = "ALL"; STATE.tsh = "ALL"; STATE.store = "ALL"; STATE.sales = "ALL"; renderAll(); }
           }
         });
@@ -20431,14 +20426,14 @@ const RAW_DATA =
       if ($("quickSearchResults")) $("quickSearchResults").addEventListener("click", (e) => {
         const b = e.target.closest("button"); if (!b) return;
         closeQuickSearch();
-        if (b.dataset.qsTab) { openTabById(b.dataset.qsTab); return; }
+        if (b.dataset.qsTab) { ((tid) => { if (typeof openTabById === "function") openTabById(tid); else { const b = document.querySelector(`[data-tab="${tid}"]`); if (b) b.click(); } })(b.dataset.qsTab); return; }
         if (b.dataset.qsStore) {
           const st = (RAW_DATA.stores || []).find((x) => x.sap === b.dataset.qsStore);
           if (st) { STATE.region = st.r; STATE.tsh = st.tsh || "ALL"; STATE.store = st.sap; STATE.sales = "ALL"; if (typeof syncCascadeFilters === "function") syncCascadeFilters(); renderAll(); }
           return;
         }
-        if (b.dataset.qsEro) { openTabById("ranktec"); if ($("rankTecSearch")) { $("rankTecSearch").value = b.dataset.qsEro; $("rankTecSearch").dispatchEvent(new Event("input")); } return; }
-        if (b.dataset.qsSku) { openTabById("dos"); if ($("dosMatSearch")) { $("dosMatSearch").value = b.dataset.qsSku; $("dosMatSearch").dispatchEvent(new Event("input")); } return; }
+        if (b.dataset.qsEro) { ((tid) => { if (typeof openTabById === "function") openTabById(tid); else { const b = document.querySelector(`[data-tab="${tid}"]`); if (b) b.click(); } })("ranktec"); if ($("rankTecSearch")) { $("rankTecSearch").value = b.dataset.qsEro; $("rankTecSearch").dispatchEvent(new Event("input")); } return; }
+        if (b.dataset.qsSku) { ((tid) => { if (typeof openTabById === "function") openTabById(tid); else { const b = document.querySelector(`[data-tab="${tid}"]`); if (b) b.click(); } })("dos"); if ($("dosMatSearch")) { $("dosMatSearch").value = b.dataset.qsSku; $("dosMatSearch").dispatchEvent(new Event("input")); } return; }
       });
       document.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openQuickSearch(); }
@@ -20792,6 +20787,13 @@ const RAW_DATA =
         renderEroTierGap(filtered);
       };
     })();
+
+  init();
+  try { initCaptureHD(); } catch (e) { console.error(e); }
+  try { initInstallPrompt(); } catch (e) { console.error(e); }
+  try { initNotifications(); } catch (e) { console.error(e); }
+  try { initUxMotionPolish(); } catch (e) { console.error(e); }
+})();
 
   </script>
 </body>
