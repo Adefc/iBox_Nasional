@@ -1090,19 +1090,23 @@
     html[data-view="mobile"] #hdrBrandRow #btnNotifBell { padding: 5px 7px !important; }
     html[data-view="mobile"] #hdrBrandRow #headerTabChip { display: none !important; }
     html[data-view="mobile"] #hdrMetaRow {
-      display: flex !important;
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       align-items: center !important;
       gap: 5px !important;
-      overflow-x: auto !important;
-      flex-wrap: nowrap !important;
+      overflow: hidden !important;
       width: 100% !important;
       padding-bottom: 1px;
     }
     html[data-view="mobile"] #hdrMetaRow .pill {
-      padding: 3.5px 8px !important;
+      width: 100% !important;
+      justify-content: center !important;
+      padding: 4px 6px !important;
       font-size: 10.5px !important;
       white-space: nowrap !important;
-      flex-shrink: 0 !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      min-width: 0 !important;
     }
     html[data-view="mobile"] #hdrToolRow {
       display: grid !important;
@@ -18879,14 +18883,16 @@ const RAW_DATA =
           btnReg.classList.toggle("hidden", !allowed);
           if (allowed) {
             btnReg.textContent = STATE.region && STATE.region !== "ALL"
-              ? `🗺 ${STATE.region} ▾`
-              : "🗺 Semua Region ▾";
+              ? `🗺 ${String(STATE.region).replace(/^Region\s+/i, "Reg ")} ▾`
+              : "🗺 All Reg ▾";
           }
         }
         if (btnTsh && allowed) {
           btnTsh.classList.add("cursor-pointer");
-          const curTsh = STATE.tsh && STATE.tsh !== "ALL" ? STATE.tsh : "Semua TSH";
-          btnTsh.textContent = `TSH · ${curTsh} ▾`;
+          const shortTsh = (STATE.tsh && STATE.tsh !== "ALL")
+            ? (String(STATE.tsh).trim().split(/\s+/)[0] + "..")
+            : "All TSH";
+          btnTsh.textContent = `${shortTsh} ▾`;
         } else if (btnTsh) {
           btnTsh.classList.remove("cursor-pointer");
         }
@@ -19994,7 +20000,7 @@ const RAW_DATA =
     const maxDs = (RAW_DATA.meta && RAW_DATA.meta.maxDate) || "2026-12-20";
     const stkDs = (RAW_DATA.meta && RAW_DATA.meta.stockDate) || "2026-12-20";
     if (freshPill) {
-      freshPill.textContent = `Sales s/d ${maxDs.slice(8,10)} Des · Stok ${stkDs.slice(8,10)} Des`;
+      freshPill.textContent = `● ${maxDs.slice(8,10)}/${stkDs.slice(8,10)} Des · 5F`;
       freshPill.classList.remove("hidden");
     }
 
@@ -20678,7 +20684,8 @@ const RAW_DATA =
         const agg = (typeof aggList === "function" && compArr.length) ? aggList(compArr) : null;
         const totNetC = compArr.reduce((s, x) => s + (x.net || 0), 0);
         const totTgtC = compArr.reduce((s, x) => s + (x.tgt || 0), 0);
-        const achvPct = totTgtC > 0 ? (totNetC / totTgtC * 100) : null;
+        const totEstC = (agg && isFinite(agg.est)) ? agg.est : (totNetC * (decMonth / Math.max(1, decDays)));
+        const achvPct = totTgtC > 0 ? (totEstC / totTgtC * 100) : null;
         const wtwPct = (agg && isFinite(agg.w2w)) ? (agg.w2w * 100) : null;
         const momPct = (agg && agg.novNet > 0) ? ((agg.est / agg.novNet - 1) * 100) : projMom;
         const fmtSign = (v) => v === null ? "-" : ((v >= 0 ? "+" : "") + v.toFixed(1) + "%");
@@ -20690,7 +20697,7 @@ const RAW_DATA =
               <div class="flex items-center justify-between gap-1 text-[10px] text-[var(--muted-foreground)]"><span>MTD Omzet</span><span class="text-orange-500 font-bold">↘</span></div>
               <div class="font-extrabold text-slate-900">${fRpM(agg ? agg.net : decWt)}</div>
               <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[9.5px] font-bold mt-0.5 tabular-nums">
-                <span class="text-indigo-600">Tgt ${achvPct !== null ? achvPct.toFixed(1) + "%" : "-"}</span>
+                <span class="text-indigo-600">Est ${achvPct !== null ? achvPct.toFixed(1) + "%" : "-"}</span>
                 <span class="${clrSign(wtwPct)}">WtW ${fmtSign(wtwPct)}</span>
                 <span class="${clrSign(momPct)}">MoM ${fmtSign(momPct)}</span>
               </div>
