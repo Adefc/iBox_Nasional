@@ -20702,21 +20702,19 @@ const RAW_DATA =
                 <span class="${clrSign(momPct)}">MoM ${fmtSign(momPct)}</span>
               </div>
             </button>
-            <button type="button" data-wa-go="vas" class="text-left rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] hover:border-orange-400 px-2.5 py-1.5 cursor-pointer transition-colors">
-              <div class="flex items-center justify-between gap-1 text-[10px] text-[var(--muted-foreground)]"><span>AR BT / Op</span><span class="text-orange-500 font-bold">↗</span></div>
+            <div class="text-left rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] px-2.5 py-1.5">
+              <div class="text-[10px] text-[var(--muted-foreground)]">AR BT / Op</div>
               <div class="font-extrabold text-slate-900">${decIp ? (decTec/decIp*100).toFixed(1) : 0}% / ${decIp ? (decTel/decIp*100).toFixed(1) : 0}%</div>
               <div class="text-[9.5px] text-[var(--muted-foreground)] mt-0.5">${decTec} BT · ${decTel} Op</div>
-            </button>
-            <button type="button" data-wa-go="stostuck" class="text-left rounded-xl ${stuckSto.length ? "bg-rose-50 border-rose-200 hover:border-rose-400" : "bg-emerald-50 border-emerald-200 hover:border-emerald-400"} border px-2.5 py-1.5 cursor-pointer transition-colors">
-              <div class="flex items-center justify-between gap-1 text-[10px] ${stuckSto.length ? "text-rose-700" : "text-emerald-700"}"><span>STO Nyangkut &gt;2h</span><span class="font-bold">↗</span></div>
+            </div>
+            <div class="text-left rounded-xl ${stuckSto.length ? "bg-rose-50 border-rose-200" : "bg-emerald-50 border-emerald-200"} border px-2.5 py-1.5">
+              <div class="text-[10px] ${stuckSto.length ? "text-rose-700" : "text-emerald-700"}">STO Nyangkut &gt;2h</div>
               <div class="font-extrabold ${stuckSto.length ? "text-rose-900" : "text-emerald-900"}">${stuckSto.length} DO</div>
-              <div class="text-[9.5px] ${stuckSto.length ? "text-rose-600" : "text-emerald-600"} mt-0.5">Klik → Menu 10</div>
-            </button>
-            <button type="button" data-wa-go="replen" class="text-left rounded-xl bg-indigo-50/70 border border-indigo-200 hover:border-indigo-400 px-2.5 py-1.5 cursor-pointer transition-colors">
-              <div class="flex items-center justify-between gap-1 text-[10px] text-indigo-700"><span>Aksi Mutasi/BI38</span><span class="font-bold">↗</span></div>
+            </div>
+            <div class="text-left rounded-xl bg-indigo-50/70 border border-indigo-200 px-2.5 py-1.5">
+              <div class="text-[10px] text-indigo-700">Aksi Mutasi/BI38</div>
               <div class="font-extrabold text-indigo-900">${(replen.mutasi||[]).length + (replen.gudang||[]).length} SKU</div>
-              <div class="text-[9.5px] text-indigo-600 mt-0.5">Klik → Rencana Stok</div>
-            </button>
+            </div>
           `;
         }
         const waLines = [
