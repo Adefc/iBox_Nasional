@@ -2423,42 +2423,6 @@
             </table>
           </div>
 
-          <!-- Analisis History Sales by SKU Storage (Tanpa Warna) + Total Stok & DOS -->
-          <div id="cat5SkuStorageWrap" class="pt-3 mt-2 border-t border-[var(--border)] space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">📊 History Penjualan by SKU Storage + Total Stok &amp; DOS</h3>
-                <p id="cat5SkuStorageMeta" class="text-[10.5px] text-[var(--muted-foreground)]">Gabungan semua warna per SKU Storage · Okt · Nov · Des (Est) · L3M · WtW% · MoM% · Stok &amp; DOS</p>
-              </div>
-              <div id="cat5SkuSortWrap" class="flex flex-wrap items-center gap-1">
-                <button type="button" data-ssort="des" class="c5ss-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-orange-400 bg-orange-500 text-white cursor-pointer">Vol Des</button>
-                <button type="button" data-ssort="dos" class="c5ss-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">DOS Terkecil</button>
-                <button type="button" data-ssort="mom" class="c5ss-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">MoM%</button>
-                <button type="button" data-ssort="wtw" class="c5ss-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">WtW%</button>
-              </div>
-            </div>
-            <div id="cat5SkuStorageMob" class="mobile-cards-wrap hidden space-y-2"></div>
-            <div class="desktop-tbl-wrap scroll-x max-h-[380px]">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead class="sticky top-0 bg-[var(--card)] z-10">
-                  <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                    <th class="py-2 px-2">#</th>
-                    <th class="py-2 px-2 min-w-[180px]">SKU Storage (All Warna)</th>
-                    <th class="py-2 px-2 text-right">Okt</th>
-                    <th class="py-2 px-2 text-right">Nov</th>
-                    <th class="py-2 px-2 text-right">Des (Est)</th>
-                    <th class="py-2 px-2 text-right">L3M</th>
-                    <th class="py-2 px-2 text-right">WtW%</th>
-                    <th class="py-2 px-2 text-right">MoM%</th>
-                    <th class="py-2 px-2 text-right">vs L3M</th>
-                    <th class="py-2 px-2 text-right">Total Stok</th>
-                    <th class="py-2 px-2 text-right">DOS</th>
-                  </tr>
-                </thead>
-                <tbody id="cat5SkuStorageBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
-              </table>
-            </div>
-          </div>
         </div>
 
         <!-- DASHBOARD | IBOX INDONESIA Pivot Matrix -->
@@ -4648,6 +4612,60 @@
       </div>
       <div id="promoTncBody" class="overflow-y-auto flex-1 min-h-0 pr-1 space-y-3 text-xs text-slate-700 leading-relaxed" style="-webkit-overflow-scrolling:touch;"></div>
       <div id="promoTncFoot" class="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Zoomed-Out Table Modal: History Penjualan by SKU Storage + Total Stok & DOS -->
+  <div id="skuStorageFsModal" class="hidden fixed inset-0 bg-white dark:bg-slate-950 flex flex-col" style="z-index:240;zoom:1 !important;">
+    <div class="flex-shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 py-2.5 space-y-2 shadow-sm">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="skuFsTitle" class="text-sm font-extrabold text-slate-900 truncate">📊 History Penjualan by SKU Storage + Stok &amp; DOS</h3>
+          <p id="skuFsMeta" class="text-[10.5px] text-[var(--muted-foreground)] truncate">Gabungan semua warna · Okt · Nov · Des (Est) · L3M · WtW% · MoM% · Stok &amp; DOS</p>
+        </div>
+        <button id="skuFsClose" type="button" class="px-3 py-1.5 rounded-lg border border-rose-300 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 cursor-pointer shrink-0">✕ Tutup</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <div class="flex items-center gap-1" id="skuFsScopeWrap">
+          <button type="button" data-fsscope="ADE" class="skufs-scope h-[26px] px-2.5 rounded-lg text-[11px] font-bold bg-orange-500 text-white cursor-pointer">Area Ade (11S)</button>
+          <button type="button" data-fsscope="NAS" class="skufs-scope h-[26px] px-2.5 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Nasional</button>
+        </div>
+        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar" id="skuFsCatWrap">
+          <button type="button" data-fscat="ALL" class="skufs-cat h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Semua</button>
+          <button type="button" data-fscat="IPHONE" class="skufs-cat h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">iPhone</button>
+          <button type="button" data-fscat="IPAD" class="skufs-cat h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">iPad</button>
+          <button type="button" data-fscat="MAC" class="skufs-cat h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Mac</button>
+          <button type="button" data-fscat="AIRPODS" class="skufs-cat h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">AirPods</button>
+          <button type="button" data-fscat="WATCH" class="skufs-cat h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Watch</button>
+        </div>
+        <div class="flex items-center gap-1" id="skuFsSortWrap">
+          <button type="button" data-fssort="des" class="skufs-sort h-[26px] px-2 rounded-lg text-[10.5px] font-bold bg-indigo-600 text-white cursor-pointer">Vol Des</button>
+          <button type="button" data-fssort="dos" class="skufs-sort h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">DOS</button>
+          <button type="button" data-fssort="mom" class="skufs-sort h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">MoM%</button>
+          <button type="button" data-fssort="wtw" class="skufs-sort h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">WtW%</button>
+        </div>
+        <input id="skuFsSearch" type="search" placeholder="Cari SKU (mis. iPhone 15 128)..." class="ctrl !h-[26px] !text-[11px] flex-1 min-w-[140px] max-w-[240px]" />
+      </div>
+    </div>
+    <div class="flex-1 min-h-0 overflow-auto p-2" style="-webkit-overflow-scrolling:touch;">
+      <table class="w-full text-left border-collapse text-[11px] tabular-nums">
+        <thead class="sticky top-0 bg-[var(--card)] z-10 shadow-sm">
+          <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)] whitespace-nowrap">
+            <th class="py-2 px-1.5">#</th>
+            <th class="py-2 px-1.5 min-w-[155px]">SKU Storage (All Warna)</th>
+            <th class="py-2 px-1.5 text-right">Okt</th>
+            <th class="py-2 px-1.5 text-right">Nov</th>
+            <th class="py-2 px-1.5 text-right">Des (Est)</th>
+            <th class="py-2 px-1.5 text-right">L3M</th>
+            <th class="py-2 px-1.5 text-right">WtW%</th>
+            <th class="py-2 px-1.5 text-right">MoM%</th>
+            <th class="py-2 px-1.5 text-right">vs L3M</th>
+            <th class="py-2 px-1.5 text-right">Stok</th>
+            <th class="py-2 px-1.5 text-right">DOS</th>
+          </tr>
+        </thead>
+        <tbody id="skuFsBody" class="divide-y divide-[var(--border)]"></tbody>
+      </table>
     </div>
   </div>
 
@@ -20924,8 +20942,10 @@ const RAW_DATA =
       }
 
       
-      // --- SKU Storage History + Total Stok & DOS inside #catDemandCard ---
-      SUITE.c5SkuSort = "des";
+      // --- Fullscreen Zoomed-Out Table Modal: SKU Storage History + Stok & DOS ---
+      SUITE.fsScope = "ADE";
+      SUITE.fsCat = "IPHONE";
+      SUITE.fsSort = "des";
       const normSkuStorage = (desc, cat) => {
         let u = String(desc || "").toUpperCase().replace(/\s+/g, " ").trim().replace(/^APP\s+/, "");
         if (cat === "DEV:IPHONE" || cat === "DEV:IPAD") {
@@ -20933,9 +20953,7 @@ const RAW_DATA =
           if (m) return m[1].trim();
         } else if (cat === "DEV:MAC") {
           const m = u.match(/^(.*?\b(?:256GB|512GB|1TB|2TB|4TB))/);
-          if (m) {
-            return m[1].replace(/\b(SLV|MDN|STL|SPB|SPG|BLS|GLD|SILVER|MIDNIGHT|STARLIGHT|SPACE BLACK|SPACE GRAY|SKY BLUE|BLUE|PINK|GREEN|YELLOW|ORANGE|PURPLE)\b/g, "").replace(/\s+/g, " ").trim();
-          }
+          if (m) return m[1].replace(/\b(SLV|MDN|STL|SPB|SPG|BLS|GLD|SILVER|MIDNIGHT|STARLIGHT|SPACE BLACK|SPACE GRAY|SKY BLUE|BLUE|PINK|GREEN|YELLOW|ORANGE|PURPLE)\b/g, "").replace(/\s+/g, " ").trim();
         } else if (cat === "AIRPODS") {
           return u.replace(/\b(BLUE|MIDNIGHT|STARLIGHT|ORANGE|PURPLE|SILVER|BLACK|WHITE|SPACE GRAY|PINK|GREEN|SKY BLUE)\b/g, "").replace(/\s+/g, " ").trim();
         } else if (cat === "DEV:WATCH") {
@@ -20946,14 +20964,17 @@ const RAW_DATA =
       };
       const catToC5Key = (c) => c === "DEV:IPHONE" ? "IPHONE" : (c === "DEV:IPAD" ? "IPAD" : (c === "DEV:MAC" ? "MAC" : (c === "AIRPODS" ? "AIRPODS" : (c === "DEV:WATCH" ? "WATCH" : ""))));
 
-      const renderCat5SkuStorage = () => {
-        const tbody = $("cat5SkuStorageBody");
-        const mobBox = $("cat5SkuStorageMob");
-        if (!tbody && !mobBox) return;
+      const fsModalEl = $("skuStorageFsModal");
+      if (fsModalEl && fsModalEl.parentElement !== document.documentElement) {
+        document.documentElement.appendChild(fsModalEl);
+      }
 
-        const isAde = (STATE.cat5Scope || "ADE") === "ADE";
-        const selCat = STATE.cat5Cat || "ALL";
-        const q = String(($("cat5Search") && $("cat5Search").value) || STATE.cat5Search || "").trim().toLowerCase();
+      const renderSkuFsTable = () => {
+        const tbody = $("skuFsBody");
+        if (!tbody) return;
+        const isAde = SUITE.fsScope === "ADE";
+        const selCat = SUITE.fsCat || "ALL";
+        const q = String(($("skuFsSearch") && $("skuFsSearch").value) || "").trim().toLowerCase();
         const scopeSaps = new Set((isAde ? RAW_DATA.stores.filter((s) => s.tsh && s.tsh.toLowerCase().includes("ade fajri")) : RAW_DATA.stores).map((s) => s.sap));
 
         const artCat = RAW_DATA.artCat || [];
@@ -20964,9 +20985,7 @@ const RAW_DATA =
         const decDays = Number(m.decDaysElapsed || 23);
         const decMonth = Number(m.decDaysMonth || 31);
         const days60 = Number(m.totalDays60d || 78);
-        const wScale = Number(m.wCurScale || (7 / Number(m.wCurDays || 3)));
 
-        // Map artIdx -> { grp, c5k }
         const aiToGrp = new Map();
         const artToGrp = new Map();
         const grpMap = new Map();
@@ -20984,32 +21003,33 @@ const RAW_DATA =
           grpMap.get(grp).variants++;
         }
 
-        // Aggregate Okt, Nov, Des sales from storeSkus
         [["o", "o"], ["n", "n"], ["d", "d"]].forEach(([mk, field]) => {
           const mp = sk[mk] || {};
           for (const sap of scopeSaps) {
             const fl = mp[sap]; if (!fl) continue;
             for (let i = 0; i < fl.length; i += 4) {
               const grp = aiToGrp.get(fl[i]);
-              if (!grp) continue;
-              grpMap.get(grp)[field] += (fl[i + 1] || 0);
+              if (grp) grpMap.get(grp)[field] += (fl[i + 1] || 0);
             }
           }
         });
 
-        // Aggregate W_prev & W_cur from cat5SeriesAde / cat5Series for WtW%
+        // Accurate WtW% from cat5Series / cat5SeriesAde (only scale if partial W52 exists at index 8)
         const c5Src = isAde ? (RAW_DATA.cat5SeriesAde || []) : (RAW_DATA.cat5Series || []);
+        const expectedFullLen = ((m.novWeeks || []).length) + ((m.cat5DecWeeks || []).length);
+        let sampleLen = 8;
         for (const r of c5Src) {
           const grp = artToGrp.get(r[0]);
           if (!grp) continue;
           const nw = r[4] || [];
           if (nw.length >= 2) {
+            sampleLen = nw.length;
             grpMap.get(grp).wPrev += (nw[nw.length - 2] || 0);
             grpMap.get(grp).wCur += (nw[nw.length - 1] || 0);
           }
         }
+        const wScaleUse = (sampleLen >= expectedFullLen && Number(m.wCurDays || 7) < 7) ? (7 / Number(m.wCurDays || 7)) : 1;
 
-        // Aggregate Stock (scope stores + BI38, BC38, BIC1)
         for (const sap of scopeSaps) {
           const fl = ss[sap]; if (!fl) continue;
           for (let i = 0; i < fl.length; i += 2) {
@@ -21033,14 +21053,13 @@ const RAW_DATA =
           const avgL3m = (g.o + g.n + estD) / 3;
           const mom = g.n > 0 ? ((estD / g.n - 1) * 100) : null;
           const vsL3m = avgL3m > 0 ? ((estD / avgL3m - 1) * 100) : null;
-          const wCurEst = g.wCur * wScale;
-          const wtw = g.wPrev > 0 ? ((wCurEst / g.wPrev - 1) * 100) : null;
+          const wtw = g.wPrev > 0 ? (((g.wCur * wScaleUse) / g.wPrev - 1) * 100) : null;
           const dailyVel = l3m > 0 ? (l3m / days60) : (g.d / Math.max(1, decDays));
           const dos = dailyVel > 0 ? (g.stk / dailyVel) : null;
           rows.push({ ...g, l3m, estD, mom, vsL3m, wtw, dos });
         });
 
-        const sKey = SUITE.c5SkuSort || "des";
+        const sKey = SUITE.fsSort || "des";
         rows.sort((a, b) => {
           if (sKey === "dos") return ((a.dos ?? 99999) - (b.dos ?? 99999)) || (b.l3m - a.l3m);
           if (sKey === "mom") return ((b.mom ?? -9999) - (a.mom ?? -9999)) || (b.d - a.d);
@@ -21048,74 +21067,95 @@ const RAW_DATA =
           return (b.d - a.d) || (b.l3m - a.l3m);
         });
 
-        if ($("cat5SkuStorageMeta")) {
-          $("cat5SkuStorageMeta").textContent = `${rows.length} SKU Storage (${isAde ? "Area Ade 11 Store" : "Nasional 231 Store"}) · Gabungan warna · Okt · Nov · Des (Est) · L3M · WtW · MoM · Stok & DOS`;
-        }
+        const catTitle = selCat === "ALL" ? "Semua 5 Kategori" : selCat;
+        if ($("skuFsTitle")) $("skuFsTitle").textContent = `📊 History SKU Storage — ${catTitle} (${isAde ? "Area Ade 11S" : "Nasional"})`;
+        if ($("skuFsMeta")) $("skuFsMeta").textContent = `${rows.length} SKU Storage · Gabungan warna · Okt · Nov · Des (Est) · L3M · WtW · MoM · Stok & DOS`;
+
+        document.querySelectorAll(".skufs-scope").forEach((b) => {
+          const act = b.dataset.fsscope === SUITE.fsScope;
+          b.classList.toggle("bg-orange-500", act); b.classList.toggle("text-white", act); b.classList.toggle("bg-[var(--secondary)]", !act);
+        });
+        document.querySelectorAll(".skufs-cat").forEach((b) => {
+          const act = b.dataset.fscat === SUITE.fsCat;
+          b.classList.toggle("bg-orange-500", act); b.classList.toggle("text-white", act); b.classList.toggle("bg-[var(--secondary)]", !act);
+        });
+        document.querySelectorAll(".skufs-sort").forEach((b) => {
+          const act = b.dataset.fssort === SUITE.fsSort;
+          b.classList.toggle("bg-indigo-600", act); b.classList.toggle("text-white", act); b.classList.toggle("bg-[var(--secondary)]", !act);
+        });
+
         const fPct = (v) => v === null ? `<span class="text-[var(--muted-foreground)]">-</span>` : `<span class="font-bold ${v >= 0 ? "text-emerald-600" : "text-rose-600"}">${v >= 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
         const fDos = (stk, dos) => {
-          if (stk === 0) return `<span class="pill text-[10px] bg-rose-100 text-rose-700 font-bold">KOSONG</span>`;
+          if (stk === 0) return `<span class="pill text-[9.5px] bg-rose-100 text-rose-700 font-bold">KOSONG</span>`;
           if (dos === null) return `<span class="text-[var(--muted-foreground)]">∞</span>`;
           const cls = dos < 7 ? "bg-rose-100 text-rose-700" : (dos < 20 ? "bg-amber-100 text-amber-800" : (dos <= 45 ? "bg-emerald-100 text-emerald-700" : "bg-sky-100 text-sky-700"));
-          return `<span class="pill text-[10px] ${cls} font-bold">${dos.toFixed(1)}h</span>`;
+          return `<span class="pill text-[9.5px] ${cls} font-bold">${dos.toFixed(1)}h</span>`;
         };
 
-        const showRows = rows.slice(0, 60);
-        if (tbody) {
-          tbody.innerHTML = showRows.length ? showRows.map((r, i) => `
-            <tr class="hover:bg-[var(--secondary)]/50">
-              <td class="py-1.5 px-2 text-[var(--muted-foreground)]">${i + 1}</td>
-              <td class="py-1.5 px-2"><div class="font-bold text-slate-900">${esc(r.grp)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.c5k)} · ${r.variants} varian${isAde ? ` · BI38 ${r.bi38} · BC38 ${r.bc38} · BIC1 ${r.bic1}` : ""}</div></td>
-              <td class="py-1.5 px-2 text-right">${r.o.toLocaleString("id-ID")}</td>
-              <td class="py-1.5 px-2 text-right">${r.n.toLocaleString("id-ID")}</td>
-              <td class="py-1.5 px-2 text-right font-bold text-slate-900">${r.d.toLocaleString("id-ID")} <span class="text-[10px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
-              <td class="py-1.5 px-2 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
-              <td class="py-1.5 px-2 text-right">${fPct(r.wtw)}</td>
-              <td class="py-1.5 px-2 text-right">${fPct(r.mom)}</td>
-              <td class="py-1.5 px-2 text-right">${fPct(r.vsL3m)}</td>
-              <td class="py-1.5 px-2 text-right font-extrabold text-indigo-700">${r.stk.toLocaleString("id-ID")} u</td>
-              <td class="py-1.5 px-2 text-right">${fDos(r.stk, r.dos)}</td>
-            </tr>
-          `).join("") : `<tr><td colspan="11" class="py-5 text-center text-[var(--muted-foreground)]">Tidak ada SKU Storage yang cocok.</td></tr>`;
-        }
-        if (mobBox) {
-          mobBox.innerHTML = showRows.length ? showRows.slice(0, 30).map((r, i) => `
-            <div class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-2.5 space-y-1.5 text-[11px]">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="font-extrabold text-slate-900 leading-tight">${i + 1}. ${esc(r.grp)}</div>
-                  <div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.c5k)} · ${r.variants} warna${isAde ? ` · BI38 ${r.bi38} · BC38 ${r.bc38} · BIC1 ${r.bic1}` : ""}</div>
-                </div>
-                <div class="text-right shrink-0">${fDos(r.stk, r.dos)}<div class="text-[10.5px] font-extrabold text-indigo-700 mt-0.5">Stok ${r.stk.toLocaleString("id-ID")} u</div></div>
-              </div>
-              <div class="grid grid-cols-4 gap-1 text-center rounded-lg bg-[var(--secondary)]/70 py-1 px-1 text-[10px] tabular-nums">
-                <div><div class="text-[var(--muted-foreground)]">Okt</div><div class="font-bold text-slate-900">${r.o}</div></div>
-                <div><div class="text-[var(--muted-foreground)]">Nov</div><div class="font-bold text-slate-900">${r.n}</div></div>
-                <div><div class="text-[var(--muted-foreground)]">Des(Est)</div><div class="font-extrabold text-slate-900">${r.d} (${Math.round(r.estD)})</div></div>
-                <div><div class="text-[var(--muted-foreground)]">L3M</div><div class="font-bold text-slate-900">${r.l3m}</div></div>
-              </div>
-              <div class="flex items-center justify-between text-[10px] pt-0.5 tabular-nums">
-                <span>WtW ${fPct(r.wtw)}</span>
-                <span>MoM ${fPct(r.mom)}</span>
-                <span>vs L3M ${fPct(r.vsL3m)}</span>
-              </div>
-            </div>
-          `).join("") : `<div class="p-4 text-center text-xs text-[var(--muted-foreground)]">Tidak ada SKU Storage yang cocok.</div>`;
-        }
+        tbody.innerHTML = rows.length ? rows.map((r, i) => `
+          <tr class="hover:bg-[var(--secondary)]/50">
+            <td class="py-1.5 px-1.5 text-[var(--muted-foreground)]">${i + 1}</td>
+            <td class="py-1.5 px-1.5"><div class="font-bold text-slate-900 leading-tight">${esc(r.grp)}</div><div class="text-[9.5px] text-[var(--muted-foreground)]">${r.variants} warna${isAde ? ` · BI38 ${r.bi38} · BC38 ${r.bc38} · BIC1 ${r.bic1}` : ""}</div></td>
+            <td class="py-1.5 px-1.5 text-right">${r.o.toLocaleString("id-ID")}</td>
+            <td class="py-1.5 px-1.5 text-right">${r.n.toLocaleString("id-ID")}</td>
+            <td class="py-1.5 px-1.5 text-right font-bold text-slate-900 whitespace-nowrap">${r.d.toLocaleString("id-ID")} <span class="text-[9.5px] font-normal text-[var(--muted-foreground)]">(${Math.round(r.estD)})</span></td>
+            <td class="py-1.5 px-1.5 text-right font-semibold">${r.l3m.toLocaleString("id-ID")}</td>
+            <td class="py-1.5 px-1.5 text-right whitespace-nowrap">${fPct(r.wtw)}</td>
+            <td class="py-1.5 px-1.5 text-right whitespace-nowrap">${fPct(r.mom)}</td>
+            <td class="py-1.5 px-1.5 text-right whitespace-nowrap">${fPct(r.vsL3m)}</td>
+            <td class="py-1.5 px-1.5 text-right font-extrabold text-indigo-700 whitespace-nowrap">${r.stk.toLocaleString("id-ID")}</td>
+            <td class="py-1.5 px-1.5 text-right whitespace-nowrap">${fDos(r.stk, r.dos)}</td>
+          </tr>
+        `).join("") : `<tr><td colspan="11" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada SKU Storage yang cocok.</td></tr>`;
       };
-      window.renderCat5SkuStorage = renderCat5SkuStorage;
-      document.querySelectorAll(".c5ss-btn").forEach((b) => {
-        b.addEventListener("click", () => {
-          SUITE.c5SkuSort = b.dataset.ssort || "des";
-          document.querySelectorAll(".c5ss-btn").forEach((x) => {
-            const act = x.dataset.ssort === SUITE.c5SkuSort;
-            x.classList.toggle("bg-orange-500", act); x.classList.toggle("text-white", act); x.classList.toggle("border-orange-400", act);
-            x.classList.toggle("bg-[var(--secondary)]", !act);
-          });
-          renderCat5SkuStorage();
-        });
-      });
 
-      window.renderUpgradesSuite = (filtered) => {
+      const openSkuFsModal = (catKey) => {
+        if (!fsModalEl) return;
+        SUITE.fsScope = STATE.cat5Scope || "ADE";
+        SUITE.fsCat = catKey || STATE.cat5Cat || "ALL";
+        if ($("skuFsSearch")) $("skuFsSearch").value = ($("cat5Search") && $("cat5Search").value) || "";
+        renderSkuFsTable();
+        fsModalEl.classList.remove("hidden");
+      };
+      const closeSkuFsModal = () => { if (fsModalEl) fsModalEl.classList.add("hidden"); };
+      window.openSkuFsModal = openSkuFsModal;
+      window.renderCat5SkuStorage = () => { if (fsModalEl && !fsModalEl.classList.contains("hidden")) renderSkuFsTable(); };
+
+      if ($("skuFsClose")) $("skuFsClose").addEventListener("click", closeSkuFsModal);
+      if ($("skuFsSearch")) $("skuFsSearch").addEventListener("input", renderSkuFsTable);
+      document.querySelectorAll(".skufs-scope").forEach((b) => b.addEventListener("click", () => { SUITE.fsScope = b.dataset.fsscope; renderSkuFsTable(); }));
+      document.querySelectorAll(".skufs-cat").forEach((b) => b.addEventListener("click", () => { SUITE.fsCat = b.dataset.fscat; renderSkuFsTable(); }));
+      document.querySelectorAll(".skufs-sort").forEach((b) => b.addEventListener("click", () => { SUITE.fsSort = b.dataset.fssort; renderSkuFsTable(); }));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSkuFsModal(); });
+
+      // Clicking any of the 5 Category Cards in #catDemandCards immediately opens Fullscreen SKU Storage Table!
+      if ($("catDemandCards")) {
+        $("catDemandCards").addEventListener("click", (e) => {
+          const card = e.target.closest("[data-c5card], [data-c5cat], .card, button, div[class*='cursor-pointer']");
+          if (!card || !$("catDemandCards").contains(card)) return;
+          const txt = (card.textContent || "").toUpperCase();
+          let ck = card.dataset.c5card || card.dataset.c5cat || "";
+          if (!ck) {
+            if (txt.includes("IPHONE")) ck = "IPHONE";
+            else if (txt.includes("IPAD")) ck = "IPAD";
+            else if (txt.includes("AIRPODS")) ck = "AIRPODS";
+            else if (txt.includes("WATCH")) ck = "WATCH";
+            else if (txt.includes("MAC")) ck = "MAC";
+          }
+          if (ck) openSkuFsModal(ck);
+        });
+      }
+      // Also clicking a specific category pill in #cat5FilterSwitch opens Fullscreen SKU Storage Table directly
+      if ($("cat5FilterSwitch")) {
+        $("cat5FilterSwitch").addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-c5cat]");
+          if (btn && btn.dataset.c5cat && btn.dataset.c5cat !== "ALL") {
+            openSkuFsModal(btn.dataset.c5cat);
+          }
+        });
+      }
+
+            window.renderUpgradesSuite = (filtered) => {
         const rawStores = ((filtered && filtered.length) ? filtered : (RAW_DATA.stores || [])).map((x) => (x && x.raw) ? x.raw : x);
         window.__lastFilteredStores = rawStores;
         renderFreshness5();
