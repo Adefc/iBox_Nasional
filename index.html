@@ -14350,6 +14350,323 @@ const RAW_DATA =
     URL.revokeObjectURL(url);
   }
 
+  function openAreaOverviewModal(filtered) {
+    if (!filtered || !filtered.length) return;
+    const isWt = STATE.tax === "wt";
+    const taxStr = isWt ? "Inc VAT" : "Exc VAT";
+    const M = RAW_DATA.meta || {};
+    const isDec = (M.decDaysElapsed || 0) > 0;
+    const decScale = isDec ? ((M.decDaysMonth || 31) / Math.max(1, M.decDaysElapsed || 1)) : 1;
+    const wPrevLbl = M.wPrevLabel || "W51", wCurLbl = M.wCurLabel || "W52";
+    const wRangeSub = M.wPrevRange && M.wCurRange ? ` · ${M.wPrevRange} vs ${M.wCurRange}` : "";
+    const a = aggList(filtered);
+    const tshList = [...new Set(filtered.map((x) => x.raw.tsh).filter(Boolean))];
+    const regList = [...new Set(filtered.map((x) => x.raw.r).filter(Boolean))];
+    const areaTitle = tshList.length === 1 ? `OVERALL AREA — TSH ${tshList[0]}` : (regList.length === 1 ? `OVERALL AREA — ${regList[0]}` : "OVERALL AREA — NASIONAL");
+    const areaSub = `${filtered.length} toko · ${regList.join(", ") || "All Region"}${tshList.length === 1 ? ` · TSH ${tshList[0]}` : ` · ${tshList.length} TSH`} · Staff Active: ${filtered.reduce((acc, x) => acc + (Number(x.raw.stf) || 0), 0)}`;
+
+    // Synthesize aggregated store & reg4Hist across filtered stores
+    const sumArr = (len, getter) => {
+      const out = new Array(len).fill(0);
+      for (const x of filtered) {
+        const arr = getter(x.raw);
+        if (!arr) continue;
+        for (let i = 0; i < len; i++) out[i] += Number(arr[i] || 0);
+      }
+      return out;
+    };
+    const sum2D = (rLen, cLen, getter) => {
+      const out = Array.from({ length: rLen }, () => new Array(cLen).fill(0));
+      for (const x of filtered) {
+        const mat = getter(x.raw);
+        if (!mat) continue;
+        for (let i = 0; i < Math.min(rLen, mat.length); i++) {
+          if (!mat[i]) continue;
+          for (let j = 0; j < Math.min(cLen, mat[i].length); j++) out[i][j] += Number(mat[i][j] || 0);
+        }
+      }
+      return out;
+    };
+    const ctKeys = ["iphone", "ipad", "mac", "airpods", "watch", "acc_apple", "acc_3p", "acc_life", "acc_pl", "repair", "carrier"];
+    const aggCt = {};
+    ctKeys.forEach((k) => { aggCt[k] = filtered.reduce((acc, x) => acc + Number((x.raw.cat_tgt && x.raw.cat_tgt[k]) || 0), 0); });
+    const aggS = {
+      sap: "AREA",
+      n: areaTitle,
+      sep_ex: filtered.reduce((acc, x) => acc + Number(x.raw.sep_ex || 0), 0),
+      sep_wt: filtered.reduce((acc, x) => acc + Number(x.raw.sep_wt || 0), 0),
+      oct: sumArr(29, (s) => s.oct),
+      nov: sumArr(29, (s) => s.nov),
+      dec: sumArr(29, (s) => s.dec),
+      w47: sumArr(3, (s) => s.w47),
+      w48: sumArr(3, (s) => s.w48),
+      c5d: sum2D(5, 3, (s) => s.c5d),
+      c5w: sum2D(10, 3, (s) => s.c5w),
+      vas_w: sum2D(10, 4, (s) => s.vas_w),
+      tgt: filtered.reduce((acc, x) => acc + Number(x.raw.tgt || 0), 0),
+      tec_tgt: filtered.reduce((acc, x) => acc + Number(x.raw.tec_tgt || 0), 0),
+      ts_tgt: filtered.reduce((acc, x) => acc + Number(x.raw.ts_tgt || 0), 0),
+      xl_tgt: filtered.reduce((acc, x) => acc + Number(x.raw.xl_tgt || 0), 0),
+      is_tgt: filtered.reduce((acc, x) => acc + Number(x.raw.is_tgt || 0), 0),
+      cat_tgt: aggCt
+    };
+    const HMap = (RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores) || {};
+    let histCnt = 0;
+    const aggHs = { st: `${filtered.length} Toko`, open: "Area Aggregate", bep: 0, mEx: new Array(24).fill(0), mWt: new Array(24).fill(0), pil: Array.from({ length: 12 }, () => new Array(16).fill(0)) };
+    for (const x of filtered) {
+      const hs = HMap[x.raw.sap];
+      if (!hs) continue;
+      histCnt++;
+      aggHs.bep += Number(hs.bep || 0);
+      for (let i = 0; i < 24; i++) {
+        aggHs.mEx[i] += Number((hs.mEx && hs.mEx[i]) || 0);
+        aggHs.mWt[i] += Number((hs.mWt && hs.mWt[i]) || 0);
+      }
+      if (hs.pil) {
+        for (let pi = 0; pi < Math.min(12, hs.pil.length); pi++) {
+          if (!hs.pil[pi]) continue;
+          for (let j = 0; j < Math.min(16, hs.pil[pi].length); j++) aggHs.pil[pi][j] += Number(hs.pil[pi][j] || 0);
+        }
+      }
+    }
+
+    const sepNet = isWt ? aggS.sep_wt : aggS.sep_ex;
+    const octNet = isWt ? aggS.oct[1] : aggS.oct[0];
+    const novNet = isWt ? aggS.nov[1] : aggS.nov[0];
+    const decNet = isWt ? aggS.dec[1] : aggS.dec[0];
+    const decEstNet = decNet * decScale;
+    const w47Net = isWt ? aggS.w47[1] : aggS.w47[0];
+    const w48Net = isWt ? aggS.w48[1] : aggS.w48[0];
+    const w2w = w47Net > 0 ? ((w48Net * wCurScale()) / w47Net) - 1 : 0;
+
+    if ($("mBadges")) {
+      $("mBadges").innerHTML = [
+        `OVERALL AREA`,
+        `${filtered.length} Toko Aktif`,
+        ...regList.slice(0, 2),
+        tshList.length === 1 ? `TSH ${tshList[0]}` : `${tshList.length} TSH`
+      ].map((t, i) => `<span class="pill ${i === 0 ? "bg-orange-100 text-orange-800 border border-orange-300 font-bold" : "bg-[var(--secondary)] text-[var(--foreground)]"}">${esc(t)}</span>`).join("");
+    }
+    if ($("mTitle")) $("mTitle").textContent = areaTitle;
+    if ($("mSub")) $("mSub").textContent = areaSub;
+
+    let compareHtml = "";
+    if (histCnt > 0) {
+      const tot = computeStorePilRow(aggHs, aggS, REG4_PIL_DEFS[0], isWt);
+      const mArr = isWt ? aggHs.mWt : aggHs.mEx;
+      const sq25 = [0, 1, 2, 3].map((q) => (mArr[q * 3] || 0) + (mArr[q * 3 + 1] || 0) + (mArr[q * 3 + 2] || 0));
+      const sq26 = [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : (isDec ? tot.dec : 0)));
+      const sqLbls = ["Q1 (Jan–Mar)", "Q2 (Apr–Jun)", "Q3 (Jul–Sep)", isDec ? "Q4 (Okt–Des MTD)" : "Q4 (Okt–Nov)"];
+      const catKeys = ["IPHONE", "IPAD", "MAC", "AIRPODS", "WATCH", "BOLT", "OP", "OP_ISAT", "OP_XL", "OP_TSEL"];
+      const taxMul = isWt ? (aggS.dec[0] > 0 ? aggS.dec[1] / aggS.dec[0] : 1.11) : 1;
+      const buildAccRow = () => {
+        const accDec = (aggS.dec[9] || 0) * taxMul;
+        const accNov = (aggS.nov[9] || 0) * taxMul;
+        const accOct = (aggS.oct[9] || 0) * taxMul;
+        const pAp = aggHs.pil[3] || new Array(16).fill(0);
+        const pNon = aggHs.pil[4] || new Array(16).fill(0);
+        const pAir = aggHs.pil[7] || new Array(16).fill(0);
+        const pWtc = aggHs.pil[8] || new Array(16).fill(0);
+        const accSep = Math.max(0, ((pAp[12] || 0) + (pNon[12] || 0) - (pAir[12] || 0) - (pWtc[12] || 0))) * (isWt ? 1.11 : 1);
+        const accDec25 = Math.max(0, ((pAp[13] || 0) + (pNon[13] || 0) - (pAir[13] || 0) - (pWtc[13] || 0))) * (isWt ? 1.11 : 1);
+        const accNov25 = Math.max(0, ((pAp[3] || 0) + (pNon[3] || 0) - (pAir[3] || 0) - (pWtc[3] || 0))) * (isWt ? 1.11 : 1);
+        const accYtd26Nov = Math.max(0, ((pAp[4] || 0) + (pNon[4] || 0) - (pAir[4] || 0) - (pWtc[4] || 0))) * (isWt ? 1.11 : 1);
+        const accYtd25Nov = Math.max(0, ((pAp[5] || 0) + (pNon[5] || 0) - (pAir[5] || 0) - (pWtc[5] || 0))) * (isWt ? 1.11 : 1);
+        const curMtd = isDec ? accDec : accNov;
+        const curEst = isDec ? (accDec * decScale) : accNov;
+        const prevMo = isDec ? accNov : accOct;
+        const l3m = isDec ? ((accSep + accOct + accNov) / 3) : 0;
+        const yoyBase = isDec ? accDec25 : accNov25;
+        const ytd26 = isDec ? (accYtd26Nov + accDec) : accYtd26Nov;
+        const ytd25 = isDec ? (accYtd25Nov + accDec25) : accYtd25Nov;
+        return {
+          def: { key: "ACC", name: "Aksesoris (excl. AirPods & AW)" },
+          curMtd, curEst,
+          mom: prevMo > 0 ? (curEst / prevMo) - 1 : null,
+          wtw: null,
+          vsL3m: l3m > 0 ? (curEst / l3m) - 1 : null,
+          yoy: yoyBase > 0 ? (curEst / yoyBase) - 1 : null,
+          ytd26, ytd25,
+          ytdYoy: ytd25 > 0 ? (ytd26 / ytd25) - 1 : null
+        };
+      };
+      const catRows = [];
+      catKeys.forEach((k) => {
+        const def = REG4_PIL_DEFS.find((d) => d.key === k);
+        catRows.push({ def, ...computeStorePilRow(aggHs, aggS, def, isWt) });
+        if (k === "WATCH") catRows.push(buildAccRow());
+      });
+      const tMul = isWt ? 1.11 : 1;
+      const bep = (aggHs.bep || 0) * tMul;
+      const bepAchv = bep > 0 ? tot.curEst / bep : null;
+      const stTgt = Number(aggS.tgt || 0) * tMul;
+      const stTgtEst = stTgt > 0 ? tot.curEst / stTgt : null;
+      const stTgtMtd = stTgt > 0 ? tot.curMtd / stTgt : null;
+      const accTgtVal = (Math.max(0, Number(aggCt.acc_apple || 0) - Number(aggCt.watch || 0) - Number(aggCt.airpods || 0)) + Number(aggCt.acc_3p || 0) + Number(aggCt.acc_life || 0) + Number(aggCt.acc_pl || 0)) * tMul;
+      const catTgtMap = {
+        IPHONE: Number(aggCt.iphone || 0) * tMul,
+        IPAD: Number(aggCt.ipad || 0) * tMul,
+        MAC: Number(aggCt.mac || 0) * tMul,
+        AIRPODS: Number(aggCt.airpods || 0) * tMul,
+        WATCH: Number(aggCt.watch || 0) * tMul,
+        ACC: accTgtVal,
+        BOLT: Number(aggS.tec_tgt || aggCt.repair || 0),
+        OP: Number(aggS.ts_tgt || 0) + Number(aggS.xl_tgt || 0) + Number(aggS.is_tgt || 0),
+        OP_ISAT: Number(aggS.is_tgt || 0),
+        OP_XL: Number(aggS.xl_tgt || 0),
+        OP_TSEL: Number(aggS.ts_tgt || 0)
+      };
+      compareHtml = `
+        <div class="card-soft p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
+            <div class="font-bold whitespace-nowrap">Compare Sales Area Ini: YoY · YTD · MoM · WtW · L3M · vs BEP · vs Target Des</div>
+            <span class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">${histCnt}/${filtered.length} toko historis · Jan–${isDec ? "Des" : "Nov"} &apos;25 vs &apos;26 (${taxStr})</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 tabular-nums">
+            <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "MoM (Des EST vs Nov)" : "MoM (Nov vs Okt)"}</div>
+              <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.mom)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `Nov: ${fCur(tot.nov)}` : `Okt: ${fCur(tot.oct)}`}</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "vs L3M (Sep–Nov)" : "vs L3M (Agu–Okt)"}</div>
+              <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.vsL3m)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">Avg: ${fCur(tot.l3m)}</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "YoY (Des &apos;26 EST vs &apos;25)" : "YoY (Nov &apos;26 vs &apos;25)"}</div>
+              <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.yoy)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `Des &apos;25: ${fCur(tot.dec25)}` : `Nov &apos;25: ${fCur(tot.nov25)}`}</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
+              <div class="text-[10px] text-[var(--muted-foreground)]">YTD (Jan–${isDec ? "Des" : "Nov"} &apos;26 vs &apos;25)</div>
+              <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.ytdYoy)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${fCur(tot.ytd26)} vs ${fCur(tot.ytd25)}</div>
+            </div>
+            <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
+              <div class="text-[10px] text-[var(--muted-foreground)]">vs BEP (${isDec ? "Des &apos;26 EST" : "Nov &apos;26"})</div>
+              <div class="text-sm font-extrabold mt-0.5" style="color:${bepAchv == null ? "var(--muted-foreground)" : (bepAchv >= 1 ? "var(--success)" : "var(--error)")}">${bepAchv == null ? "—" : fPct(bepAchv, 0)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">BEP: ${bep > 0 ? fCur(bep) : "—"}</div>
+            </div>
+            <div class="rounded-lg border border-orange-200 bg-orange-50/70 px-2.5 py-2">
+              <div class="text-[10px] text-orange-800 font-semibold">vs Target Des (EST)</div>
+              <div class="text-sm font-extrabold mt-0.5" style="color:${stTgtEst == null ? "var(--muted-foreground)" : (stTgtEst >= 1 ? "var(--success)" : (stTgtEst >= 0.8 ? "var(--warning)" : "var(--error)"))}">${stTgtEst == null ? "—" : fPct(stTgtEst, 0)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">Tgt: ${stTgt > 0 ? fCur(stTgt) : "—"} · MTD ${stTgtMtd == null ? "—" : fPct(stTgtMtd, 0)}</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
+            ${sqLbls.map((lbl, qi) => {
+              const qYoy = sq25[qi] > 0 ? (sq26[qi] / sq25[qi]) - 1 : null;
+              return `
+                <div class="rounded-lg border border-[var(--border)] bg-white/60 px-2.5 py-1.5">
+                  <div class="text-[10px] text-[var(--muted-foreground)]">${lbl}</div>
+                  <div class="text-xs font-extrabold mt-0.5">${fCur(sq26[qi])} · ${pctTag(qYoy)}</div>
+                  <div class="text-[9.5px] text-[var(--muted-foreground)]">&apos;25: ${fCur(sq25[qi])}</div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <div class="scroll-x">
+            <table class="w-full text-left border-collapse text-[11px] tabular-nums whitespace-nowrap">
+              <thead>
+                <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <th class="py-1.5 px-2 min-w-[130px] sticky-col">Kategori / Operator</th>
+                  <th class="py-1.5 px-2 text-right">${isDec ? "Des &apos;26 (MTD)" : "Nov &apos;26"}</th>
+                  <th class="py-1.5 px-2 text-right">Target Des</th>
+                  <th class="py-1.5 px-2 text-right">Est. Achv%</th>
+                  <th class="py-1.5 px-2 text-right">MoM%</th>
+                  <th class="py-1.5 px-2 text-right">WtW%</th>
+                  <th class="py-1.5 px-2 text-right">L3M%</th>
+                  <th class="py-1.5 px-2 text-right">YoY%</th>
+                  <th class="py-1.5 px-2 text-right">YTD &apos;26</th>
+                  <th class="py-1.5 px-2 text-right">YTD &apos;25</th>
+                  <th class="py-1.5 px-2 text-right">YTD YoY%</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                ${catRows.map((c) => {
+                  const cTgt = catTgtMap[c.def.key] || 0;
+                  const cAchv = cTgt > 0 ? c.curEst / cTgt : null;
+                  return `
+                  <tr class="hover:bg-[var(--secondary)] ${c.def.key.startsWith("OP_") ? "bg-slate-50/50" : ""}">
+                    <td class="py-1.5 px-2 font-semibold sticky-col ${c.def.key.startsWith("OP_") ? "pl-4 text-slate-700" : ""}">${esc(c.def.name)}</td>
+                    <td class="py-1.5 px-2 text-right font-bold">${fCur(isDec ? c.curMtd : c.curEst)}${isDec ? `<div class="text-[9px] font-normal text-[var(--muted-foreground)]">EST: ${fCur(c.curEst)}</div>` : ""}</td>
+                    <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${cTgt > 0 ? fCur(cTgt) : "—"}</td>
+                    <td class="py-1.5 px-2 text-right font-bold" style="color:${cAchv == null ? "var(--muted-foreground)" : (cAchv >= 1 ? "var(--success)" : (cAchv >= 0.8 ? "var(--warning)" : "var(--error)"))}">${cAchv == null ? "—" : fPct(cAchv, 0)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(c.mom)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(c.wtw)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(c.vsL3m)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(c.yoy)}</td>
+                    <td class="py-1.5 px-2 text-right">${fCur(c.ytd26)}</td>
+                    <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fCur(c.ytd25)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(c.ytdYoy)}</td>
+                  </tr>`;
+                }).join("")}
+              </tbody>
+              <tfoot class="border-t-2 border-[var(--border)] bg-slate-100/80 font-bold">
+                <tr>
+                  <td class="py-1.5 px-2 sticky-col">TOTAL ALL SALES<div class="text-[8.5px] font-normal text-[var(--muted-foreground)]">${taxStr} · Sync Kartu Atas</div></td>
+                  <td class="py-1.5 px-2 text-right">${fCur(isDec ? tot.curMtd : tot.curEst)}${isDec ? `<div class="text-[9px] font-normal text-[var(--muted-foreground)]">EST: ${fCur(tot.curEst)}</div>` : ""}</td>
+                  <td class="py-1.5 px-2 text-right">${stTgt > 0 ? fCur(stTgt) : "—"}</td>
+                  <td class="py-1.5 px-2 text-right" style="color:${stTgtEst == null ? "var(--muted-foreground)" : (stTgtEst >= 1 ? "var(--success)" : (stTgtEst >= 0.8 ? "var(--warning)" : "var(--error)"))}">${stTgtEst == null ? "—" : fPct(stTgtEst, 0)}</td>
+                  <td class="py-1.5 px-2 text-right">${pctTag(tot.mom)}</td>
+                  <td class="py-1.5 px-2 text-right">${pctTag(tot.wtw)}</td>
+                  <td class="py-1.5 px-2 text-right">${pctTag(tot.vsL3m)}</td>
+                  <td class="py-1.5 px-2 text-right">${pctTag(tot.yoy)}</td>
+                  <td class="py-1.5 px-2 text-right">${fCur(tot.ytd26)}</td>
+                  <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fCur(tot.ytd25)}</td>
+                  <td class="py-1.5 px-2 text-right">${pctTag(tot.ytdYoy)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    $("mBody").innerHTML = `
+      <div class="flex items-center justify-between gap-2 pb-1">
+        <button id="btnBackToStorePicker" type="button" class="pill bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-2.5 py-1 text-[11px] font-semibold cursor-pointer">← Kembali ke Daftar Toko</button>
+        <span class="text-[10px] text-[var(--muted-foreground)]">Agregat ${filtered.length} Toko · ${taxStr}</span>
+      </div>
+      <div class="grid grid-cols-2 ${isDec ? "sm:grid-cols-5" : "sm:grid-cols-4"} gap-2.5 sm:gap-3">
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">September</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(sepNet)}</div></div>
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">Oktober (31d)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(octNet)}</div></div>
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)]">${M.novLabel || "1–30 Nov"} (MTD)</div><div class="text-sm sm:text-base font-bold tabular-nums">${fCur(novNet)}</div></div>
+        ${isDec ? `<div class="card-soft p-2.5 sm:p-3 border-indigo-200 bg-indigo-50/40"><div class="text-indigo-700 font-semibold">${M.decLabel || "1–24 Des"} (MTD · Aktif)</div><div class="text-sm sm:text-base font-bold tabular-nums text-indigo-700">${fCur(decNet)}</div><div class="text-[10px] text-indigo-600/80">Est 31d: ${fCur(decEstNet)}</div></div>` : ""}
+        <div class="card-soft p-2.5 sm:p-3"><div class="text-[var(--muted-foreground)] leading-snug">${esc(wPrevLbl)} → ${esc(wCurLbl)} (${taxStr})</div><div class="text-sm sm:text-base font-bold tabular-nums" style="color:${signedCol(w2w)}">${fSignedPct(w2w)}</div><div class="text-[9.5px] leading-snug text-[var(--muted-foreground)]">${fCur(w47Net)} → ${fCur(w48Net)}${M.wCurDays && M.wCurDays < 7 ? ` (Est 7d: ${fCur(w48Net * wCurScale())})` : ""}${wRangeSub}</div></div>
+      </div>
+      ${compareHtml}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="card-soft p-3.5 space-y-2">
+          <div class="font-bold">Device &amp; Aksesoris (${pLabel()})</div>
+          <div class="grid grid-cols-2 gap-y-1 tabular-nums">
+            <span>Device (iP + iPad + Mac):</span><strong class="text-right">${fNum(a.dev)} unit</strong>
+            <span>iPhone / Mac / iPad:</span><strong class="text-right">${fNum(a.ip)} / ${fNum(a.mac)} / ${fNum(a.ipad)}</strong>
+            <span>Watch (&gt;1jt) / Base Bolttech:</span><strong class="text-right">${fNum(a.wtc)} / ${fNum(a.dev4)} unit</strong>
+            <span>ACC Qty / Val (excl AirPods/AW):</span><strong class="text-right">${fNum(a.aq)} / ${fCur(a.av)}</strong>
+            <span>ACC AR% / SOB%:</span><strong class="text-right">${fPct(a.accAr, 0)} / ${fPct(a.accSob)}</strong>
+            <span>Return / Receipts:</span><strong class="text-right">${fCur(a.neg)} / ${fNum(a.tx)} TX</strong>
+          </div>
+        </div>
+        <div class="card-soft p-3.5 space-y-2">
+          <div class="font-bold">VAS Pillars: Bolttech · Operator · Medpoin</div>
+          <div class="grid grid-cols-2 gap-y-1 tabular-nums">
+            <span>Bolttech 12m / 24m (24m%):</span><strong class="text-right">${fNum(a.t12)} / ${fNum(a.t24)} (${fPct(a.p24, 0)})</strong>
+            <span>Bolttech AR% (vs dev4) / SOB%:</span><strong class="text-right">${fPct(a.tecAr)} / ${fPct(a.tecSob)} (${fCur(a.tv)})</strong>
+            <span>Operator ISAT / XL / TSel:</span><strong class="text-right">${fNum(a.isq)} / ${fNum(a.xlq)} / ${fNum(a.tsq)}</strong>
+            <span>Operator AR% (vs iP) / SOB%:</span><strong class="text-right">${fPct(a.telAr)} / ${fPct(a.telSob)} (${fCur(a.telv)})</strong>
+            <span>Medpoin (S / C / J):</span><strong class="text-right">${fNum(a.ms)} / ${fNum(a.mk)} / ${fNum(a.mb)} (${fPct(a.medAr)} AR)</strong>
+            <span>TOTAL VAS AR% / SOB%:</span><strong class="text-right text-orange-600">${fPct(a.tecAr + a.telAr)} / ${fPct(a.accSob + a.tecSob + a.telSob)}</strong>
+          </div>
+        </div>
+      </div>
+    `;
+    const backBtn = $("btnBackToStorePicker");
+    if (backBtn) backBtn.addEventListener("click", openStoreOverviewFromTopBtn);
+    $("storeModal").classList.add("open");
+  }
+
   function openStoreOverviewFromTopBtn() {
     if (AUTH_SESSION && AUTH_SESSION.role === "ERO") return;
     if (AUTH_SESSION && AUTH_SESSION.role === "SL" && AUTH_SESSION.sap) {
@@ -14366,10 +14683,13 @@ const RAW_DATA =
       return;
     }
     if (!filtered.length) return;
-    // Multi-store scope: show clean quick Store Picker modal
+    // Multi-store scope: show Overall Area button + quick Store Picker modal
     const sorted = [...filtered].sort((a, b) => (b.net || 0) - (a.net || 0));
+    const areaAgg = aggList(filtered);
+    const tshSet = [...new Set(filtered.map((x) => x.raw.tsh).filter(Boolean))];
+    const areaLbl = tshSet.length === 1 ? `OVERALL AREA — ${tshSet[0]}` : `OVERALL AREA (${sorted.length} Toko)`;
     if ($("mTitle")) $("mTitle").textContent = "Pilih Toko — Overview Detail";
-    if ($("mSub")) $("mSub").textContent = `${sorted.length} toko pada filter aktif · Klik toko untuk buka Overview`;
+    if ($("mSub")) $("mSub").textContent = `${sorted.length} toko pada filter aktif · Pilih Overall Area atau toko tertentu`;
     const renderPickerList = (qStr) => {
       const ql = (qStr || "").trim().toLowerCase();
       const list = ql ? sorted.filter((x) => `${x.raw.sap} ${x.raw.n} ${x.raw.tsh || ""}`.toLowerCase().includes(ql)) : sorted;
@@ -14393,11 +14713,23 @@ const RAW_DATA =
     };
     $("mBody").innerHTML = `
       <div class="space-y-2.5">
+        <button id="btnPickOverallArea" type="button" class="w-full text-left px-3.5 py-3 rounded-xl border-2 border-orange-400 bg-gradient-to-r from-orange-50 to-amber-50/70 hover:from-orange-100 hover:to-amber-100 transition-colors flex items-center justify-between gap-2 cursor-pointer shadow-sm">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm font-extrabold text-orange-900 truncate">📊 ${esc(areaLbl)}</div>
+            <div class="text-[10.5px] text-orange-700/90 font-medium">Ringkasan agregat ${sorted.length} toko · YoY · YTD · Target · By Kategori →</div>
+          </div>
+          <div class="text-right shrink-0 tabular-nums">
+            <div class="text-xs sm:text-sm font-extrabold text-orange-700">${fCur(areaAgg.net)}</div>
+            <div class="text-[10px] font-bold text-orange-800">${areaAgg.tgt > 0 ? `Est ${fPct(areaAgg.estAchv, 0)}` : "Buka →"}</div>
+          </div>
+        </button>
         <input id="ovStorePickSearch" type="text" placeholder="Cari SAP atau nama toko..." class="ctrl w-full !h-[36px] text-xs" />
-        <div id="ovStorePickList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[60vh] overflow-y-auto pr-1"></div>
+        <div id="ovStorePickList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[55vh] overflow-y-auto pr-1"></div>
       </div>
     `;
     if ($("mBadges")) $("mBadges").innerHTML = "";
+    const areaBtn = $("btnPickOverallArea");
+    if (areaBtn) areaBtn.addEventListener("click", () => openAreaOverviewModal(filtered));
     renderPickerList("");
     const inp = $("ovStorePickSearch");
     if (inp) inp.addEventListener("input", (e) => renderPickerList(e.target.value));
