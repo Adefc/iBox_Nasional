@@ -2252,6 +2252,10 @@
                   <svg id="themeIconSun" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
                   <span id="themeBtnLabel">Light</span>
                 </button>
+                <button id="btnProfileAvatar" type="button" class="relative w-[30px] h-[30px] rounded-full p-[1.5px] bg-gradient-to-tr from-orange-500 via-amber-400 to-indigo-500 shadow-sm hover:scale-105 transition-transform cursor-pointer shrink-0 hidden" title="Profil Saya · Ganti Foto & Badge Prestasi">
+                  <span id="hdrAvatarInner" class="w-full h-full rounded-full bg-white dark:bg-slate-800 flex items-center justify-center overflow-hidden text-[10.5px] font-extrabold text-orange-600"></span>
+                  <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+                </button>
                 <button id="btnLogout" type="button" class="pill bg-rose-500/15 border border-rose-400/40 text-rose-400 hover:bg-rose-500/25 px-2.5 py-1 sm:py-1.5 font-semibold cursor-pointer transition-colors hidden" title="Log Out / Ganti Akun">
                   <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
                   <span>Log Out</span>
@@ -4741,6 +4745,61 @@
         <p id="mSub" class="text-[11px] sm:text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
       </div>
       <div id="mBody" class="space-y-4 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- User Profile Modal (Social-Style Profil Saya) -->
+  <div id="profileModal" class="modal-backdrop">
+    <div class="card w-full max-w-md overflow-hidden p-0 shadow-2xl" style="max-height:calc(100% - 24px);display:flex;flex-direction:column;">
+      <div id="profileCaptureArea" class="overflow-y-auto no-scrollbar" style="-webkit-overflow-scrolling:touch;">
+        <div class="relative h-24 bg-gradient-to-r from-orange-500 via-amber-500 to-indigo-600">
+          <div class="absolute inset-0 opacity-20" style="background-image:radial-gradient(#fff 1px,transparent 1px);background-size:14px 14px;"></div>
+          <div class="absolute top-2.5 left-3 right-3 flex items-center justify-between">
+            <span class="pill bg-black/25 backdrop-blur text-white border border-white/25 text-[10px] font-bold px-2.5 py-0.5">iBox Analytics Profile</span>
+            <button id="profileClose" type="button" class="w-7 h-7 rounded-full bg-black/30 hover:bg-black/50 text-white text-xs font-bold flex items-center justify-center cursor-pointer transition-colors" aria-label="Tutup Profil">✕</button>
+          </div>
+        </div>
+        <div class="px-4 sm:px-5 pb-4 -mt-11 relative">
+          <div class="flex items-end justify-between gap-3">
+            <div class="relative">
+              <div class="w-[84px] h-[84px] rounded-full p-[3px] bg-gradient-to-tr from-orange-500 via-amber-400 to-indigo-500 shadow-lg">
+                <div id="profileBigAvatar" class="w-full h-full rounded-full bg-white dark:bg-slate-800 flex items-center justify-center overflow-hidden text-2xl font-extrabold text-orange-600"></div>
+              </div>
+              <button id="btnChangeProfilePhoto" type="button" class="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-slate-900 hover:bg-orange-600 text-white border-2 border-white dark:border-slate-900 flex items-center justify-center shadow cursor-pointer transition-colors" title="Ganti Foto Profil dari Galeri/Kamera">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              </button>
+              <input id="profilePhotoInput" type="file" accept="image/*" class="hidden" />
+            </div>
+            <div class="flex items-center gap-1.5 pb-1">
+              <button id="btnRemoveProfilePhoto" type="button" class="hidden pill bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 text-[10px] font-semibold px-2 py-1 cursor-pointer">Hapus Foto</button>
+              <button id="btnCaptureProfileCard" type="button" class="pill bg-slate-900 text-white hover:bg-orange-600 border border-slate-800 text-[10.5px] font-bold px-2.5 py-1 cursor-pointer shadow-sm">📷 Capture HD</button>
+            </div>
+          </div>
+
+          <div class="mt-2.5 space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <h3 id="profileFullName" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight"></h3>
+              <span id="profileRoleBadge" class="pill bg-orange-100 text-orange-700 border border-orange-200 text-[10px] font-bold px-2 py-0.5"></span>
+            </div>
+            <p id="profileSubLine" class="text-[11px] text-[var(--muted-foreground)] leading-snug"></p>
+          </div>
+
+          <div class="mt-3 flex items-center gap-1.5">
+            <input id="profileBioInput" type="text" maxlength="70" placeholder="Tulis bio / target bulan ini (cth: Gas 120% Des 🚀)..." class="ctrl flex-1 !h-[32px] !text-[11px]" />
+            <button id="btnSaveProfileBio" type="button" class="h-[32px] px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold cursor-pointer transition-colors shrink-0">Simpan</button>
+          </div>
+
+          <div class="mt-3.5 space-y-1.5">
+            <div class="text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted-foreground)]">🏆 Badge Prestasi Bulan Ini</div>
+            <div id="profileBadgesWrap" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="mt-3.5 space-y-1.5">
+            <div id="profileStatsTitle" class="text-[10.5px] font-bold uppercase tracking-wide text-[var(--muted-foreground)]">📊 Ringkasan Performa (1–24 Des)</div>
+            <div id="profileStatsGrid" class="grid grid-cols-2 gap-2 tabular-nums"></div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -19511,6 +19570,215 @@ const RAW_DATA =
     $("mClose").addEventListener("click", () => $("storeModal").classList.remove("open"));
     $("storeModal").addEventListener("click", (e) => { if (e.target === $("storeModal")) $("storeModal").classList.remove("open"); });
 
+    // === Social-Style User Profile (Profil Saya: Photo Upload + Firebase Cloud Sync + Live Badges + Capture HD) ===
+    const PROFILE_LS_KEY = "ibox_user_profiles_v1";
+    const PROFILE_FB_BASE = "https://ibox-ero-komunitas-default-rtdb.asia-southeast1.firebasedatabase.app/user_profiles";
+    let USER_PROFILES = (() => { try { return JSON.parse(localStorage.getItem(PROFILE_LS_KEY) || "{}") || {}; } catch (_) { return {}; } })();
+    const getProfileKey = (sess = AUTH_SESSION) => {
+      if (!sess) return "";
+      const raw = sess.role === "ERO" ? `ero_${sess.code || sess.name}` : (sess.role === "SL" ? `sl_${sess.sap || sess.user}` : `tsh_${sess.user || sess.name}`);
+      return String(raw).toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+    };
+    const getInitials = (name) => {
+      const parts = String(name || "IB").trim().split(/\s+/).filter(Boolean);
+      return ((parts[0] ? parts[0][0] : "I") + (parts[1] ? parts[1][0] : (parts[0] && parts[0][1] ? parts[0][1] : "B"))).toUpperCase();
+    };
+    const renderProfileAvatarHtml = (name, photo) => photo
+      ? `<img src="${photo}" alt="${esc(name || "Profil")}" class="w-full h-full object-cover" />`
+      : `<span>${esc(getInitials(name))}</span>`;
+    const saveUserProfileLocalAndCloud = (key, patch) => {
+      if (!key) return;
+      USER_PROFILES[key] = { ...(USER_PROFILES[key] || {}), ...patch, updatedAt: Date.now() };
+      try { localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(USER_PROFILES)); } catch (_) {}
+      fetch(`${PROFILE_FB_BASE}/${encodeURIComponent(key)}.json`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(USER_PROFILES[key])
+      }).catch(() => {});
+    };
+    const syncProfilesFromCloud = () => {
+      fetch(`${PROFILE_FB_BASE}.json`).then((r) => r.json()).then((d) => {
+        if (d && typeof d === "object") {
+          USER_PROFILES = { ...USER_PROFILES, ...d };
+          try { localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(USER_PROFILES)); } catch (_) {}
+          if (typeof window.refreshHeaderProfileAvatar === "function") window.refreshHeaderProfileAvatar();
+        }
+      }).catch(() => {});
+    };
+    setTimeout(syncProfilesFromCloud, 1200);
+
+    window.refreshHeaderProfileAvatar = () => {
+      const btn = $("btnProfileAvatar"), inner = $("hdrAvatarInner");
+      if (!btn || !inner || !AUTH_SESSION) return;
+      const key = getProfileKey(AUTH_SESSION);
+      const prof = USER_PROFILES[key] || {};
+      const dispName = AUTH_SESSION.name || AUTH_SESSION.label || AUTH_SESSION.user || "User";
+      inner.innerHTML = renderProfileAvatarHtml(dispName, prof.photo);
+      btn.classList.remove("hidden");
+    };
+
+    const openProfileModal = () => {
+      if (!AUTH_SESSION) return;
+      const key = getProfileKey(AUTH_SESSION);
+      const prof = USER_PROFILES[key] || {};
+      const role = AUTH_SESSION.role || "USER";
+      const dispName = AUTH_SESSION.name || AUTH_SESSION.label || AUTH_SESSION.user || "User";
+      const M = RAW_DATA.meta || {};
+      const decLbl = M.decLabel || "1–24 Des";
+
+      if ($("profileBigAvatar")) $("profileBigAvatar").innerHTML = renderProfileAvatarHtml(dispName, prof.photo);
+      if ($("btnRemoveProfilePhoto")) $("btnRemoveProfilePhoto").classList.toggle("hidden", !prof.photo);
+      if ($("profileFullName")) $("profileFullName").textContent = dispName;
+      if ($("profileRoleBadge")) {
+        $("profileRoleBadge").textContent = role === "ERO" ? "ERO Frontliner" : (role === "SL" ? "Store Leader" : "TSH / Executive");
+      }
+      if ($("profileBioInput")) $("profileBioInput").value = prof.bio || "";
+      if ($("profileStatsTitle")) $("profileStatsTitle").textContent = `📊 Ringkasan Performa (${decLbl} · Exc VAT)`;
+
+      const badges = [];
+      const stats = [];
+      let subLine = "";
+
+      if (role === "ERO") {
+        const myStore = (RAW_DATA.stores || []).find((s) => s.sap === AUTH_SESSION.sap);
+        subLine = `NIK ${AUTH_SESSION.code || "-"} · ${AUTH_SESSION.sap || "-"} · ${myStore ? myStore.n : ""}`;
+        const rows = getEroRankingRows(myStore ? [computeStore(myStore)] : getFilteredStores());
+        const me = rows.find((r) => String(r.code) === String(AUTH_SESSION.code) || r.name.toLowerCase() === dispName.toLowerCase());
+        const sortedStore = [...rows].filter((r) => r.sap === AUTH_SESSION.sap).sort((a, b) => b.salesAll - a.salesAll);
+        const rankStore = me ? (sortedStore.findIndex((r) => r.code === me.code) + 1) : 0;
+        const totIncEst = me ? ((me.tecIncEst || 0) + (me.opIncEst || 0)) : 0;
+        const totIncMtd = me ? ((me.tecIncMtd || 0) + (me.opIncMtd || 0)) : 0;
+        if (rankStore === 1) badges.push({ t: "🏆 Top 1 Sales Store", c: "bg-amber-100 text-amber-800 border-amber-300" });
+        else if (rankStore > 0 && rankStore <= 3) badges.push({ t: `🏅 Top ${rankStore} Store`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+        if (me && me.tecAr >= 0.40) badges.push({ t: `⚡ Bolttech Star (${fPct(me.tecAr)})`, c: "bg-orange-100 text-orange-800 border-orange-300" });
+        if (me && me.telAr >= 0.35) badges.push({ t: `📶 Operator Star (${fPct(me.telAr)})`, c: "bg-sky-100 text-sky-800 border-sky-300" });
+        if (me && me.accAr >= 1.80) badges.push({ t: `🎧 Acc Pro (${fPct(me.accAr, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
+        if (!badges.length) badges.push({ t: "🔥 Active Frontliner iBox", c: "bg-slate-100 text-slate-700 border-slate-200" });
+        stats.push(
+          { l: "Sales MTD (Exc VAT)", v: fCur(me ? me.salesAll : 0), s: `iPhone: ${fNum(me ? me.ip : 0)} u · Dev4: ${fNum(me ? me.dev4 : 0)} u` },
+          { l: "Est. Total Insentif", v: fCur(totIncEst), s: `MTD: ${fCur(totIncMtd)} (Tec + Op)` },
+          { l: "Bolttech & Operator AR", v: `${fPct(me ? me.tecAr : 0)} · ${fPct(me ? me.telAr : 0)}`, s: `Tec ${fNum(me ? me.tecQ : 0)}u · Op ${fNum(me ? me.telQ : 0)} SIM` },
+          { l: "Aksesoris AR & SOB", v: `${fPct(me ? me.accAr : 0, 0)} · ${fPct(me ? me.accSob : 0)}`, s: `${fNum(me ? me.accQ : 0)} pcs · ${fCur(me ? me.av : 0)}` }
+        );
+      } else {
+        const scoped = getFilteredStores();
+        const a = aggList(scoped);
+        const s0 = scoped[0] && scoped[0].raw;
+        subLine = role === "SL" && s0
+          ? `${s0.sap} · ${s0.n} · ${s0.r} · TSH ${s0.tsh || "-"}`
+          : `Coverage ${scoped.length} Toko · ${STATE.tsh !== "ALL" ? `TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional")}`;
+        if (a.estAchv >= 1.0) badges.push({ t: `🎯 Est. ≥100% Target (${fPct(a.estAchv, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
+        else if (a.estAchv >= 0.85) badges.push({ t: `🚀 On-Track (${fPct(a.estAchv, 0)} Est)`, c: "bg-amber-100 text-amber-800 border-amber-300" });
+        if (a.tecAr >= 0.35) badges.push({ t: `⚡ Bolttech ≥35% (${fPct(a.tecAr)})`, c: "bg-orange-100 text-orange-800 border-orange-300" });
+        if (a.telAr >= 0.30) badges.push({ t: `📶 Operator ≥30% (${fPct(a.telAr)})`, c: "bg-sky-100 text-sky-800 border-sky-300" });
+        if (a.accAr >= 1.80) badges.push({ t: `🎧 Acc AR ${fPct(a.accAr, 0)}`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+        badges.push({ t: role === "SL" ? "🏪 Store Leader" : `👑 Executive (${scoped.length} Toko)`, c: "bg-slate-100 text-slate-700 border-slate-200" });
+        stats.push(
+          { l: role === "SL" ? "Omzet Store MTD" : "Omzet Area MTD", v: fCur(a.net), s: `Est 31d: ${fCur(a.est)} (${a.tgt > 0 ? fPct(a.estAchv, 0) : "—"})` },
+          { l: "Target Desember", v: a.tgt > 0 ? fCur(a.tgt) : "—", s: `WtW: ${fSignedPct(a.w2w)} · iPhone ${fNum(a.ip)}u` },
+          { l: "Bolttech & Operator AR", v: `${fPct(a.tecAr)} · ${fPct(a.telAr)}`, s: `Tec ${fNum(a.tq)}u · Op ${fNum(a.telq)} SIM` },
+          { l: "Aksesoris AR & SOB", v: `${fPct(a.accAr, 0)} · ${fPct(a.accSob)}`, s: `${fNum(a.aq)} pcs · ${fCur(a.av)}` }
+        );
+      }
+
+      if ($("profileSubLine")) $("profileSubLine").textContent = subLine;
+      if ($("profileBadgesWrap")) {
+        $("profileBadgesWrap").innerHTML = badges.map((b) => `<span class="pill border text-[10.5px] font-bold px-2.5 py-0.5 ${b.c}">${esc(b.t)}</span>`).join("");
+      }
+      if ($("profileStatsGrid")) {
+        $("profileStatsGrid").innerHTML = stats.map((st) => `
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/60 px-3 py-2">
+            <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">${esc(st.l)}</div>
+            <div class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">${esc(st.v)}</div>
+            <div class="text-[9.5px] text-[var(--muted-foreground)] mt-0.5">${esc(st.s)}</div>
+          </div>
+        `).join("");
+      }
+      $("profileModal").classList.add("open");
+    };
+
+    if ($("btnProfileAvatar")) $("btnProfileAvatar").addEventListener("click", openProfileModal);
+    if ($("profileClose")) $("profileClose").addEventListener("click", () => $("profileModal").classList.remove("open"));
+    if ($("profileModal")) $("profileModal").addEventListener("click", (e) => { if (e.target === $("profileModal")) $("profileModal").classList.remove("open"); });
+    if ($("btnChangeProfilePhoto") && $("profilePhotoInput")) {
+      $("btnChangeProfilePhoto").addEventListener("click", () => $("profilePhotoInput").click());
+      $("profilePhotoInput").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file || !AUTH_SESSION) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const sz = 240;
+            const canvas = document.createElement("canvas");
+            canvas.width = sz; canvas.height = sz;
+            const ctx = canvas.getContext("2d");
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2, sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, sz, sz);
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+            const key = getProfileKey(AUTH_SESSION);
+            saveUserProfileLocalAndCloud(key, { photo: dataUrl });
+            window.refreshHeaderProfileAvatar();
+            openProfileModal();
+            if (typeof window.showToast === "function") window.showToast("✓ Foto profil tersimpan & sinkron cloud!");
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+    }
+    if ($("btnRemoveProfilePhoto")) {
+      $("btnRemoveProfilePhoto").addEventListener("click", () => {
+        if (!AUTH_SESSION) return;
+        saveUserProfileLocalAndCloud(getProfileKey(AUTH_SESSION), { photo: "" });
+        window.refreshHeaderProfileAvatar();
+        openProfileModal();
+        if (typeof window.showToast === "function") window.showToast("✓ Foto profil dihapus.");
+      });
+    }
+    if ($("btnSaveProfileBio")) {
+      $("btnSaveProfileBio").addEventListener("click", () => {
+        if (!AUTH_SESSION) return;
+        const bio = ($("profileBioInput") && $("profileBioInput").value || "").trim();
+        saveUserProfileLocalAndCloud(getProfileKey(AUTH_SESSION), { bio });
+        if (typeof window.showToast === "function") window.showToast("✓ Bio profil tersimpan!");
+      });
+    }
+    if ($("btnCaptureProfileCard")) {
+      $("btnCaptureProfileCard").addEventListener("click", async () => {
+        const btn = $("btnCaptureProfileCard");
+        const area = $("profileCaptureArea");
+        if (!btn || !area) return;
+        const orig = btn.textContent;
+        btn.disabled = true; btn.textContent = "⏳...";
+        try {
+          if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
+          const blob = await window.htmlToImage.toBlob(area, { pixelRatio: 2.2, backgroundColor: "#ffffff" });
+          let copied = false;
+          if (navigator.clipboard && window.ClipboardItem && blob) {
+            try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
+          }
+          if (!copied && blob) {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `ibox_profile_card_${Date.now()}.png`;
+            a.click();
+          }
+          if (typeof window.showToast === "function") window.showToast(copied ? "✓ Kartu Profil HD tersalin! Tinggal Paste di WA." : "✓ Kartu Profil HD tersimpan!");
+          btn.textContent = copied ? "✓ Copied!" : "✓ Saved!";
+          setTimeout(() => { btn.textContent = orig; }, 1800);
+        } catch (err) {
+          console.error(err);
+          btn.textContent = "✕ Gagal";
+          setTimeout(() => { btn.textContent = orig; }, 1800);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    }
+
     // Interactive Top-Bar Calendar (Filter-Aware)
     const dailyDates = (RAW_DATA.daily || []).map((d) => d.d);
     const natDailyMap = new Map((RAW_DATA.daily || []).map((d) => [d.d, d]));
@@ -20290,6 +20558,10 @@ const RAW_DATA =
           $("authUserPill").classList.remove("hidden");
         }
         if ($("btnLogout")) $("btnLogout").classList.remove("hidden");
+        if ($("btnProfileAvatar")) {
+          $("btnProfileAvatar").classList.remove("hidden");
+          if (typeof window.refreshHeaderProfileAvatar === "function") window.refreshHeaderProfileAvatar();
+        }
         if ($("btnRailLogout")) $("btnRailLogout").classList.remove("hidden");
         if (sess.role === "ADMIN" || sess.role === "BOLTTECH_PIC") {
           const tshEl = $("fTsh");
@@ -20389,6 +20661,7 @@ const RAW_DATA =
         document.body.style.overflow = "hidden";
         if ($("authUserPill")) $("authUserPill").classList.add("hidden");
         if ($("btnLogout")) $("btnLogout").classList.add("hidden");
+        if ($("btnProfileAvatar")) $("btnProfileAvatar").classList.add("hidden");
         if ($("btnRailLogout")) $("btnRailLogout").classList.add("hidden");
         if ($("authUser")) { $("authUser").value = ""; $("authUser").focus(); }
         if ($("authPass")) $("authPass").value = "";
