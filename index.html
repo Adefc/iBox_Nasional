@@ -21214,25 +21214,39 @@ const RAW_DATA =
           const av = artSalesVal.get(ai) || [1, 0];
           const asp = av[0] > 0 ? av[1] / av[0] : 0;
           const wh = whMap.get(ai) || [0, 0, 0];
-          const donors = arr.filter((x) => x.stk >= 3 && x.dos > 45).sort((x, y) => y.stk - x.stk);
-          for (const rec of arr) {
-            if (rec.s60 < 2) continue;
-            if (rec.stk > 0 && rec.dos >= 7) continue;
-            if (inTransit.has(rec.sap + "|" + a[0])) continue;
-            const needQty = Math.max(1, Math.ceil(rec.daily * 14) - rec.stk);
-            const lostDay = rec.stk === 0 ? rec.daily * asp : (rec.daily * asp * 0.35);
+          let bi38Rem = wh[0] || 0;
+          const areaTotStk = arr.reduce((s, x) => s + (x.stk || 0), 0);
+          const donors = arr
+            .filter((x) => x.stk >= 3 && x.dos > 45)
+            .map((x) => ({ ...x, avail: Math.max(0, x.stk - Math.ceil(x.daily * 30)) }))
+            .filter((x) => x.avail >= 1)
+            .sort((x, y) => y.avail - x.avail || y.stk - x.stk);
+          // Prioritize receivers with highest lost sales/day first so scarce donor/BI38 stock goes to most urgent stores
+          const recs = arr
+            .filter((rec) => rec.s60 >= 2 && !(rec.stk > 0 && rec.dos >= 7) && !inTransit.has(rec.sap + "|" + a[0]))
+            .map((rec) => ({
+              ...rec,
+              needQty: Math.max(1, Math.ceil(rec.daily * 14) - rec.stk),
+              lostDay: rec.stk === 0 ? rec.daily * asp : (rec.daily * asp * 0.35)
+            }))
+            .sort((x, y) => (y.lostDay - x.lostDay) || (y.s60 - x.s60));
+          for (const rec of recs) {
             const stObj = storeBySap.get(rec.sap);
             const stName = stObj ? stObj.n.replace(/^IBOX\s+/i, "") : rec.sap;
-            const base = { sap: rec.sap, stName, art: a[0], desc: a[1], stk: rec.stk, dos: rec.dos, s60: rec.s60, needQty, lostDay, wh };
-            const donor = donors.find((d) => d.sap !== rec.sap && d.stk - Math.ceil(d.daily * 30) >= 1);
+            const base = { sap: rec.sap, stName, art: a[0], desc: a[1], stk: rec.stk, dos: rec.dos, s60: rec.s60, needQty: rec.needQty, lostDay: rec.lostDay, wh };
+            const donor = donors.find((d) => d.sap !== rec.sap && d.avail >= 1);
             if (donor) {
-              const avail = Math.max(1, donor.stk - Math.ceil(donor.daily * 30));
+              const alloc = Math.min(rec.needQty, donor.avail);
+              const beforeAvail = donor.avail;
+              donor.avail -= alloc;
               const dObj = storeBySap.get(donor.sap);
-              mutasi.push({ ...base, srcName: `${donor.sap} — ${(dObj ? dObj.n.replace(/^IBOX\s+/i, "") : donor.sap)}`, srcInfo: `Stok ${donor.stk} · DOS ${donor.dos >= 900 ? "∞" : Math.round(donor.dos) + "h"}`, qty: Math.min(needQty, avail) });
-            } else if (wh[0] > 0) {
-              gudang.push({ ...base, srcName: `Gudang BI38 (${wh[0]} u)`, srcInfo: `Ready ${wh[0].toLocaleString("id-ID")} u di BI38`, qty: Math.min(needQty, wh[0]) });
+              mutasi.push({ ...base, srcName: `${donor.sap} — ${(dObj ? dObj.n.replace(/^IBOX\s+/i, "") : donor.sap)}`, srcInfo: `Stok ${donor.stk} (Surplus ${beforeAvail} u · Sisa ${donor.avail} u) · DOS ${donor.dos >= 900 ? "∞" : Math.round(donor.dos) + "h"}`, qty: alloc });
+            } else if (bi38Rem > 0) {
+              const alloc = Math.min(rec.needQty, bi38Rem);
+              bi38Rem -= alloc;
+              gudang.push({ ...base, srcName: `Gudang BI38 (${wh[0]} u)`, srcInfo: `Sisa BI38: ${bi38Rem} u · Stok Area: ${areaTotStk} u`, qty: alloc });
             } else if (wh[2] > 0) {
-              pusat.push({ ...base, srcName: `Gudang Pusat BIC1`, srcInfo: `Ready ${wh[2].toLocaleString("id-ID")} u di BIC1`, qty: needQty });
+              pusat.push({ ...base, srcName: `Gudang Pusat BIC1`, srcInfo: `Ready ${wh[2].toLocaleString("id-ID")} u di BIC1 · Stok Area: ${areaTotStk} u`, qty: rec.needQty });
             }
           }
         }
