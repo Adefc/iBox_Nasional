@@ -21585,9 +21585,13 @@ const RAW_DATA =
         }
       }
 
+      const alertSig = alerts.map((a) => `${a.title}|${a.msg}`).join(";;");
+      let seenSig = "";
+      try { seenSig = localStorage.getItem("ibox_notif_seen_sig") || ""; } catch (_) {}
+      window._currentNotifSig = alertSig;
       if (badge) {
         badge.textContent = String(alerts.length);
-        badge.classList.remove("hidden");
+        badge.classList.toggle("hidden", alerts.length === 0 || seenSig === alertSig);
       }
       listEl.innerHTML = alerts.map((a) => `
         <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)]/60">
@@ -21606,7 +21610,14 @@ const RAW_DATA =
 
     bell.addEventListener("click", (e) => {
       e.stopPropagation();
-      if (dropdown) dropdown.classList.toggle("hidden");
+      if (dropdown) {
+        const willOpen = dropdown.classList.contains("hidden");
+        dropdown.classList.toggle("hidden");
+        if (willOpen) {
+          try { localStorage.setItem("ibox_notif_seen_sig", window._currentNotifSig || ""); } catch (_) {}
+          if (badge) badge.classList.add("hidden");
+        }
+      }
     });
     document.addEventListener("click", (e) => {
       if (dropdown && !dropdown.contains(e.target) && !bell.contains(e.target)) {
