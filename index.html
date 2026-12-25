@@ -4309,7 +4309,7 @@
                 <th class="py-2 px-2 sticky-col-2 min-w-[180px] cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="name">Nama ERO</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="status">Status Jualan</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="active7d" title="Konsistensi jualan Bolttech 7 hari terakhir (17–23 Des): Hijau = ada jualan, Merah = 0">7 Hari (18–24)</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="salesAll">Value Sales All (Exc VAT)</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="salesAll">Value Sales All (Inc VAT)</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tv">Value Bolttech (Inc VAT)</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="tecQ">Qty</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap cursor-pointer select-none hover:text-[var(--foreground)]" data-sort-tec="t12">12m</th>
@@ -6733,7 +6733,7 @@ const RAW_DATA =
       if (!STATE.ovCatExpanded) STATE.ovCatExpanded = new Set();
       const Mb = RAW_DATA.meta || {};
       const H = RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores ? RAW_DATA.reg4Hist.stores : {};
-      const isWt = STATE.tax === "INC";
+      const isWt = STATE.tax === "wt";
       const estScale = (Mb.decDaysElapsed || 0) > 0 ? (31 / Mb.decDaysElapsed) : 1;
       const achCol = (a, hasTgt) => !hasTgt ? "var(--muted-foreground)" : (a >= 1 ? "var(--success)" : (a >= 0.8 ? "var(--warning)" : "var(--error)"));
       const catKeys = ["IPHONE", "IPAD", "MAC", "AIRPODS", "WATCH", "BOLT", "OP", "OP_ISAT", "OP_XL", "OP_TSEL"];
@@ -14965,9 +14965,18 @@ const RAW_DATA =
     const wtVatBtn = document.querySelector('#taxSwitch [data-tax="wt"]');
     if (exVatBtn) exVatBtn.classList.toggle("hidden", isBoltTab);
     if (isBoltTab) {
+      if (!STATE._boltTaxSaved) {
+        STATE._prevTaxBeforeBolt = STATE.tax;
+        STATE._boltTaxSaved = true;
+      }
       STATE.tax = "wt";
       if (exVatBtn) exVatBtn.classList.remove("active");
       if (wtVatBtn) wtVatBtn.classList.add("active");
+    } else if (STATE._boltTaxSaved) {
+      STATE.tax = STATE._prevTaxBeforeBolt || "ex";
+      STATE._boltTaxSaved = false;
+      if (exVatBtn) exVatBtn.classList.toggle("active", STATE.tax === "ex");
+      if (wtVatBtn) wtVatBtn.classList.toggle("active", STATE.tax === "wt");
     }
     document.querySelectorAll(".nav-pill[data-tab], .nav-pill-sync[data-tab]").forEach((x) => {
       x.classList.toggle("active", x.dataset.tab === tabId);
@@ -15249,7 +15258,7 @@ const RAW_DATA =
       "bg-amber-500/15 text-amber-700 dark:text-amber-300",
       "bg-pink-500/15 text-pink-700 dark:text-pink-300"
     ];
-    const valIdx = STATE.tax === "WT" ? 2 : 1;
+    const valIdx = STATE.tax === "wt" ? 2 : 1;
     const wCurDispLbl = scaleW === 1 ? wCurLbl : `est ${wCurLbl}`;
     const catStoreRows = [];
     if (isExecTshMode) {
