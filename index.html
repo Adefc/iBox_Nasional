@@ -14368,8 +14368,8 @@ const RAW_DATA =
     if (!filtered.length) return;
     // Multi-store scope: show clean quick Store Picker modal
     const sorted = [...filtered].sort((a, b) => (b.net || 0) - (a.net || 0));
-    $("mTitle").textContent = "Pilih Toko — Overview Detail";
-    $("mMeta").textContent = `${sorted.length} toko pada filter aktif · Klik toko untuk buka Overview`;
+    if ($("mTitle")) $("mTitle").textContent = "Pilih Toko — Overview Detail";
+    if ($("mSub")) $("mSub").textContent = `${sorted.length} toko pada filter aktif · Klik toko untuk buka Overview`;
     const renderPickerList = (qStr) => {
       const ql = (qStr || "").trim().toLowerCase();
       const list = ql ? sorted.filter((x) => `${x.raw.sap} ${x.raw.n} ${x.raw.tsh || ""}`.toLowerCase().includes(ql)) : sorted;
