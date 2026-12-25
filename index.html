@@ -3413,6 +3413,32 @@
               <tbody id="smartReplenBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
             </table>
           </div>
+          <!-- Compiled Total by SKU (Ready for Warehouse / TSH Bulk Request) -->
+          <div id="smartReplenSkuCompileWrap" class="pt-3 border-t border-[var(--border)] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 id="smartReplenSkuTitle" class="text-xs sm:text-sm font-extrabold text-slate-900">📦 Rekap Total Request by SKU</h4>
+                <p id="smartReplenSkuSub" class="text-[10.5px] text-[var(--muted-foreground)]">Akumulasi total kebutuhan semua store per SKU — siap kirim ke gudang</p>
+              </div>
+              <button id="btnCopyReplenSkuWa" type="button" class="h-[26px] px-2.5 rounded-lg text-[10.5px] font-bold border border-indigo-400 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">📋 Copy WA Total SKU</button>
+            </div>
+            <div class="scroll-x max-h-[300px]">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-[var(--card)] z-10">
+                  <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                    <th class="py-2 px-2 sticky-col-idx">#</th>
+                    <th class="py-2 px-2 sticky-col-2 min-w-[200px]">Material / SKU</th>
+                    <th class="py-2 px-2 text-right">Stok Gudang</th>
+                    <th class="py-2 px-2 text-right">Total Req</th>
+                    <th class="py-2 px-2 min-w-[200px]">Rincian Store Tujuan</th>
+                    <th class="py-2 px-2 text-right">Est. Lost/Hari</th>
+                  </tr>
+                </thead>
+                <tbody id="smartReplenSkuBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+                <tfoot id="smartReplenSkuFoot" class="sticky bottom-0 font-extrabold tabular-nums"></tfoot>
+              </table>
+            </div>
+          </div>
         </div>
       <div class="print-only border-b border-slate-300 pb-1.5 mb-2 font-bold text-sm text-slate-900">Slide 10 — Stock &amp; DOS (Days of Stock) · Device &amp; Material per Store</div>
       <div class="card p-4 space-y-3">
@@ -21285,6 +21311,48 @@ const RAW_DATA =
             </tr>
           `).join("") : `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">✓ Tidak ada SKU kritis di jalur ini untuk scope aktif.</td></tr>`;
         }
+        // Compile total by SKU for direct Warehouse / TSH bulk request
+        const skuMap = new Map();
+        rows.forEach((r) => {
+          if (!skuMap.has(r.art)) {
+            const whStk = SUITE.replenTab === "gudang" ? (r.wh ? r.wh[0] : 0) : (SUITE.replenTab === "pusat" ? (r.wh ? r.wh[2] : 0) : 0);
+            skuMap.set(r.art, { art: r.art, desc: r.desc, whStk, totQty: 0, totLost: 0, stores: [] });
+          }
+          const g = skuMap.get(r.art);
+          g.totQty += (r.qty || 0);
+          g.totLost += (r.lostDay || 0);
+          g.stores.push(`${r.sap} (+${r.qty})`);
+        });
+        const skuRows = [...skuMap.values()].sort((a, b) => (b.totQty - a.totQty) || (b.totLost - a.totLost));
+        SUITE.lastReplenSku = skuRows;
+        const tabLbl = SUITE.replenTab === "mutasi" ? "Mutasi Antar Store" : (SUITE.replenTab === "gudang" ? "Tarik Gudang BI38" : "Order Gudang Pusat BIC1");
+        if ($("smartReplenSkuTitle")) $("smartReplenSkuTitle").textContent = `📦 Rekap Total by SKU — ${tabLbl} (${skuRows.length} SKU Unik)`;
+        if ($("smartReplenSkuSub")) $("smartReplenSkuSub").textContent = `Total ${skuRows.reduce((s, x) => s + x.totQty, 0).toLocaleString("id-ID")} unit dari ${rows.length} permintaan store · Siap diajukan sekaligus ke gudang`;
+        if ($("smartReplenSkuBody")) {
+          $("smartReplenSkuBody").innerHTML = skuRows.length ? skuRows.map((g, i) => `
+            <tr class="hover:bg-[var(--secondary)]/50">
+              <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
+              <td class="py-1.5 px-2 sticky-col-2"><div class="font-bold text-slate-900 leading-tight">${esc(g.desc)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(g.art)}</div></td>
+              <td class="py-1.5 px-2 text-right font-semibold text-indigo-700">${SUITE.replenTab === "mutasi" ? "Donor Store" : `${g.whStk.toLocaleString("id-ID")} u`}</td>
+              <td class="py-1.5 px-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">+${g.totQty.toLocaleString("id-ID")} u</td>
+              <td class="py-1.5 px-2 text-[10.5px] text-slate-700">${esc(g.stores.join(", "))}</td>
+              <td class="py-1.5 px-2 text-right font-bold text-rose-700 whitespace-nowrap">${fRpM(g.totLost)}</td>
+            </tr>
+          `).join("") : `<tr><td colspan="6" class="py-5 text-center text-[var(--muted-foreground)]">✓ Tidak ada rekap SKU untuk jalur ini.</td></tr>`;
+        }
+        if ($("smartReplenSkuFoot")) {
+          const grandQty = skuRows.reduce((s, x) => s + x.totQty, 0);
+          const grandLost = skuRows.reduce((s, x) => s + x.totLost, 0);
+          $("smartReplenSkuFoot").innerHTML = skuRows.length ? `
+            <tr class="row-total border-t-2 border-orange-300">
+              <td class="py-2 px-2 sticky-col-idx">Σ</td>
+              <td class="py-2 px-2 sticky-col-2">TOTAL REQUEST (${skuRows.length} SKU Unik)</td>
+              <td class="py-2 px-2 text-right">—</td>
+              <td class="py-2 px-2 text-right text-emerald-800 whitespace-nowrap">+${grandQty.toLocaleString("id-ID")} u</td>
+              <td class="py-2 px-2 text-[10.5px]">${rows.length} alokasi store</td>
+              <td class="py-2 px-2 text-right text-rose-800 whitespace-nowrap">${fRpM(grandLost)}</td>
+            </tr>` : "";
+        }
         return res;
       };
 
@@ -21306,6 +21374,14 @@ const RAW_DATA =
           rows.map((r, i) => `${i + 1}. *${r.sap} ${r.stName}* — ${r.desc} (${r.stk === 0 ? "KOSONG" : "Stok " + r.stk}, 60d: ${r.s60}) → Ambil *${r.qty} u* dari ${r.srcName}`).join("\n");
         copyTextSafe(txt, $("btnCopyReplenWa"), "✓ Tersalin!");
       });
+      if ($("btnCopyReplenSkuWa")) $("btnCopyReplenSkuWa").addEventListener("click", () => {
+        const skuRows = SUITE.lastReplenSku || [];
+        const title = SUITE.replenTab === "mutasi" ? "REKAP TOTAL MUTASI ANTAR STORE" : (SUITE.replenTab === "gudang" ? "REQUEST TARIK STOK GUDANG BI38 (TOTAL BY SKU)" : "REQUEST ORDER GUDANG PUSAT BIC1 (TOTAL BY SKU)");
+        const totU = skuRows.reduce((s, x) => s + x.totQty, 0);
+        const txt = `📦 *${title}* (${RAW_DATA.meta.stockDate || ""})\nTotal: *${skuRows.length} SKU · ${totU} unit*\n\n` +
+          skuRows.map((g, i) => `${i + 1}. *${g.desc}* (${g.art}) → *+${g.totQty} u* [${g.stores.join(", ")}]`).join("\n");
+        copyTextSafe(txt, $("btnCopyReplenSkuWa"), "✓ Tersalin!");
+      });
       if ($("btnCapSmartReplen")) $("btnCapSmartReplen").addEventListener("click", async () => {
         const btn = $("btnCapSmartReplen");
         const card = $("smartReplenCard");
@@ -21316,7 +21392,7 @@ const RAW_DATA =
           btn.disabled = true; btn.textContent = "⏳ Capture...";
           if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
           const clone = card.cloneNode(true);
-          clone.querySelectorAll("#btnCopyReplenWa, #btnCapSmartReplen").forEach((el) => el.remove());
+          clone.querySelectorAll("#btnCopyReplenWa, #btnCopyReplenSkuWa, #btnCapSmartReplen").forEach((el) => el.remove());
           clone.querySelectorAll(".scroll-x").forEach((el) => {
             el.style.maxHeight = "none"; el.style.height = "auto"; el.style.overflow = "visible";
           });
