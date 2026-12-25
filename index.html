@@ -3420,7 +3420,10 @@
                 <h4 id="smartReplenSkuTitle" class="text-xs sm:text-sm font-extrabold text-slate-900">📦 Rekap Total Request by SKU</h4>
                 <p id="smartReplenSkuSub" class="text-[10.5px] text-[var(--muted-foreground)]">Akumulasi total kebutuhan semua store per SKU — siap kirim ke gudang</p>
               </div>
-              <button id="btnCopyReplenSkuWa" type="button" class="h-[26px] px-2.5 rounded-lg text-[10.5px] font-bold border border-indigo-400 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">📋 Copy WA Total SKU</button>
+              <div class="flex items-center gap-1.5">
+                <button id="btnCopyReplenSkuWa" type="button" class="h-[26px] px-2.5 rounded-lg text-[10.5px] font-bold border border-indigo-400 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">📋 Copy WA Total SKU</button>
+                <button id="btnCapSmartReplenSku" type="button" class="h-[26px] px-2.5 rounded-lg text-[10.5px] font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">📸 Capture HD</button>
+              </div>
             </div>
             <div class="scroll-x max-h-[300px]">
               <table class="w-full text-left border-collapse text-xs">
@@ -21391,33 +21394,34 @@ const RAW_DATA =
           skuRows.map((g, i) => `${i + 1}. *${g.desc}* (${g.art}) → *+${g.totQty} u* [${g.stores.join(", ")}]`).join("\n");
         copyTextSafe(txt, $("btnCopyReplenSkuWa"), "✓ Tersalin!");
       });
-      if ($("btnCapSmartReplen")) $("btnCapSmartReplen").addEventListener("click", async () => {
-        const btn = $("btnCapSmartReplen");
-        const card = $("smartReplenCard");
-        if (!card) return;
+      const captureReplenNode = async (targetEl, btn, filePrefix, excludeSel) => {
+        if (!targetEl || !btn) return;
         const orig = btn.textContent;
         let wrap = null;
         try {
           btn.disabled = true; btn.textContent = "⏳ Capture...";
           if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
-          const clone = card.cloneNode(true);
-          clone.querySelectorAll("#btnCopyReplenWa, #btnCopyReplenSkuWa, #btnCapSmartReplen").forEach((el) => el.remove());
+          const clone = targetEl.cloneNode(true);
+          clone.querySelectorAll("#btnCopyReplenWa, #btnCopyReplenSkuWa, #btnCapSmartReplen, #btnCapSmartReplenSku").forEach((el) => el.remove());
+          if (excludeSel) clone.querySelectorAll(excludeSel).forEach((el) => el.remove());
           clone.querySelectorAll(".scroll-x").forEach((el) => {
             el.style.maxHeight = "none"; el.style.height = "auto"; el.style.overflow = "visible";
           });
-          clone.style.cssText = "width:1080px;max-width:none;background:#ffffff;color:#0f172a;padding:16px;border-radius:16px;box-shadow:none;zoom:1;";
+          const W = 960;
+          clone.style.cssText = `width:${W}px;max-width:none;background:#ffffff;color:#0f172a;padding:18px 20px;border-radius:16px;box-shadow:none;border:none;zoom:1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`;
           wrap = document.createElement("div");
           wrap.className = "cap-hd-sandbox";
-          wrap.style.cssText = "position:fixed;left:-20000px;top:0;width:1080px;z-index:-1;zoom:1 !important;background:#ffffff;";
+          wrap.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;z-index:-1;zoom:1 !important;background:#ffffff;`;
           wrap.appendChild(clone);
           document.documentElement.appendChild(wrap);
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const w = Math.max(1080, Math.ceil(clone.scrollWidth));
+          const w = Math.max(W, Math.ceil(clone.scrollWidth));
           clone.style.width = `${w}px`;
           const h = Math.ceil(clone.scrollHeight);
-          const safeRatio = Math.max(1.0, Math.min(2.0, Math.sqrt(14_000_000 / Math.max(1, w * h))));
+          // Crisp 2.2x HD (cap only for extreme 300+ row tables to stay within browser canvas limits)
+          const hdRatio = Math.max(1.5, Math.min(2.2, Math.sqrt(36_000_000 / Math.max(1, w * h))));
           const blob = await window.htmlToImage.toBlob(clone, {
-            width: w, height: h, pixelRatio: safeRatio, backgroundColor: "#ffffff", skipFonts: true,
+            width: w, height: h, pixelRatio: hdRatio, backgroundColor: "#ffffff", skipFonts: true,
             style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none", zoom: "1" }
           });
           let copied = false;
@@ -21431,11 +21435,11 @@ const RAW_DATA =
             const url = URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = `iBox_SmartReplen_${SUITE.replenTab || "mutasi"}_${(RAW_DATA.meta && RAW_DATA.meta.stockDate) || "today"}.png`;
+            a.download = `${filePrefix}_${SUITE.replenTab || "mutasi"}_${(RAW_DATA.meta && RAW_DATA.meta.stockDate) || "today"}.png`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 4000);
           }
-          btn.textContent = copied ? "✓ Copied!" : "✓ Saved PNG";
+          btn.textContent = copied ? "✓ Copied HD!" : "✓ Saved PNG";
           setTimeout(() => { btn.textContent = orig; }, 2200);
         } catch (err) {
           console.error("SmartReplen Capture HD error:", err);
@@ -21445,7 +21449,9 @@ const RAW_DATA =
           if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
           btn.disabled = false;
         }
-      });
+      };
+      if ($("btnCapSmartReplen")) $("btnCapSmartReplen").addEventListener("click", () => captureReplenNode($("smartReplenCard"), $("btnCapSmartReplen"), "iBox_SmartReplen", "#smartReplenSkuCompileWrap"));
+      if ($("btnCapSmartReplenSku")) $("btnCapSmartReplenSku").addEventListener("click", () => captureReplenNode($("smartReplenSkuCompileWrap"), $("btnCapSmartReplenSku"), "iBox_SmartReplen_TotalSKU", null));
 
       const renderStoInSla = (filtered) => {
         const box = $("stoInSlaBar"); if (!box) return;
