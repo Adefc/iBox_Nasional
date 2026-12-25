@@ -4784,9 +4784,15 @@
             <p id="profileSubLine" class="text-[11px] text-[var(--muted-foreground)] leading-snug"></p>
           </div>
 
-          <div class="mt-3 flex items-center gap-1.5">
-            <input id="profileBioInput" type="text" maxlength="70" placeholder="Tulis bio / target bulan ini (cth: Gas 120% Des 🚀)..." class="ctrl flex-1 !h-[32px] !text-[11px]" />
-            <button id="btnSaveProfileBio" type="button" class="h-[32px] px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold cursor-pointer transition-colors shrink-0">Simpan</button>
+          <div class="mt-2.5">
+            <div id="profileBioDisplay" class="hidden flex items-center justify-between gap-2 rounded-xl bg-[var(--secondary)]/60 border border-[var(--border)]/70 px-3 py-1.5">
+              <p id="profileBioText" class="text-[11.5px] font-semibold text-slate-800 dark:text-slate-100 leading-snug break-words flex-1"></p>
+              <button id="btnEditProfileBio" type="button" class="text-[11px] text-[var(--muted-foreground)] hover:text-orange-600 cursor-pointer px-1 shrink-0" title="Edit Bio">✏️</button>
+            </div>
+            <div id="profileBioEditWrap" class="flex items-center gap-1.5">
+              <input id="profileBioInput" type="text" maxlength="70" placeholder="Tulis bio / target bulan ini (cth: 2027 MELES4T 🚀)..." class="ctrl flex-1 !h-[32px] !text-[11px]" />
+              <button id="btnSaveProfileBio" type="button" class="h-[32px] px-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold cursor-pointer transition-colors shrink-0">Simpan</button>
+            </div>
           </div>
 
           <div class="mt-3.5 space-y-1.5">
@@ -19632,7 +19638,11 @@ const RAW_DATA =
       if ($("profileRoleBadge")) {
         $("profileRoleBadge").textContent = role === "ERO" ? "ERO Frontliner" : (role === "SL" ? "Store Leader" : "TSH / Executive");
       }
-      if ($("profileBioInput")) $("profileBioInput").value = prof.bio || "";
+      const savedBio = (prof.bio || "").trim();
+      if ($("profileBioInput")) $("profileBioInput").value = savedBio;
+      if ($("profileBioText")) $("profileBioText").textContent = savedBio;
+      if ($("profileBioDisplay")) $("profileBioDisplay").classList.toggle("hidden", !savedBio);
+      if ($("profileBioEditWrap")) $("profileBioEditWrap").classList.toggle("hidden", !!savedBio);
       if ($("profileStatsTitle")) $("profileStatsTitle").textContent = `📊 Ringkasan Performa (${decLbl} · Exc VAT)`;
 
       const badges = [];
@@ -19663,19 +19673,21 @@ const RAW_DATA =
       } else {
         const scoped = getFilteredStores();
         const a = aggList(scoped);
+        const areaTgt = scoped.reduce((sum, m) => sum + (Number(m.tgt) || 0), 0);
+        const areaEstAchv = areaTgt > 0 ? (a.est / areaTgt) : 0;
         const s0 = scoped[0] && scoped[0].raw;
         subLine = role === "SL" && s0
           ? `${s0.sap} · ${s0.n} · ${s0.r} · TSH ${s0.tsh || "-"}`
           : `Coverage ${scoped.length} Toko · ${STATE.tsh !== "ALL" ? `TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional")}`;
-        if (a.estAchv >= 1.0) badges.push({ t: `🎯 Est. ≥100% Target (${fPct(a.estAchv, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
-        else if (a.estAchv >= 0.85) badges.push({ t: `🚀 On-Track (${fPct(a.estAchv, 0)} Est)`, c: "bg-amber-100 text-amber-800 border-amber-300" });
+        if (areaEstAchv >= 1.0) badges.push({ t: `🎯 Est. ≥100% Target (${fPct(areaEstAchv, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
+        else if (areaEstAchv >= 0.85) badges.push({ t: `🚀 On-Track (${fPct(areaEstAchv, 0)} Est)`, c: "bg-amber-100 text-amber-800 border-amber-300" });
         if (a.tecAr >= 0.35) badges.push({ t: `⚡ Bolttech ≥35% (${fPct(a.tecAr)})`, c: "bg-orange-100 text-orange-800 border-orange-300" });
         if (a.telAr >= 0.30) badges.push({ t: `📶 Operator ≥30% (${fPct(a.telAr)})`, c: "bg-sky-100 text-sky-800 border-sky-300" });
         if (a.accAr >= 1.80) badges.push({ t: `🎧 Acc AR ${fPct(a.accAr, 0)}`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
         badges.push({ t: role === "SL" ? "🏪 Store Leader" : `👑 Executive (${scoped.length} Toko)`, c: "bg-slate-100 text-slate-700 border-slate-200" });
         stats.push(
-          { l: role === "SL" ? "Omzet Store MTD" : "Omzet Area MTD", v: fCur(a.net), s: `Est 31d: ${fCur(a.est)} (${a.tgt > 0 ? fPct(a.estAchv, 0) : "—"})` },
-          { l: "Target Desember", v: a.tgt > 0 ? fCur(a.tgt) : "—", s: `WtW: ${fSignedPct(a.w2w)} · iPhone ${fNum(a.ip)}u` },
+          { l: role === "SL" ? "Omzet Store MTD" : "Omzet Area MTD", v: fCur(a.net), s: `Est 31d: ${fCur(a.est)} (${areaTgt > 0 ? fPct(areaEstAchv) : "—"})` },
+          { l: "Target Desember", v: areaTgt > 0 ? fCur(areaTgt) : "—", s: `WtW: ${fSignedPct(a.w2w)} · iPhone ${fNum(a.ip)}u` },
           { l: "Bolttech & Operator AR", v: `${fPct(a.tecAr)} · ${fPct(a.telAr)}`, s: `Tec ${fNum(a.tq)}u · Op ${fNum(a.telq)} SIM` },
           { l: "Aksesoris AR & SOB", v: `${fPct(a.accAr, 0)} · ${fPct(a.accSob)}`, s: `${fNum(a.aq)} pcs · ${fCur(a.av)}` }
         );
@@ -19738,11 +19750,21 @@ const RAW_DATA =
         if (typeof window.showToast === "function") window.showToast("✓ Foto profil dihapus.");
       });
     }
+    if ($("btnEditProfileBio")) {
+      $("btnEditProfileBio").addEventListener("click", () => {
+        if ($("profileBioDisplay")) $("profileBioDisplay").classList.add("hidden");
+        if ($("profileBioEditWrap")) $("profileBioEditWrap").classList.remove("hidden");
+        if ($("profileBioInput")) $("profileBioInput").focus();
+      });
+    }
     if ($("btnSaveProfileBio")) {
       $("btnSaveProfileBio").addEventListener("click", () => {
         if (!AUTH_SESSION) return;
         const bio = ($("profileBioInput") && $("profileBioInput").value || "").trim();
         saveUserProfileLocalAndCloud(getProfileKey(AUTH_SESSION), { bio });
+        if ($("profileBioText")) $("profileBioText").textContent = bio;
+        if ($("profileBioDisplay")) $("profileBioDisplay").classList.toggle("hidden", !bio);
+        if ($("profileBioEditWrap")) $("profileBioEditWrap").classList.toggle("hidden", !!bio);
         if (typeof window.showToast === "function") window.showToast("✓ Bio profil tersimpan!");
       });
     }
