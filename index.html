@@ -21250,8 +21250,15 @@ const RAW_DATA =
 
       const computeSmartReplen = (filtered) => {
         const stores = (filtered && filtered.length) ? filtered : (RAW_DATA.stores || []);
-        const scopeSaps = new Set(stores.map((s) => s.sap));
-        const storeBySap = new Map(stores.map((s) => [s.sap, s]));
+        const targetSaps = new Set(stores.map((s) => s.sap));
+        // Expand donor & area-stock pool to all stores under the same TSH(s) so single-store SL login
+        // sees exact same inter-store mutation sources as TSH view, filtered strictly to its own store needs
+        const tshSet = new Set(stores.map((s) => s.tsh).filter(Boolean));
+        const poolStores = (tshSet.size > 0 && stores.length < (RAW_DATA.stores || []).length)
+          ? (RAW_DATA.stores || []).filter((s) => tshSet.has(s.tsh) || targetSaps.has(s.sap))
+          : stores;
+        const scopeSaps = new Set(poolStores.map((s) => s.sap));
+        const storeBySap = new Map(poolStores.map((s) => [s.sap, s]));
         const ss = RAW_DATA.storeStock || {};
         const artCat = RAW_DATA.artCat || [];
         const skuCats = RAW_DATA.skuCats || [];
@@ -21346,18 +21353,25 @@ const RAW_DATA =
             const stName = stObj ? stObj.n.replace(/^IBOX\s+/i, "") : rec.sap;
             const base = { sap: rec.sap, stName, art: a[0], desc: a[1], stk: rec.stk, dos: rec.dos, s60: rec.s60, needQty: rec.needQty, lostDay: rec.lostDay, wh, areaStk: areaTotStk };
             const donor = donors.find((d) => d.sap !== rec.sap && d.avail >= 1);
+            const inTarget = targetSaps.has(rec.sap);
             if (donor) {
               const alloc = Math.min(rec.needQty, donor.avail);
               const beforeAvail = donor.avail;
               donor.avail -= alloc;
-              const dObj = storeBySap.get(donor.sap);
-              mutasi.push({ ...base, srcName: `${donor.sap} — ${(dObj ? dObj.n.replace(/^IBOX\s+/i, "") : donor.sap)}`, srcInfo: `Stok ${donor.stk} (Surplus ${beforeAvail} u → Sisa ${donor.avail} u) · DOS ${donor.dos >= 900 ? "∞" : Math.round(donor.dos) + "h"}`, qty: alloc });
+              if (inTarget) {
+                const dObj = storeBySap.get(donor.sap);
+                mutasi.push({ ...base, srcName: `${donor.sap} — ${(dObj ? dObj.n.replace(/^IBOX\s+/i, "") : donor.sap)}`, srcInfo: `Stok ${donor.stk} (Surplus ${beforeAvail} u → Sisa ${donor.avail} u) · DOS ${donor.dos >= 900 ? "∞" : Math.round(donor.dos) + "h"}`, qty: alloc });
+              }
             } else if (bi38Rem > 0) {
               const alloc = Math.min(rec.needQty, bi38Rem);
               bi38Rem -= alloc;
-              gudang.push({ ...base, srcName: `Gudang BI38 (${wh[0]} u)`, srcInfo: `Ready ${wh[0]} u → Sisa ${bi38Rem} u · Stok Area: ${areaTotStk} u`, qty: alloc });
+              if (inTarget) {
+                gudang.push({ ...base, srcName: `Gudang BI38 (${wh[0]} u)`, srcInfo: `Ready ${wh[0]} u → Sisa ${bi38Rem} u · Stok Area: ${areaTotStk} u`, qty: alloc });
+              }
             } else if (wh[2] > 0) {
-              pusat.push({ ...base, srcName: `Gudang Pusat BIC1`, srcInfo: `Ready ${wh[2].toLocaleString("id-ID")} u di BIC1 · Stok Area: ${areaTotStk} u`, qty: rec.needQty });
+              if (inTarget) {
+                pusat.push({ ...base, srcName: `Gudang Pusat BIC1`, srcInfo: `Ready ${wh[2].toLocaleString("id-ID")} u di BIC1 · Stok Area: ${areaTotStk} u`, qty: rec.needQty });
+              }
             }
           }
         }
