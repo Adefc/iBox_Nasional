@@ -6747,11 +6747,10 @@ const RAW_DATA =
     const tot = aggList(filtered);
     const totalNet = tot.net || 1;
 
-    const rowHtml = (name, sub, a, isTotal = false, clickAttr = "") => `
+    const rowHtml = (name, sub, a, isTotal = false, clickAttr = "", avatarHtml = "") => `
       <tr class="tabular-nums whitespace-nowrap ${isTotal ? "row-total bg-[var(--secondary)] font-bold" : "hover:bg-[var(--secondary)] cursor-pointer"}" ${clickAttr}>
         <td class="py-2 px-2.5 whitespace-nowrap sticky-col">
-          <div class="font-semibold text-slate-900">${esc(name)}</div>
-          ${sub ? `<div class="text-[10px] font-normal text-[var(--muted-foreground)]">${esc(sub)}</div>` : ""}
+          ${avatarHtml ? `<div class="flex items-center gap-2">${avatarHtml}<div class="min-w-0"><div class="font-semibold text-slate-900 leading-tight">${esc(name)}</div>${sub ? `<div class="text-[10px] font-normal text-[var(--muted-foreground)]">${esc(sub)}</div>` : ""}</div></div>` : `<div class="font-semibold text-slate-900">${esc(name)}</div>${sub ? `<div class="text-[10px] font-normal text-[var(--muted-foreground)]">${esc(sub)}</div>` : ""}`}
         </td>
         <td class="py-2 px-2 text-right">${a.selling}/${a.nos}</td>
         <td class="py-2 px-2 text-right border-l border-[var(--border)] font-semibold">${fCur(a.net)}</td>
@@ -6781,12 +6780,13 @@ const RAW_DATA =
 
     $("matrixBody").innerHTML =
       rowHtml("TOTAL ACTIVE SCOPE", `${tot.nos} Store STO`, tot, true) +
-      groups.map((g) => {
+      groups.map((g, gi) => {
         const sub = lvl === "REGION" ? `RegShare ${fPct(g.a.net / totalNet)}` : (lvl === "STORE" ? `${g.sap} · ${g.reg} · SL ${g.sl || "-"}` : `${g.reg} · HOR`);
         const attr = lvl === "REGION" ? `data-mfilter-reg="${esc(g.reg)}"` :
                      (lvl === "LOB" ? `data-mfilter-lob="${esc(g.lob)}"` :
                      (lvl === "TSH" ? `data-mfilter-tsh="${esc(g.tsh)}"` : `data-sap="${esc(g.sap)}"`));
-        return rowHtml(g.key, sub, g.a, false, attr);
+        const av = (lvl === "STORE" && typeof window.renderMiniProfileBadge === "function") ? window.renderMiniProfileBadge("SL", g.sap, g.sl || g.key, gi) : "";
+        return rowHtml(g.key, sub, g.a, false, attr, av);
       }).join("");
 
     document.querySelectorAll("[data-mfilter-reg]").forEach((tr) => tr.addEventListener("click", () => {
@@ -8668,8 +8668,13 @@ const RAW_DATA =
       <tr ${(!isEro && x.sap && x.sap !== "__NON_STO__") ? `data-sap="${esc(x.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer"` : `class="hover:bg-[var(--secondary)]"`}>
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 whitespace-nowrap">
-          <div class="font-semibold">${esc(x.name)}</div>
-          <div class="text-[10px] text-[var(--muted-foreground)]">NIK ${esc(x.code)} · SL ${esc(x.sl)}</div>
+          <div class="flex items-center gap-2">
+            ${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", x.code, x.name, i) : ""}
+            <div class="min-w-0">
+              <div class="font-semibold leading-tight">${esc(x.name)}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">NIK ${esc(x.code)} · SL ${esc(x.sl)}</div>
+            </div>
+          </div>
         </td>
         <td class="py-1.5 px-2">
           <div class="font-medium">${esc(x.store)}</div>
@@ -9063,9 +9068,14 @@ const RAW_DATA =
       return `
         <tr data-sap="${esc(s.sap)}" class="tabular-nums whitespace-nowrap hover:bg-[var(--secondary)] cursor-pointer ${m.net <= 0 ? "opacity-60" : ""}">
           <td class="py-2 px-2.5 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
-          <td class="py-2 px-2.5 sticky-col-2 min-w-[220px] whitespace-normal">
-            <div class="font-semibold text-[var(--foreground)]">${esc(s.n)}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")}</div>
+          <td class="py-2 px-2.5 sticky-col-2 min-w-[235px] whitespace-normal">
+            <div class="flex items-center gap-2">
+              ${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("SL", s.sap, s.sl || s.n, idx) : ""}
+              <div class="min-w-0">
+                <div class="font-semibold text-[var(--foreground)] leading-tight">${esc(s.n)}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")}</div>
+              </div>
+            </div>
           </td>
           <td class="py-2 px-2.5 text-center whitespace-nowrap">${(() => { const ref = (RAW_DATA.meta && (RAW_DATA.meta.maxDate || RAW_DATA.meta.latestDate)) || "2026-12-20"; const dates = (RAW_DATA.allStaff || []).filter((r) => r[2] === s.sap && r[27]).map((r) => r[27]).sort(); const lastD = dates[dates.length - 1]; if (!lastD) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = Math.max(0, Math.round((new Date(ref) - new Date(lastD)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
           <td class="py-2 px-2.5"><div class="font-medium">${esc(s.tsh || "-")}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.r)}</div></td>
@@ -9419,9 +9429,14 @@ const RAW_DATA =
       return `
         <tr data-sap="${esc(s.sap)}" class="tabular-nums whitespace-nowrap hover:bg-[var(--secondary)] cursor-pointer ${m.net <= 0 ? "opacity-60" : ""}">
           <td class="py-2 px-2.5 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
-          <td class="py-2 px-2.5 sticky-col-2 min-w-[220px] whitespace-normal">
-            <div class="font-semibold text-[var(--foreground)]">${esc(s.n)}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")}</div>
+          <td class="py-2 px-2.5 sticky-col-2 min-w-[235px] whitespace-normal">
+            <div class="flex items-center gap-2">
+              ${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("SL", s.sap, s.sl || s.n, idx) : ""}
+              <div class="min-w-0">
+                <div class="font-semibold text-[var(--foreground)] leading-tight">${esc(s.n)}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")}</div>
+              </div>
+            </div>
           </td>
           <td class="py-2 px-2.5 text-center whitespace-nowrap">${(() => { const ref = (RAW_DATA.meta && (RAW_DATA.meta.maxDate || RAW_DATA.meta.latestDate)) || "2026-12-20"; const dates = (RAW_DATA.allStaff || []).filter((r) => r[2] === s.sap && r[28]).map((r) => r[28]).sort(); const lastD = dates[dates.length - 1]; if (!lastD) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = Math.max(0, Math.round((new Date(ref) - new Date(lastD)) / 86400000)); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
           <td class="py-2 px-2.5"><div class="font-medium">${esc(s.tsh || "-")}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.r)}</div></td>
@@ -18388,7 +18403,7 @@ const RAW_DATA =
     $("rankAccBody").innerHTML = rows.map((r, i) => `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="flex items-center gap-2">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 leading-tight">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></div></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.lastSale) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.lastSale); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 0, "pcs")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
@@ -18503,7 +18518,7 @@ const RAW_DATA =
     $("rankTecBody").innerHTML = rows.map((r, i) => `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="flex items-center gap-2">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 leading-tight">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></div></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.tecLast); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 1, "unit")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
@@ -18579,7 +18594,7 @@ const RAW_DATA =
     $("rankOpBody").innerHTML = rows.map((r, i) => `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[180px]"><div class="font-bold text-slate-900">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="flex items-center gap-2">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 leading-tight">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></div></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.opLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.opLast); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 2, "SIM")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.ip)}</td>
@@ -19614,10 +19629,28 @@ const RAW_DATA =
           USER_PROFILES = { ...USER_PROFILES, ...d };
           try { localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(USER_PROFILES)); } catch (_) {}
           if (typeof window.refreshHeaderProfileAvatar === "function") window.refreshHeaderProfileAvatar();
+          if (AUTH_SESSION && typeof renderAll === "function") renderAll();
         }
       }).catch(() => {});
     };
     setTimeout(syncProfilesFromCloud, 1200);
+
+    const AV_PALETTES = [
+      "bg-orange-100 text-orange-700", "bg-indigo-100 text-indigo-700", "bg-emerald-100 text-emerald-700",
+      "bg-sky-100 text-sky-700", "bg-rose-100 text-rose-700", "bg-amber-100 text-amber-800", "bg-violet-100 text-violet-700"
+    ];
+    window.renderMiniProfileBadge = (role, idKey, displayName, rankIdx = -1) => {
+      const cleanId = String(idKey || displayName || "").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const pKey = role === "ERO" ? `ero_${cleanId}` : (role === "SL" ? `sl_${cleanId}` : `tsh_${cleanId}`);
+      const prof = USER_PROFILES[pKey] || {};
+      const nameStr = String(displayName || idKey || "IB");
+      let hash = 0;
+      for (let i = 0; i < nameStr.length; i++) hash = ((hash << 5) - hash + nameStr.charCodeAt(i)) | 0;
+      const pal = AV_PALETTES[Math.abs(hash) % AV_PALETTES.length];
+      const ring = rankIdx === 0 ? "ring-2 ring-amber-400" : (rankIdx === 1 ? "ring-2 ring-slate-300" : (rankIdx === 2 ? "ring-2 ring-orange-400" : "ring-1 ring-slate-200 dark:ring-slate-700"));
+      const tip = prof.bio ? `${nameStr} — ${prof.bio}` : nameStr;
+      return `<span title="${esc(tip)}" class="inline-flex items-center justify-center w-7 h-7 rounded-full overflow-hidden shrink-0 text-[10px] font-extrabold ${ring} ${prof.photo ? "bg-white" : pal}">${prof.photo ? `<img src="${prof.photo}" alt="${esc(nameStr)}" class="w-full h-full object-cover" />` : esc(getInitials(nameStr))}</span>`;
+    };
 
     window.refreshHeaderProfileAvatar = () => {
       const btn = $("btnProfileAvatar"), inner = $("hdrAvatarInner");
