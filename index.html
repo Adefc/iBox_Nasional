@@ -3388,9 +3388,6 @@
               <p class="text-[11px] text-[var(--muted-foreground)]">Otomatis memetakan SKU kritis (Stok 0 / DOS &lt; 7 hari) ke 3 jalur aksi: Mutasi Antar Store, Tarik BI38 &amp; Order BIC1</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" data-replen="mutasi" class="replen-tab h-[28px] px-2.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer">🔄 Mutasi Antar Store <span id="replenCntMutasi" class="ml-0.5 opacity-90"></span></button>
-              <button type="button" data-replen="gudang" class="replen-tab h-[28px] px-2.5 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🏭 Tarik BI38 <span id="replenCntGudang" class="ml-0.5 opacity-80"></span></button>
-              <button type="button" data-replen="pusat" class="replen-tab h-[28px] px-2.5 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">📦 Order BIC1 <span id="replenCntPusat" class="ml-0.5 opacity-80"></span></button>
               <button id="btnCopyReplenWa" type="button" class="h-[28px] px-2.5 rounded-lg text-[11px] font-bold border border-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer">📋 Copy WA</button>
               <button id="btnCapSmartReplen" type="button" class="h-[28px] px-2.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">📸 Capture HD</button>
             </div>
@@ -21292,15 +21289,19 @@ const RAW_DATA =
       const renderSmartReplen = (filtered) => {
         const res = computeSmartReplen(filtered);
         SUITE.lastReplen = res;
-        if ($("replenCntMutasi")) $("replenCntMutasi").textContent = `(${res.mutasi.length})`;
-        if ($("replenCntGudang")) $("replenCntGudang").textContent = `(${res.gudang.length})`;
-        if ($("replenCntPusat")) $("replenCntPusat").textContent = `(${res.pusat.length})`;
         if ($("smartReplenSummary")) {
-          $("smartReplenSummary").innerHTML = `
-            <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2"><div class="text-[10px] font-bold text-indigo-700">Mutasi Antar Store</div><div class="text-base font-extrabold text-indigo-900">${res.mutasi.length} SKU</div></div>
-            <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2"><div class="text-[10px] font-bold text-emerald-700">Tarik Gudang BI38</div><div class="text-base font-extrabold text-emerald-900">${res.gudang.length} SKU</div></div>
-            <div class="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2"><div class="text-[10px] font-bold text-sky-700">Order ke BIC1</div><div class="text-base font-extrabold text-sky-900">${res.pusat.length} SKU</div></div>
-          `;
+          const cur = SUITE.replenTab || "mutasi";
+          const mkBox = (key, icon, lbl, cnt, actCls, idleCls, idleLblCls, idleValCls) => {
+            const isAct = cur === key;
+            return `<button type="button" data-replen="${key}" class="text-left rounded-xl border px-3 py-2 cursor-pointer transition-all ${isAct ? actCls + " shadow-md ring-2 ring-offset-1" : idleCls + " hover:opacity-90"}">
+              <div class="text-[10px] font-bold leading-tight ${isAct ? "text-white/90" : idleLblCls}">${icon} ${lbl}</div>
+              <div class="text-base font-extrabold mt-0.5 ${isAct ? "text-white" : idleValCls}">${cnt} SKU</div>
+            </button>`;
+          };
+          $("smartReplenSummary").innerHTML =
+            mkBox("mutasi", "🔄", "Mutasi Antar Store", res.mutasi.length, "bg-indigo-600 border-indigo-600 ring-indigo-300", "border-indigo-200 bg-indigo-50/70", "text-indigo-700", "text-indigo-900") +
+            mkBox("gudang", "🏭", "Tarik Gudang BI38", res.gudang.length, "bg-emerald-600 border-emerald-600 ring-emerald-300", "border-emerald-200 bg-emerald-50/70", "text-emerald-700", "text-emerald-900") +
+            mkBox("pusat", "📦", "Order ke BIC1", res.pusat.length, "bg-sky-600 border-sky-600 ring-sky-300", "border-sky-200 bg-sky-50/70", "text-sky-700", "text-sky-900");
         }
         const rows = res[SUITE.replenTab] || [];
         if ($("smartReplenBody")) {
@@ -21364,17 +21365,14 @@ const RAW_DATA =
         return res;
       };
 
-      document.querySelectorAll(".replen-tab").forEach((b) => {
-        b.addEventListener("click", () => {
+      if ($("smartReplenSummary")) {
+        $("smartReplenSummary").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-replen]");
+          if (!b) return;
           SUITE.replenTab = b.dataset.replen;
-          document.querySelectorAll(".replen-tab").forEach((x) => {
-            const act = x.dataset.replen === SUITE.replenTab;
-            x.classList.toggle("bg-indigo-600", act); x.classList.toggle("text-white", act);
-            x.classList.toggle("bg-[var(--secondary)]", !act);
-          });
           renderSmartReplen(window.__lastFilteredStores);
         });
-      });
+      }
       if ($("btnCopyReplenWa")) $("btnCopyReplenWa").addEventListener("click", () => {
         const rows = (SUITE.lastReplen[SUITE.replenTab] || []).slice(0, 15);
         const title = SUITE.replenTab === "mutasi" ? "RENCANA MUTASI ANTAR STORE" : (SUITE.replenTab === "gudang" ? "TARIK STOK GUDANG BI38" : "REQUEST ORDER PUSAT BIC1");
