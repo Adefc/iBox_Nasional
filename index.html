@@ -21282,8 +21282,8 @@ const RAW_DATA =
             }
           }
         }
-        const byLost = (a, b) => (b.lostDay - a.lostDay) || (b.s60 - a.s60);
-        mutasi.sort(byLost); gudang.sort(byLost); pusat.sort(byLost);
+        const byStore = (a, b) => a.stName.localeCompare(b.stName) || (b.lostDay - a.lostDay) || (b.s60 - a.s60);
+        mutasi.sort(byStore); gudang.sort(byStore); pusat.sort(byStore);
         return { mutasi, gudang, pusat };
       };
 
@@ -21304,8 +21304,11 @@ const RAW_DATA =
         }
         const rows = res[SUITE.replenTab] || [];
         if ($("smartReplenBody")) {
-          $("smartReplenBody").innerHTML = rows.length ? rows.slice(0, 60).map((r, i) => `
-            <tr class="hover:bg-[var(--secondary)]/50">
+          const shown = rows.slice(0, 500);
+          $("smartReplenBody").innerHTML = shown.length ? shown.map((r, i) => {
+            const sepCls = i > 0 && shown[i - 1].sap !== r.sap ? "border-t-2 border-indigo-200/90" : "";
+            return `
+            <tr class="hover:bg-[var(--secondary)]/50 ${sepCls}">
               <td class="py-1.5 px-2 text-[var(--muted-foreground)]">${i + 1}</td>
               <td class="py-1.5 px-2 font-bold text-slate-900">${esc(r.sap)} · ${esc(r.stName)}</td>
               <td class="py-1.5 px-2"><div class="font-semibold text-slate-900">${esc(r.desc)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.art)}</div></td>
@@ -21314,8 +21317,8 @@ const RAW_DATA =
               <td class="py-1.5 px-2"><div class="font-bold text-indigo-700">${esc(r.srcName)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.srcInfo)}</div></td>
               <td class="py-1.5 px-2 text-right font-extrabold text-emerald-700">+${r.qty} u</td>
               <td class="py-1.5 px-2 text-right font-bold text-rose-700">${fRpM(r.lostDay)}</td>
-            </tr>
-          `).join("") : `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">✓ Tidak ada SKU kritis di jalur ini untuk scope aktif.</td></tr>`;
+            </tr>`;
+          }).join("") : `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">✓ Tidak ada SKU kritis di jalur ini untuk scope aktif.</td></tr>`;
         }
         // Compile total by SKU for direct Warehouse / TSH bulk request
         const skuMap = new Map();
