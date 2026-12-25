@@ -19675,6 +19675,29 @@ const RAW_DATA =
         const a = aggList(scoped);
         const areaTgt = scoped.reduce((sum, m) => sum + (Number(m.tgt) || 0), 0);
         const areaEstAchv = areaTgt > 0 ? (a.est / areaTgt) : 0;
+        const isWtP = STATE.tax === "wt";
+        const novSum = scoped.reduce((sum, m) => sum + (Number(m.novNet) || 0), 0);
+        const octSum = scoped.reduce((sum, m) => sum + (Number(m.octNet) || 0), 0);
+        const sepSum = scoped.reduce((sum, m) => sum + (Number(m.sepNet) || 0), 0);
+        const l3mAvg = (sepSum + octSum + novSum) / 3;
+        const gMom = novSum > 0 ? (a.est / novSum) - 1 : null;
+        const gL3m = l3mAvg > 0 ? (a.est / l3mAvg) - 1 : null;
+        const HMapP = (RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores) || {};
+        let dec25Sum = 0, ytd26Sum = 0, ytd25Sum = 0, hFound = 0;
+        scoped.forEach((m) => {
+          const hs = HMapP[m.raw.sap];
+          if (!hs) return;
+          hFound++;
+          const mArr = isWtP ? hs.mWt : hs.mEx;
+          if (!mArr) return;
+          dec25Sum += Number(mArr[11] || 0);
+          for (let i = 0; i < 12; i++) ytd25Sum += Number(mArr[i] || 0);
+          for (let i = 12; i < 23; i++) ytd26Sum += Number(mArr[i] || 0);
+          ytd26Sum += Number(m.decNet || 0);
+        });
+        const gYoy = hFound > 0 && dec25Sum > 0 ? (a.est / dec25Sum) - 1 : null;
+        const gYtd = hFound > 0 && ytd25Sum > 0 ? (ytd26Sum / ytd25Sum) - 1 : null;
+        const fmtG = (val) => val == null ? `<span class="text-slate-400">—</span>` : `<span class="font-extrabold ${val >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}">${fSignedPct(val)}</span>`;
         const s0 = scoped[0] && scoped[0].raw;
         subLine = role === "SL" && s0
           ? `${s0.sap} · ${s0.n} · ${s0.r} · TSH ${s0.tsh || "-"}`
@@ -19687,7 +19710,17 @@ const RAW_DATA =
         badges.push({ t: role === "SL" ? "🏪 Store Leader" : `👑 Executive (${scoped.length} Toko)`, c: "bg-slate-100 text-slate-700 border-slate-200" });
         stats.push(
           { l: role === "SL" ? "Omzet Store MTD" : "Omzet Area MTD", v: fCur(a.net), s: `Est 31d: ${fCur(a.est)} (${areaTgt > 0 ? fPct(areaEstAchv) : "—"})` },
-          { l: "Target Desember", v: areaTgt > 0 ? fCur(areaTgt) : "—", s: `WtW: ${fSignedPct(a.w2w)} · iPhone ${fNum(a.ip)}u` },
+          {
+            l: "Growth Sales (Est Des)",
+            customHtml: `
+              <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 mt-1 text-[10.5px] leading-tight">
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">WtW</span>${fmtG(a.w2w)}</div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">MoM</span>${fmtG(gMom)}</div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">L3M</span>${fmtG(gL3m)}</div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">YoY</span>${fmtG(gYoy)}</div>
+                <div class="flex justify-between col-span-2 pt-0.5 border-t border-[var(--border)]/60"><span class="text-[var(--muted-foreground)]">YTD '26 vs '25</span>${fmtG(gYtd)}</div>
+              </div>`
+          },
           { l: "Bolttech & Operator AR", v: `${fPct(a.tecAr)} · ${fPct(a.telAr)}`, s: `Tec ${fNum(a.tq)}u · Op ${fNum(a.telq)} SIM` },
           { l: "Aksesoris AR & SOB", v: `${fPct(a.accAr, 0)} · ${fPct(a.accSob)}`, s: `${fNum(a.aq)} pcs · ${fCur(a.av)}` }
         );
@@ -19701,8 +19734,7 @@ const RAW_DATA =
         $("profileStatsGrid").innerHTML = stats.map((st) => `
           <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/60 px-3 py-2">
             <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">${esc(st.l)}</div>
-            <div class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">${esc(st.v)}</div>
-            <div class="text-[9.5px] text-[var(--muted-foreground)] mt-0.5">${esc(st.s)}</div>
+            ${st.customHtml ? st.customHtml : `<div class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">${esc(st.v)}</div><div class="text-[9.5px] text-[var(--muted-foreground)] mt-0.5">${esc(st.s)}</div>`}
           </div>
         `).join("");
       }
