@@ -21416,20 +21416,34 @@ const RAW_DATA =
           clone.style.width = `${w}px`;
           const h = Math.ceil(clone.scrollHeight);
           const safeRatio = Math.max(1.0, Math.min(2.0, Math.sqrt(14_000_000 / Math.max(1, w * h))));
-          const url = await window.htmlToImage.toPng(clone, {
+          const blob = await window.htmlToImage.toBlob(clone, {
             width: w, height: h, pixelRatio: safeRatio, backgroundColor: "#ffffff", skipFonts: true,
             style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none", zoom: "1" }
           });
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = `iBox_SmartReplen_${SUITE.replenTab || "mutasi"}_${(RAW_DATA.meta && RAW_DATA.meta.stockDate) || "today"}.png`;
-          a.click();
+          let copied = false;
+          if (blob && navigator.clipboard && window.ClipboardItem) {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+              copied = true;
+            } catch (_) {}
+          }
+          if (!copied && blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `iBox_SmartReplen_${SUITE.replenTab || "mutasi"}_${(RAW_DATA.meta && RAW_DATA.meta.stockDate) || "today"}.png`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+          }
+          btn.textContent = copied ? "✓ Copied!" : "✓ Saved PNG";
+          setTimeout(() => { btn.textContent = orig; }, 2200);
         } catch (err) {
           console.error("SmartReplen Capture HD error:", err);
           alert("Gagal capture gambar: " + (err && err.message ? err.message : err));
+          btn.textContent = orig;
         } finally {
           if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
-          btn.disabled = false; btn.textContent = orig;
+          btn.disabled = false;
         }
       });
 
