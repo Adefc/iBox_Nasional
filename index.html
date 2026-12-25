@@ -4752,11 +4752,17 @@
   <div id="profileModal" class="modal-backdrop">
     <div class="card w-full max-w-md overflow-hidden p-0 shadow-2xl" style="max-height:calc(100% - 24px);display:flex;flex-direction:column;">
       <div id="profileCaptureArea" class="overflow-y-auto no-scrollbar" style="-webkit-overflow-scrolling:touch;">
-        <div class="relative h-24 bg-gradient-to-r from-orange-500 via-amber-500 to-indigo-600">
-          <div class="absolute inset-0 opacity-20" style="background-image:radial-gradient(#fff 1px,transparent 1px);background-size:14px 14px;"></div>
+        <div class="relative h-28 overflow-hidden" style="background:linear-gradient(135deg,#070b14 0%,#111827 52%,#1e293b 100%);">
+          <div class="absolute -top-10 -right-8 w-44 h-44 rounded-full pointer-events-none" style="background:radial-gradient(circle,rgba(56,189,248,0.28) 0%,rgba(99,102,241,0.12) 45%,transparent 72%);"></div>
+          <div class="absolute -bottom-12 left-10 w-40 h-40 rounded-full pointer-events-none" style="background:radial-gradient(circle,rgba(248,250,252,0.14) 0%,transparent 70%);"></div>
+          <div class="absolute inset-0 opacity-[0.07] pointer-events-none" style="background-image:linear-gradient(rgba(255,255,255,0.6) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.6) 1px,transparent 1px);background-size:22px 22px;"></div>
+          <div class="absolute right-4 bottom-2.5 text-right pointer-events-none select-none">
+            <div class="text-[22px] font-black tracking-tight leading-none" style="background:linear-gradient(180deg,#ffffff 0%,#cbd5e1 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">iBox <span class="font-light tracking-normal" style="background:linear-gradient(180deg,#94a3b8 0%,#64748b 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Nasional</span></div>
+            <div class="text-[8.5px] font-bold tracking-[0.22em] uppercase text-slate-400 mt-1">Apple Premium Partner · Indonesia</div>
+          </div>
           <div class="absolute top-2.5 left-3 right-3 flex items-center justify-between">
-            <span class="pill bg-black/25 backdrop-blur text-white border border-white/25 text-[10px] font-bold px-2.5 py-0.5">iBox Analytics Profile</span>
-            <button id="profileClose" type="button" class="w-7 h-7 rounded-full bg-black/30 hover:bg-black/50 text-white text-xs font-bold flex items-center justify-center cursor-pointer transition-colors" aria-label="Tutup Profil">✕</button>
+            <span class="pill bg-white/10 backdrop-blur-md text-slate-100 border border-white/20 text-[9.5px] font-bold px-2.5 py-0.5 tracking-wide">✦ iBox Analytics</span>
+            <button id="profileClose" type="button" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-md text-white text-xs font-bold flex items-center justify-center cursor-pointer transition-colors border border-white/15" aria-label="Tutup Profil">✕</button>
           </div>
         </div>
         <div class="px-4 sm:px-5 pb-4 -mt-11 relative">
