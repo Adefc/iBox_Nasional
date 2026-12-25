@@ -217,6 +217,15 @@ console.log(scripts.length);
     else:
         passed &= ok(f"Ade Fajri allStaff Bolttech 12M+24M == total ({sf_t12}+{sf_t24}={sf_tec})")
 
+    # Verify allStaff Operator provider split r[32][2] ([tsq,tsv,isq,isv,xlq,xlv]) == stores.dec (tsq,isq,xlq)
+    sf_tsq = sum((r[32][2][0] if len(r) > 32 and len(r[32]) >= 3 else 0) for r in ade_staff)
+    sf_isq = sum((r[32][2][2] if len(r) > 32 and len(r[32]) >= 3 else 0) for r in ade_staff)
+    sf_xlq = sum((r[32][2][4] if len(r) > 32 and len(r[32]) >= 3 else 0) for r in ade_staff)
+    if (sf_tsq, sf_isq, sf_xlq) != (st_tsq, st_isq, st_xlq):
+        passed &= fail(f"Ade Fajri allStaff Operator split (TSEL={sf_tsq},ISAT={sf_isq},XL={sf_xlq}) != stores.dec ({st_tsq},{st_isq},{st_xlq})")
+    else:
+        passed &= ok(f"Ade Fajri allStaff Operator split == stores.dec (TSEL={sf_tsq}, ISAT={sf_isq}, XL={sf_xlq})")
+
     # storeSkus.d iPhone check
     cat_names = raw["skuCats"]
     art_cat = raw["artCat"]
