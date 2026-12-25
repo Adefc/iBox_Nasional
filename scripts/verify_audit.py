@@ -270,14 +270,15 @@ console.log(scripts.length);
     bad_tec_last = [r[0] for r in raw.get("allStaff", []) if r[19] == 0 and r[27] == max_date]
     bad_op_last = [r[0] for r in raw.get("allStaff", []) if r[20] == 0 and r[28] == max_date]
     bad_op_inc = [r[0] for r in raw.get("allStaff", []) if r[2] != "__NON_STO__" and r[20] == 0 and len(r) > 34 and (r[34][2] or 0) > 0]
+    missing_op_inc = [r[0] for r in raw.get("allStaff", []) if r[2] != "__NON_STO__" and r[20] > 0 and (len(r) <= 34 or (r[34][2] or 0) <= 0)]
     if bad_tec_last or bad_op_last:
         passed &= fail(f"allStaff tecLast/opLast corrupted (tecLast on 0-tec={len(bad_tec_last)}, opLast on 0-op={len(bad_op_last)})")
     else:
         passed &= ok("allStaff tecLast (r[27]) & opLast (r[28]) consistent with Dec sales")
-    if bad_op_inc:
-        passed &= fail(f"allStaff opInc r[34][2] contaminated on {len(bad_op_inc)} EROs with 0 Operator sales!")
+    if bad_op_inc or missing_op_inc:
+        passed &= fail(f"allStaff opInc r[34][2] invalid (0-op contaminated={len(bad_op_inc)}, active-op missing={len(missing_op_inc)})")
     else:
-        passed &= ok("allStaff opInc (r[34][2]) clean (0 contamination on non-Operator EROs)")
+        passed &= ok("allStaff opInc (r[34][2]) 100% populated & clean across all active Operator EROs")
 
     # Verify meta sto_dec_ex/wt == sum(stores.dec[0..1])
     sum_sto_ex = sum(s["dec"][0] for s in stores)
