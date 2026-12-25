@@ -3569,6 +3569,45 @@
       </div>
 
 
+      <!-- A1.5: Analisis Umur Stok (Aging Proxy — Dead Stock 85h & Slow-Moving) -->
+      <div id="stockAgingCard" class="card table-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">⏳ Analisis Umur Stok (Aging Proxy — Dead Stock 85h &amp; Slow-Moving)</h2>
+            <p id="stockAgingSub" class="text-[11px] text-[var(--muted-foreground)]">Estimasi umur stok berdasarkan pergerakan 85 hari (1 Okt – 24 Des · exclude DEMO/LDU/BAG). Klik kotak bucket untuk filter tabel.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <div class="seg-wrap" id="agingCatSwitch">
+              <button type="button" class="seg-btn active" data-agcat="ALL">Semua</button>
+              <button type="button" class="seg-btn" data-agcat="DEV">Device Apple</button>
+              <button type="button" class="seg-btn" data-agcat="ACC">Aksesoris</button>
+            </div>
+            <input id="agingSearch" type="text" placeholder="Cari SKU / toko..." class="ctrl !h-[28px] !text-[11px] w-[140px] sm:w-[175px]" />
+            <button id="btnCopyAgingWa" type="button" class="pill bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-[10.5px] font-bold px-2.5 py-1 cursor-pointer shadow-sm">📋 Copy WA</button>
+            <button id="btnCapAging" type="button" class="pill bg-slate-900 text-white hover:bg-orange-600 border border-slate-800 text-[10.5px] font-bold px-2.5 py-1 cursor-pointer shadow-sm">📷 Capture HD</button>
+          </div>
+        </div>
+        <div id="stockAgingBuckets" class="grid grid-cols-2 sm:grid-cols-5 gap-2 tabular-nums"></div>
+        <div class="scroll-x max-h-[380px]">
+          <table class="w-full text-left border-collapse text-xs" id="stockAgingTable">
+            <thead class="sticky top-0 bg-[var(--card)] z-10">
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 px-2 sticky-col-idx">#</th>
+                <th class="py-2 px-2 sticky-col-2 min-w-[165px]">Store</th>
+                <th class="py-2 px-2 min-w-[220px]">Material / SKU</th>
+                <th class="py-2 px-2">Kategori</th>
+                <th class="py-2 px-2 text-right">Stok</th>
+                <th class="py-2 px-2 text-right">Sales 85h</th>
+                <th class="py-2 px-2 text-right">Est. Umur (DOS)</th>
+                <th class="py-2 px-2 text-right">Est. Nilai (Rp)</th>
+                <th class="py-2 px-2">Rekomendasi Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="stockAgingBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- A2: Radar Overstock & Slow-Moving (DOS > 60 Hari) -->
       <div id="overstockRadarCard" class="card table-card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -11760,6 +11799,277 @@ const RAW_DATA =
           }
         });
       }
+    }
+    renderStockAging(filtered);
+  }
+
+  function renderStockAging(filtered) {
+    if (!$("stockAgingBody") || !$("stockAgingBuckets")) return;
+    if (!STATE.agingBucket) STATE.agingBucket = "DEAD_85";
+    if (!STATE.agingCat) STATE.agingCat = "ALL";
+    if (STATE.agingSearch == null) STATE.agingSearch = "";
+
+    const catWrap = $("agingCatSwitch");
+    if (catWrap && !catWrap.dataset.bound) {
+      catWrap.dataset.bound = "1";
+      catWrap.querySelectorAll("button[data-agcat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          STATE.agingCat = btn.dataset.agcat;
+          catWrap.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b.dataset.agcat === STATE.agingCat));
+          renderStockAging(getFilteredStores());
+        });
+      });
+    }
+    const srch = $("agingSearch");
+    if (srch && !srch.dataset.bound) {
+      srch.dataset.bound = "1";
+      srch.addEventListener("input", () => {
+        STATE.agingSearch = srch.value || "";
+        renderStockAging(getFilteredStores());
+      });
+    }
+
+    const stores = (filtered && filtered.length) ? filtered.map((m) => m.raw) : (RAW_DATA.stores || []);
+    const targetSaps = new Set(stores.map((s) => s.sap));
+    const tshSet = new Set(stores.map((s) => s.tsh).filter(Boolean));
+    const peerStores = (tshSet.size > 0 && stores.length < (RAW_DATA.stores || []).length)
+      ? (RAW_DATA.stores || []).filter((s) => tshSet.has(s.tsh) || targetSaps.has(s.sap))
+      : stores;
+    const peerSaps = new Set(peerStores.map((s) => s.sap));
+    const storeBySap = new Map(peerStores.map((s) => [s.sap, s]));
+    const artCat = RAW_DATA.artCat || [];
+    const skuCats = RAW_DATA.skuCats || [];
+    const ss = RAW_DATA.storeStock || {};
+    const sk = RAW_DATA.storeSkus || {};
+    const M = RAW_DATA.meta || {};
+    const days85 = 61 + Number(M.decDaysElapsed || 24); // Okt (31) + Nov (30) + Des MTD
+
+    // Build National ASP per art_idx & 85-day sales per (sap, ai) in peer area
+    const natQ = new Map(), natV = new Map(), s85Map = new Map(), peerSalesByAi = new Map();
+    ["o", "n", "d"].forEach((mk) => {
+      const mp = sk[mk] || {};
+      for (const sap of Object.keys(mp)) {
+        const fl = mp[sap]; if (!fl) continue;
+        const isPeer = peerSaps.has(sap);
+        for (let i = 0; i < fl.length; i += 4) {
+          const ai = fl[i], q = fl[i + 1] || 0, ex = fl[i + 2] || 0;
+          if (q <= 0) continue;
+          natQ.set(ai, (natQ.get(ai) || 0) + q);
+          natV.set(ai, (natV.get(ai) || 0) + ex);
+          if (isPeer) {
+            const k = sap + "|" + ai;
+            s85Map.set(k, (s85Map.get(k) || 0) + q);
+          }
+        }
+      }
+    });
+    s85Map.forEach((q, k) => {
+      const [sap, aiStr] = k.split("|");
+      const ai = Number(aiStr);
+      const cur = peerSalesByAi.get(ai);
+      if (!cur || q > cur.q) peerSalesByAi.set(ai, { sap, q });
+    });
+
+    const isExclDesc = (d) => /\b(DEMO|LDU|BAG|SHOPPING BAG|PAPER BAG|DISPLAY UNIT|DUMMY|TESTER|GIMMICK)\b/i.test(String(d || ""));
+    const catFilter = STATE.agingCat;
+    const isWt = STATE.tax === "wt";
+    const taxMul = isWt ? 1.11 : 1;
+
+    const bucketDefs = [
+      { key: "DEAD_85", icon: "🔴", label: `Dead Stock (0 Sales ${days85}h)`, act: "bg-rose-600 border-rose-600 ring-rose-300", idle: "border-rose-200 bg-rose-50/70", lbl: "text-rose-700", val: "text-rose-900" },
+      { key: "SLOW_180", icon: "🟠", label: "Slow >180 Hari", act: "bg-orange-600 border-orange-600 ring-orange-300", idle: "border-orange-200 bg-orange-50/70", lbl: "text-orange-700", val: "text-orange-900" },
+      { key: "SLOW_90", icon: "🟡", label: "Slow 91–180 Hari", act: "bg-amber-600 border-amber-600 ring-amber-300", idle: "border-amber-200 bg-amber-50/70", lbl: "text-amber-700", val: "text-amber-900" },
+      { key: "NORMAL_30", icon: "🟢", label: "Sehat (30–90 Hari)", act: "bg-emerald-600 border-emerald-600 ring-emerald-300", idle: "border-emerald-200 bg-emerald-50/70", lbl: "text-emerald-700", val: "text-emerald-900" },
+      { key: "FAST_LT30", icon: "🔵", label: "Fast (<30 Hari)", act: "bg-sky-600 border-sky-600 ring-sky-300", idle: "border-sky-200 bg-sky-50/70", lbl: "text-sky-700", val: "text-sky-900" }
+    ];
+    const bStats = {};
+    bucketDefs.forEach((b) => { bStats[b.key] = { skus: 0, units: 0, val: 0 }; });
+    const allRows = [];
+
+    for (const s of stores) {
+      const sap = s.sap;
+      const stName = (s.n || sap).replace(/^IBOX\s+/i, "");
+      const fl = ss[sap] || [];
+      for (let i = 0; i < fl.length; i += 2) {
+        const ai = fl[i], stk = fl[i + 1] || 0;
+        if (stk <= 0 || ai >= artCat.length) continue;
+        const a = artCat[ai];
+        const cat = skuCats[a[3]] || "";
+        if (cat === "OTHER" || cat.startsWith("VAS:")) continue;
+        if (isExclDesc(a[1])) continue;
+        const isDev = cat.startsWith("DEV:");
+        if (catFilter === "DEV" && !isDev) continue;
+        if (catFilter === "ACC" && isDev) continue;
+        const q85 = s85Map.get(sap + "|" + ai) || 0;
+        const nq = natQ.get(ai) || 0;
+        const asp = nq > 0 ? ((natV.get(ai) || 0) / nq) * taxMul : 0;
+        const val = stk * asp;
+        let bKey = "DEAD_85", dos = Infinity;
+        if (q85 > 0) {
+          dos = stk / (q85 / days85);
+          if (dos > 180) bKey = "SLOW_180";
+          else if (dos > 90) bKey = "SLOW_90";
+          else if (dos >= 30) bKey = "NORMAL_30";
+          else bKey = "FAST_LT30";
+        }
+        bStats[bKey].skus++; bStats[bKey].units += stk; bStats[bKey].val += val;
+        if (bKey === STATE.agingBucket) {
+          const best = peerSalesByAi.get(ai);
+          let action = "Monitor Stok";
+          if (bKey === "DEAD_85" || bKey === "SLOW_180" || bKey === "SLOW_90") {
+            if (best && best.sap !== sap && best.q >= 2) {
+              const bs = storeBySap.get(best.sap);
+              const bNm = bs ? bs.n.replace(/^IBOX\s+/i, "") : best.sap;
+              action = `Mutasi ke ${best.sap} ${bNm} (laku ${best.q}u)`;
+            } else {
+              action = bKey === "DEAD_85" ? "Push Promo / Clearance" : "Bundling / Dorong Jualan";
+            }
+          } else if (bKey === "FAST_LT30") {
+            action = dos < 7 ? "Urgent Replenish" : "Fast Moving — Jaga Stok";
+          }
+          allRows.push({ sap, stName, art: a[0], desc: a[1], cat: cat.replace(/^(DEV|ACC):/, ""), stk, q85, dos, val, action });
+        }
+      }
+    }
+
+    const totUnits = Object.values(bStats).reduce((a, b) => a + b.units, 0);
+    const totVal = Object.values(bStats).reduce((a, b) => a + b.val, 0);
+    $("stockAgingBuckets").innerHTML = bucketDefs.map((b) => {
+      const st = bStats[b.key];
+      const isAct = STATE.agingBucket === b.key;
+      const pctU = totUnits > 0 ? (st.units / totUnits * 100).toFixed(1) : "0.0";
+      return `<button type="button" data-agb="${b.key}" class="text-left rounded-xl border px-2.5 py-2 cursor-pointer transition-all ${isAct ? b.act + " shadow-md ring-2 ring-offset-1" : b.idle + " hover:opacity-90"}">
+        <div class="text-[10px] font-bold leading-tight ${isAct ? "text-white/95" : b.lbl}">${b.icon} ${b.label}</div>
+        <div class="text-sm font-extrabold mt-0.5 ${isAct ? "text-white" : b.val}">${fNum(st.units)} u <span class="text-[10px] font-semibold opacity-80">(${pctU}%)</span></div>
+        <div class="text-[10px] font-semibold mt-0.5 ${isAct ? "text-white/90" : "text-[var(--muted-foreground)]"}">Est. ${fCur(st.val)}</div>
+      </button>`;
+    }).join("");
+    $("stockAgingBuckets").querySelectorAll("button[data-agb]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        STATE.agingBucket = btn.dataset.agb;
+        renderStockAging(getFilteredStores());
+      });
+    });
+
+    const qStr = (STATE.agingSearch || "").trim().toLowerCase();
+    const shown = allRows
+      .filter((r) => !qStr || `${r.sap} ${r.stName} ${r.art} ${r.desc} ${r.cat}`.toLowerCase().includes(qStr))
+      .sort((a, b) => (b.val - a.val) || (b.stk - a.stk))
+      .slice(0, 150);
+
+    $("stockAgingBody").innerHTML = shown.length ? shown.map((r, i) => `
+      <tr class="hover:bg-[var(--secondary)]">
+        <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
+        <td class="py-1.5 px-2 sticky-col-2 whitespace-nowrap"><div class="font-bold text-slate-900">${esc(r.stName)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)}</div></td>
+        <td class="py-1.5 px-2"><div class="font-semibold text-slate-800">${esc(r.desc)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.art)}</div></td>
+        <td class="py-1.5 px-2 whitespace-nowrap"><span class="pill bg-slate-100 text-slate-700 text-[10px]">${esc(r.cat)}</span></td>
+        <td class="py-1.5 px-2 text-right font-bold">${fNum(r.stk)}</td>
+        <td class="py-1.5 px-2 text-right ${r.q85 === 0 ? "text-rose-600 font-bold" : ""}">${fNum(r.q85)}</td>
+        <td class="py-1.5 px-2 text-right font-bold ${r.dos > 180 ? "text-rose-600" : (r.dos > 90 ? "text-amber-600" : "text-emerald-700")}">${r.dos === Infinity ? `>${days85}h (0 Sales)` : `${Math.round(r.dos)}h`}</td>
+        <td class="py-1.5 px-2 text-right font-extrabold text-slate-900 whitespace-nowrap">${r.val > 0 ? fCur(r.val) : "—"}</td>
+        <td class="py-1.5 px-2 text-[10.5px] font-semibold ${r.action.startsWith("Mutasi") ? "text-indigo-700" : (r.action.startsWith("Push") ? "text-rose-700" : "text-slate-600")}">${esc(r.action)}</td>
+      </tr>
+    `).join("") : `<tr><td colspan="9" class="py-6 text-center text-[var(--muted-foreground)]">✓ Tidak ada SKU pada bucket ini.</td></tr>`;
+
+    // Store snapshot for Copy WA & Capture HD
+    STATE._lastAging = { shown, bStats, bucketDefs, days85, totUnits, totVal };
+
+    const btnWa = $("btnCopyAgingWa");
+    if (btnWa && !btnWa.dataset.bound) {
+      btnWa.dataset.bound = "1";
+      btnWa.addEventListener("click", async () => {
+        const snap = STATE._lastAging;
+        if (!snap) return;
+        const bDef = snap.bucketDefs.find((x) => x.key === STATE.agingBucket) || snap.bucketDefs[0];
+        const st = snap.bStats[bDef.key];
+        const scopeLbl = ($("activeScopePill") && $("activeScopePill").textContent) || "Scope Aktif";
+        const lines = [
+          `⏳ *ANALISIS UMUR STOK (AGING PROXY ${snap.days85}H)*`,
+          `📍 ${scopeLbl} · Bucket: *${bDef.label}*`,
+          `📦 Total Bucket: *${fNum(st.units)} u* · Est. Nilai: *${fCur(st.val)}*`,
+          ``,
+          `*Top 15 Prioritas (Nilai Mengendap Terbesar):*`
+        ];
+        snap.shown.slice(0, 15).forEach((r, idx) => {
+          lines.push(`${idx + 1}. *${r.stName}* (${r.sap}) — ${r.desc} | Stok ${r.stk}u | Est ${fCur(r.val)} → _${r.action}_`);
+        });
+        try {
+          await navigator.clipboard.writeText(lines.join("\n"));
+          if (typeof window.showToast === "function") window.showToast("✓ Ringkasan Aging Stok tersalin ke clipboard!");
+          const orig = btnWa.textContent; btnWa.textContent = "✓ Copied!";
+          setTimeout(() => { btnWa.textContent = orig; }, 1800);
+        } catch (_) {}
+      });
+    }
+
+    const btnCap = $("btnCapAging");
+    if (btnCap && !btnCap.dataset.bound) {
+      btnCap.dataset.bound = "1";
+      btnCap.addEventListener("click", async () => {
+        const orig = btnCap.textContent;
+        btnCap.disabled = true; btnCap.textContent = "⏳ Capturing...";
+        let sandbox = null;
+        try {
+          if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
+          const snap = STATE._lastAging;
+          const bDef = snap.bucketDefs.find((x) => x.key === STATE.agingBucket) || snap.bucketDefs[0];
+          const st = snap.bStats[bDef.key];
+          const scopeLbl = ($("activeScopePill") && $("activeScopePill").textContent) || "Scope Aktif";
+          const W = 980;
+          sandbox = document.createElement("div");
+          sandbox.style.cssText = `position:fixed;left:-12000px;top:0;width:${W}px;z-index:-1;pointer-events:none;background:#ffffff;`;
+          const sheet = document.createElement("div");
+          sheet.style.cssText = `width:${W}px;box-sizing:border-box;background:#ffffff;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:22px 24px;`;
+          sheet.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #ea580c;padding-bottom:10px;margin-bottom:12px;">
+              <div>
+                <div style="font-size:18px;font-weight:900;">⏳ Analisis Umur Stok — ${esc(bDef.label)}</div>
+                <div style="font-size:11.5px;color:#64748b;margin-top:3px;">${esc(scopeLbl)} · Basis 85 Hari (1 Okt–24 Des) · Top 20 Nilai Mengendap Terbesar</div>
+              </div>
+              <div style="font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px;background:#fff7ed;color:#c2410c;border:1px solid #fed7aa;">${fNum(st.units)} u · Est. ${fCur(st.val)}</div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;">
+              <thead><tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;color:#475569;text-align:left;">
+                <th style="padding:7px 6px;">#</th><th style="padding:7px 6px;">Store</th><th style="padding:7px 6px;">Material / SKU</th><th style="padding:7px 6px;text-align:right;">Stok</th><th style="padding:7px 6px;text-align:right;">Sales 85h</th><th style="padding:7px 6px;text-align:right;">Est. Nilai</th><th style="padding:7px 6px;">Rekomendasi</th>
+              </tr></thead>
+              <tbody>${snap.shown.slice(0, 20).map((r, idx) => `
+                <tr style="border-bottom:1px solid #e2e8f0;">
+                  <td style="padding:6px;">${idx + 1}</td>
+                  <td style="padding:6px;font-weight:700;">${esc(r.stName)} <span style="color:#64748b;font-weight:400;">(${esc(r.sap)})</span></td>
+                  <td style="padding:6px;">${esc(r.desc)}</td>
+                  <td style="padding:6px;text-align:right;font-weight:700;">${fNum(r.stk)}</td>
+                  <td style="padding:6px;text-align:right;color:#e11d48;font-weight:700;">${fNum(r.q85)}</td>
+                  <td style="padding:6px;text-align:right;font-weight:800;">${r.val > 0 ? fCur(r.val) : "—"}</td>
+                  <td style="padding:6px;font-weight:600;color:#3730a3;">${esc(r.action)}</td>
+                </tr>`).join("")}
+              </tbody>
+            </table>
+          `;
+          sandbox.appendChild(sheet);
+          document.body.appendChild(sandbox);
+          const blob = await window.htmlToImage.toBlob(sheet, { pixelRatio: 2.2, backgroundColor: "#ffffff" });
+          let copied = false;
+          if (navigator.clipboard && window.ClipboardItem && blob) {
+            try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
+          }
+          if (!copied && blob) {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `ibox_stock_aging_${Date.now()}.png`;
+            a.click();
+          }
+          if (typeof window.showToast === "function") window.showToast(copied ? "✓ Capture HD Umur Stok tersalin!" : "✓ Capture HD Umur Stok tersimpan!");
+          btnCap.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
+          setTimeout(() => { btnCap.textContent = orig; }, 2000);
+        } catch (e) {
+          console.error(e);
+          btnCap.textContent = "✕ Gagal";
+          setTimeout(() => { btnCap.textContent = orig; }, 2000);
+        } finally {
+          if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
+          btnCap.disabled = false;
+        }
+      });
     }
   }
 
