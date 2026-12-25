@@ -475,10 +475,40 @@
       box-shadow: 3px 0 8px -3px rgba(0, 0, 0, 0.5);
     }
     #skuStorageFsModal thead th.fs-col-1, #skuStorageFsModal thead th.fs-col-2 { z-index: 32 !important; }
-    /* Also guarantee all dashboard tables with .sticky-col-idx / .sticky-col-2 never overlap headers on horizontal scroll */
-    table thead th.sticky-col-idx, table thead th.sticky-col-2 { z-index: 30 !important; background: var(--card) !important; }
-    table tbody td.sticky-col-idx, table tbody td.sticky-col-2 { z-index: 14 !important; background: var(--card) !important; }
-    table tbody td.sticky-col-2, table thead th.sticky-col-2 { box-shadow: 3px 0 8px -3px rgba(15, 23, 42, 0.14); }
+    /* Guarantee all dashboard tables use separate borders and solid opaque frozen columns (zero bleed-through on horizontal scroll) */
+    .scroll-x table, .desktop-tbl-wrap table, .table-card table { border-collapse: separate !important; border-spacing: 0 !important; }
+    table thead, table thead th { background-color: #f8fafc !important; background-clip: padding-box; }
+    html[data-theme="dark"] table thead, html[data-theme="dark"] table thead th { background-color: #161b26 !important; }
+    table tfoot, table tfoot td, table tfoot th { background-color: #fff7ed !important; background-clip: padding-box; }
+    html[data-theme="dark"] table tfoot, html[data-theme="dark"] table tfoot td, html[data-theme="dark"] table tfoot th { background-color: #242129 !important; }
+    table thead th.sticky-col, table thead th.sticky-col-idx, table thead th.sticky-col-2 { z-index: 32 !important; background-color: #f8fafc !important; }
+    html[data-theme="dark"] table thead th.sticky-col, html[data-theme="dark"] table thead th.sticky-col-idx, html[data-theme="dark"] table thead th.sticky-col-2 { background-color: #161b26 !important; }
+    table tbody td.sticky-col, table tbody td.sticky-col-idx, table tbody td.sticky-col-2 { z-index: 16 !important; background-color: #ffffff !important; background-clip: padding-box; }
+    table tbody tr:nth-child(even):not(.row-total) td.sticky-col,
+    table tbody tr:nth-child(even):not(.row-total) td.sticky-col-idx,
+    table tbody tr:nth-child(even):not(.row-total) td.sticky-col-2 { background-color: #fffaf5 !important; }
+    table tbody tr:hover td.sticky-col,
+    table tbody tr:hover td.sticky-col-idx,
+    table tbody tr:hover td.sticky-col-2 { background-color: #ffedd5 !important; }
+    table tbody tr.row-total td.sticky-col,
+    table tbody tr.row-total td.sticky-col-idx,
+    table tbody tr.row-total td.sticky-col-2 { background-color: #fff7ed !important; }
+    html[data-theme="dark"] table tbody td.sticky-col,
+    html[data-theme="dark"] table tbody td.sticky-col-idx,
+    html[data-theme="dark"] table tbody td.sticky-col-2 { background-color: #161b26 !important; }
+    html[data-theme="dark"] table tbody tr:nth-child(even):not(.row-total) td.sticky-col,
+    html[data-theme="dark"] table tbody tr:nth-child(even):not(.row-total) td.sticky-col-idx,
+    html[data-theme="dark"] table tbody tr:nth-child(even):not(.row-total) td.sticky-col-2 { background-color: #1c212e !important; }
+    html[data-theme="dark"] table tbody tr:hover td.sticky-col,
+    html[data-theme="dark"] table tbody tr:hover td.sticky-col-idx,
+    html[data-theme="dark"] table tbody tr:hover td.sticky-col-2 { background-color: #262f42 !important; }
+    html[data-theme="dark"] table tbody tr.row-total td.sticky-col,
+    html[data-theme="dark"] table tbody tr.row-total td.sticky-col-idx,
+    html[data-theme="dark"] table tbody tr.row-total td.sticky-col-2 { background-color: #242129 !important; }
+    table tbody td.sticky-col-2, table thead th.sticky-col-2,
+    table tbody td.sticky-col, table thead th.sticky-col { box-shadow: 3px 0 8px -3px rgba(15, 23, 42, 0.16); }
+    html[data-theme="dark"] table tbody td.sticky-col-2, html[data-theme="dark"] table thead th.sticky-col-2,
+    html[data-theme="dark"] table tbody td.sticky-col, html[data-theme="dark"] table thead th.sticky-col { box-shadow: 3px 0 10px -3px rgba(0, 0, 0, 0.6); }
 
     /* Compact Sticky Top Bar on scroll down (TSH · Region · Tanggal · View · Export PDF) */
     #stickyTopBar {
