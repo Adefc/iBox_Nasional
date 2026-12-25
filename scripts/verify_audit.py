@@ -241,6 +241,53 @@ console.log(scripts.length);
     else:
         passed &= ok(f"Ade Fajri storeSkus.d iPhone == stores.dec ({sk_ip})")
 
+    # Verify stores.c5dw active week == stores.c5w[5..9] across ALL stores
+    c5dw_bad = []
+    for s in stores:
+        c5w = s.get("c5w", [])
+        c5dw = s.get("c5dw", [])
+        if len(c5w) >= 10 and len(c5dw) >= 5:
+            for ci in range(5):
+                if c5dw[ci][-1] != c5w[5 + ci]:
+                    c5dw_bad.append(s["sap"])
+                    break
+    if c5dw_bad:
+        passed &= fail(f"stores.c5dw active week != stores.c5w[5..9] in {len(c5dw_bad)} stores (e.g. {c5dw_bad[:5]})")
+    else:
+        passed &= ok(f"stores.c5dw active week == stores.c5w[5..9] across ALL {len(stores)} stores")
+
+    # Verify Ade Fajri allStaff Acc (qty & val) == stores.dec[8..9]
+    st_acc_q = sum(s["dec"][8] for s in ade_stores)
+    st_acc_v = sum(s["dec"][9] for s in ade_stores)
+    sf_acc_q = sum(r[18] for r in ade_staff)
+    sf_acc_v = sum((r[26][2] if len(r) > 26 and len(r[26]) >= 3 else 0) for r in ade_staff)
+    if sf_acc_q != st_acc_q or sf_acc_v != st_acc_v:
+        passed &= fail(f"Ade Fajri allStaff Acc ({sf_acc_q}, {sf_acc_v:,}) != stores.dec ({st_acc_q}, {st_acc_v:,})")
+    else:
+        passed &= ok(f"Ade Fajri allStaff Acc == stores.dec ({sf_acc_q} pcs, Rp {sf_acc_v:,})")
+
+    # Verify allStaff r[27] (tecLast), r[28] (opLast), and r[34][2] (opInc) sanity
+    bad_tec_last = [r[0] for r in raw.get("allStaff", []) if r[19] == 0 and r[27] == max_date]
+    bad_op_last = [r[0] for r in raw.get("allStaff", []) if r[20] == 0 and r[28] == max_date]
+    bad_op_inc = [r[0] for r in raw.get("allStaff", []) if r[2] != "__NON_STO__" and r[20] == 0 and len(r) > 34 and (r[34][2] or 0) > 0]
+    if bad_tec_last or bad_op_last:
+        passed &= fail(f"allStaff tecLast/opLast corrupted (tecLast on 0-tec={len(bad_tec_last)}, opLast on 0-op={len(bad_op_last)})")
+    else:
+        passed &= ok("allStaff tecLast (r[27]) & opLast (r[28]) consistent with Dec sales")
+    if bad_op_inc:
+        passed &= fail(f"allStaff opInc r[34][2] contaminated on {len(bad_op_inc)} EROs with 0 Operator sales!")
+    else:
+        passed &= ok("allStaff opInc (r[34][2]) clean (0 contamination on non-Operator EROs)")
+
+    # Verify meta sto_dec_ex/wt == sum(stores.dec[0..1])
+    sum_sto_ex = sum(s["dec"][0] for s in stores)
+    sum_sto_wt = sum(s["dec"][1] for s in stores)
+    if meta.get("sto_dec_ex") != sum_sto_ex or meta.get("sto_dec_wt") != sum_sto_wt:
+        passed &= fail(f"meta.sto_dec ({meta.get('sto_dec_ex'):,}) != sum(stores.dec) ({sum_sto_ex:,})")
+    else:
+        passed &= ok(f"meta.sto_dec == sum(stores.dec) (Ex Rp {sum_sto_ex:,})")
+
+
     # 5. Guard against known JS/UI regressions
     no_raw = html[:m_raw.start(1)] + html[m_raw.end(1):]
     if 'pKey === "TSEL" ? 1.11 : 1' in no_raw:
