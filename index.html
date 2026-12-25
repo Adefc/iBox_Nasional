@@ -18152,11 +18152,14 @@ const RAW_DATA =
     $("eroFeedList").innerHTML = shown.map((p) => {
       const liked = (p.likes || []).includes(meUser);
       const initials = String(p.author || "ER").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
+      const postAv = typeof window.renderFeedProfileAvatar === "function"
+        ? window.renderFeedProfileAvatar(p, "w-9 h-9 text-xs")
+        : `<div class="w-8 h-8 rounded-full bg-orange-500/15 border border-orange-400/40 text-orange-600 font-extrabold text-xs flex items-center justify-center shrink-0">${esc(initials)}</div>`;
       return `
         <div class="card p-4 space-y-3" data-postid="${esc(p.id)}">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-full bg-orange-500/15 border border-orange-400/40 text-orange-600 font-extrabold text-xs flex items-center justify-center shrink-0">${esc(initials)}</div>
+              ${postAv}
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="text-xs font-bold text-slate-900">${esc(p.author)}</span>
@@ -18175,15 +18178,20 @@ const RAW_DATA =
           </div>
           ${(p.replies && p.replies.length) ? `
             <div class="space-y-2 pl-3 border-l-2 border-[var(--border)]">
-              ${p.replies.map((rp) => `
-                <div class="rounded-lg bg-[var(--secondary)] px-3 py-2 space-y-0.5">
+              ${p.replies.map((rp) => {
+                const rpAv = typeof window.renderFeedProfileAvatar === "function" ? window.renderFeedProfileAvatar(rp, "w-6 h-6 text-[9px]") : "";
+                return `
+                <div class="rounded-lg bg-[var(--secondary)] px-3 py-2 space-y-1">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-bold text-slate-900">${esc(rp.author)} <span class="font-normal text-[10px] text-[var(--muted-foreground)]">(${esc(rp.role)}${rp.sap ? " · " + esc(rp.sap) : ""})</span></span>
-                    <span class="text-[9.5px] text-[var(--muted-foreground)]">${esc(rp.ts)}</span>
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      ${rpAv}
+                      <span class="text-[11px] font-bold text-slate-900 truncate">${esc(rp.author)} <span class="font-normal text-[10px] text-[var(--muted-foreground)]">(${esc(rp.role)}${rp.sap ? " · " + esc(rp.sap) : ""})</span></span>
+                    </div>
+                    <span class="text-[9.5px] text-[var(--muted-foreground)] shrink-0">${esc(rp.ts)}</span>
                   </div>
-                  <div class="text-[11px] text-slate-700">${formatEroFeedText(rp.text)}</div>
-                </div>
-              `).join("")}
+                  <div class="text-[11px] text-slate-700 pl-7">${formatEroFeedText(rp.text)}</div>
+                </div>`;
+              }).join("")}
             </div>
           ` : ""}
           <div class="relative flex items-center gap-1.5">
@@ -19650,6 +19658,30 @@ const RAW_DATA =
       const ring = rankIdx === 0 ? "ring-2 ring-amber-400" : (rankIdx === 1 ? "ring-2 ring-slate-300" : (rankIdx === 2 ? "ring-2 ring-orange-400" : "ring-1 ring-slate-200 dark:ring-slate-700"));
       const tip = prof.bio ? `${nameStr} — ${prof.bio}` : nameStr;
       return `<span title="${esc(tip)}" class="inline-flex items-center justify-center w-7 h-7 rounded-full overflow-hidden shrink-0 text-[10px] font-extrabold ${ring} ${prof.photo ? "bg-white" : pal}">${prof.photo ? `<img src="${prof.photo}" alt="${esc(nameStr)}" class="w-full h-full object-cover" />` : esc(getInitials(nameStr))}</span>`;
+    };
+
+    window.renderFeedProfileAvatar = (item, sizeCls = "w-9 h-9 text-xs") => {
+      const clean = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const author = String((item && item.author) || "ER");
+      const roleU = String((item && item.role) || "").toUpperCase();
+      const sap = String((item && item.sap) || "");
+      const u = String((item && item.user) || "");
+      const cands = [];
+      if (u) cands.push(`ero_${clean(u)}`, `tsh_${clean(u)}`, `sl_${clean(u)}`);
+      if (sap) cands.push(`sl_${clean(sap)}`);
+      if (roleU.includes("TSH") || /ade\s*fajri/i.test(author)) cands.push("tsh_adefajri", `tsh_${clean(author)}`);
+      if (roleU.includes("ERO")) {
+        const hit = (RAW_DATA.allStaff || []).find((r) => String(r[1] || "").trim().toLowerCase() === author.trim().toLowerCase() && (!sap || r[2] === sap));
+        if (hit) cands.push(`ero_${clean(hit[0])}`);
+      }
+      let prof = {};
+      for (const k of cands) {
+        if (USER_PROFILES[k] && (USER_PROFILES[k].photo || USER_PROFILES[k].bio)) { prof = USER_PROFILES[k]; break; }
+      }
+      const tip = prof.bio ? `${author} — ${prof.bio}` : author;
+      return prof.photo
+        ? `<div title="${esc(tip)}" class="${sizeCls} rounded-full p-[1.5px] bg-gradient-to-tr from-orange-500 via-amber-400 to-indigo-500 shrink-0 shadow-sm"><img src="${prof.photo}" alt="${esc(author)}" class="w-full h-full rounded-full object-cover bg-white" /></div>`
+        : `<div title="${esc(tip)}" class="${sizeCls} rounded-full bg-orange-500/15 border border-orange-400/40 text-orange-600 font-extrabold flex items-center justify-center shrink-0">${esc(getInitials(author))}</div>`;
     };
 
     window.refreshHeaderProfileAvatar = () => {
