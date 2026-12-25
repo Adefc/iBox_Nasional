@@ -14422,22 +14422,60 @@ const RAW_DATA =
         const sq26 = [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : (isDec ? tot.dec : 0)));
         const sqLbls = ["Q1 (Jan–Mar)", "Q2 (Apr–Jun)", "Q3 (Jul–Sep)", isDec ? "Q4 (Okt–Des MTD)" : "Q4 (Okt–Nov)"];
         const catKeys = ["IPHONE", "IPAD", "MAC", "AIRPODS", "WATCH", "BOLT", "OP", "OP_ISAT", "OP_XL", "OP_TSEL"];
-        const catRows = catKeys.map((k) => {
+        const taxMul = isWt ? (s.dec && s.dec[0] > 0 ? s.dec[1] / s.dec[0] : 1.11) : 1;
+        const decScale = isDec ? ((M.decDaysMonth || 31) / Math.max(1, M.decDaysElapsed || 1)) : 1;
+        const buildAccRow = () => {
+          const accDec = (s.dec ? (s.dec[9] || 0) : 0) * taxMul;
+          const accNov = (s.nov ? (s.nov[9] || 0) : 0) * taxMul;
+          const accOct = (s.oct ? (s.oct[9] || 0) : 0) * taxMul;
+          const pAp = (hs.pil && hs.pil[3]) || new Array(16).fill(0);
+          const pNon = (hs.pil && hs.pil[4]) || new Array(16).fill(0);
+          const pAir = (hs.pil && hs.pil[7]) || new Array(16).fill(0);
+          const pWtc = (hs.pil && hs.pil[8]) || new Array(16).fill(0);
+          const accSep = Math.max(0, ((pAp[12] || 0) + (pNon[12] || 0) - (pAir[12] || 0) - (pWtc[12] || 0))) * (isWt ? 1.11 : 1);
+          const accDec25 = Math.max(0, ((pAp[13] || 0) + (pNon[13] || 0) - (pAir[13] || 0) - (pWtc[13] || 0))) * (isWt ? 1.11 : 1);
+          const accNov25 = Math.max(0, ((pAp[3] || 0) + (pNon[3] || 0) - (pAir[3] || 0) - (pWtc[3] || 0))) * (isWt ? 1.11 : 1);
+          const accYtd26Nov = Math.max(0, ((pAp[4] || 0) + (pNon[4] || 0) - (pAir[4] || 0) - (pWtc[4] || 0))) * (isWt ? 1.11 : 1);
+          const accYtd25Nov = Math.max(0, ((pAp[5] || 0) + (pNon[5] || 0) - (pAir[5] || 0) - (pWtc[5] || 0))) * (isWt ? 1.11 : 1);
+          const curMtd = isDec ? accDec : accNov;
+          const curEst = isDec ? (accDec * decScale) : accNov;
+          const prevMo = isDec ? accNov : accOct;
+          const l3m = isDec ? ((accSep + accOct + accNov) / 3) : 0;
+          const yoyBase = isDec ? accDec25 : accNov25;
+          const ytd26 = isDec ? (accYtd26Nov + accDec) : accYtd26Nov;
+          const ytd25 = isDec ? (accYtd25Nov + accDec25) : accYtd25Nov;
+          return {
+            def: { key: "ACC", name: "Aksesoris (excl. AirPods & AW)" },
+            curMtd, curEst,
+            mom: prevMo > 0 ? (curEst / prevMo) - 1 : null,
+            wtw: null,
+            vsL3m: l3m > 0 ? (curEst / l3m) - 1 : null,
+            yoy: yoyBase > 0 ? (curEst / yoyBase) - 1 : null,
+            ytd26, ytd25,
+            ytdYoy: ytd25 > 0 ? (ytd26 / ytd25) - 1 : null
+          };
+        };
+        const catRows = [];
+        catKeys.forEach((k) => {
           const def = REG4_PIL_DEFS.find((d) => d.key === k);
-          return { def, ...computeStorePilRow(hs, s, def, isWt) };
+          catRows.push({ def, ...computeStorePilRow(hs, s, def, isWt) });
+          if (k === "WATCH") catRows.push(buildAccRow());
         });
-        const bep = hs.bep || 0;
+        const bep = (hs.bep || 0) * (isWt ? 1.11 : 1);
         const bepAchv = bep > 0 ? tot.curEst / bep : null;
-        const stTgt = Number(s.tgt || 0);
+        const stTgt = Number(s.tgt || 0) * (isWt ? 1.11 : 1);
         const stTgtEst = stTgt > 0 ? tot.curEst / stTgt : null;
         const stTgtMtd = stTgt > 0 ? tot.curMtd / stTgt : null;
         const ct = s.cat_tgt || {};
+        const tMul = isWt ? 1.11 : 1;
+        const accTgtVal = (Math.max(0, Number(ct.acc_apple || 0) - Number(ct.watch || 0) - Number(ct.airpods || 0)) + Number(ct.acc_3p || 0) + Number(ct.acc_life || 0) + Number(ct.acc_pl || 0)) * tMul;
         const catTgtMap = {
-          IPHONE: Number(ct.iphone || 0),
-          IPAD: Number(ct.ipad || 0),
-          MAC: Number(ct.mac || 0),
-          AIRPODS: Number(ct.airpods || 0),
-          WATCH: Number(ct.watch || 0),
+          IPHONE: Number(ct.iphone || 0) * tMul,
+          IPAD: Number(ct.ipad || 0) * tMul,
+          MAC: Number(ct.mac || 0) * tMul,
+          AIRPODS: Number(ct.airpods || 0) * tMul,
+          WATCH: Number(ct.watch || 0) * tMul,
+          ACC: accTgtVal,
           BOLT: Number(s.tec_tgt || ct.repair || 0),
           OP: Number(s.ts_tgt || 0) + Number(s.xl_tgt || 0) + Number(s.is_tgt || 0),
           OP_ISAT: Number(s.is_tgt || 0),
@@ -14532,31 +14570,21 @@ const RAW_DATA =
                   `;
                   }).join("")}
                 </tbody>
-                ${(() => {
-                  const mainCats = catRows.filter((c) => !c.def.key.startsWith("OP_"));
-                  const sumMtd = mainCats.reduce((a, c) => a + (isDec ? c.curMtd : c.curEst), 0);
-                  const sumEst = mainCats.reduce((a, c) => a + c.curEst, 0);
-                  const sumTgt = mainCats.reduce((a, c) => a + (catTgtMap[c.def.key] || 0), 0);
-                  const sumY26 = mainCats.reduce((a, c) => a + c.ytd26, 0);
-                  const sumY25 = mainCats.reduce((a, c) => a + c.ytd25, 0);
-                  const sumAchv = sumTgt > 0 ? sumEst / sumTgt : null;
-                  const sumYoy = sumY25 > 0 ? (sumY26 / sumY25) - 1 : null;
-                  return `<tfoot class="border-t-2 border-[var(--border)] bg-slate-100/80 font-bold">
-                    <tr>
-                      <td class="py-1.5 px-2 sticky-col">TOTAL</td>
-                      <td class="py-1.5 px-2 text-right">${fCur(sumMtd)}${isDec ? `<div class="text-[9px] font-normal text-[var(--muted-foreground)]">EST: ${fCur(sumEst)}</div>` : ""}</td>
-                      <td class="py-1.5 px-2 text-right">${sumTgt > 0 ? fCur(sumTgt) : "—"}</td>
-                      <td class="py-1.5 px-2 text-right" style="color:${sumAchv == null ? "var(--muted-foreground)" : (sumAchv >= 1 ? "var(--success)" : (sumAchv >= 0.8 ? "var(--warning)" : "var(--error)"))}">${sumAchv == null ? "—" : fPct(sumAchv, 0)}</td>
-                      <td class="py-1.5 px-2 text-right">${pctTag(tot.mom)}</td>
-                      <td class="py-1.5 px-2 text-right">${pctTag(tot.wtw)}</td>
-                      <td class="py-1.5 px-2 text-right">${pctTag(tot.vsL3m)}</td>
-                      <td class="py-1.5 px-2 text-right">${pctTag(tot.yoy)}</td>
-                      <td class="py-1.5 px-2 text-right">${fCur(sumY26)}</td>
-                      <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fCur(sumY25)}</td>
-                      <td class="py-1.5 px-2 text-right">${pctTag(sumYoy)}</td>
-                    </tr>
-                  </tfoot>`;
-                })()}
+                <tfoot class="border-t-2 border-[var(--border)] bg-slate-100/80 font-bold">
+                  <tr>
+                    <td class="py-1.5 px-2 sticky-col">TOTAL ALL SALES<div class="text-[8.5px] font-normal text-[var(--muted-foreground)]">${isWt ? "Inc VAT" : "Exc VAT"} · Sync Kartu Atas</div></td>
+                    <td class="py-1.5 px-2 text-right">${fCur(isDec ? tot.curMtd : tot.curEst)}${isDec ? `<div class="text-[9px] font-normal text-[var(--muted-foreground)]">EST: ${fCur(tot.curEst)}</div>` : ""}</td>
+                    <td class="py-1.5 px-2 text-right">${stTgt > 0 ? fCur(stTgt) : "—"}</td>
+                    <td class="py-1.5 px-2 text-right" style="color:${stTgtEst == null ? "var(--muted-foreground)" : (stTgtEst >= 1 ? "var(--success)" : (stTgtEst >= 0.8 ? "var(--warning)" : "var(--error)"))}">${stTgtEst == null ? "—" : fPct(stTgtEst, 0)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(tot.mom)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(tot.wtw)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(tot.vsL3m)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(tot.yoy)}</td>
+                    <td class="py-1.5 px-2 text-right">${fCur(tot.ytd26)}</td>
+                    <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fCur(tot.ytd25)}</td>
+                    <td class="py-1.5 px-2 text-right">${pctTag(tot.ytdYoy)}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
           </div>
