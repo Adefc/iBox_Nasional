@@ -3392,6 +3392,7 @@
               <button type="button" data-replen="gudang" class="replen-tab h-[28px] px-2.5 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">🏭 Tarik BI38/BC38 <span id="replenCntGudang" class="ml-0.5 opacity-80"></span></button>
               <button type="button" data-replen="pusat" class="replen-tab h-[28px] px-2.5 rounded-lg text-[11px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">📦 Order BIC1 <span id="replenCntPusat" class="ml-0.5 opacity-80"></span></button>
               <button id="btnCopyReplenWa" type="button" class="h-[28px] px-2.5 rounded-lg text-[11px] font-bold border border-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer">📋 Copy WA</button>
+              <button id="btnCapSmartReplen" type="button" class="h-[28px] px-2.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">📸 Capture HD</button>
             </div>
           </div>
           <div id="smartReplenSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
@@ -21290,6 +21291,47 @@ const RAW_DATA =
         const txt = `⚡ *${title}* (${RAW_DATA.meta.stockDate || ""})\n` +
           rows.map((r, i) => `${i + 1}. *${r.sap} ${r.stName}* — ${r.desc} (${r.stk === 0 ? "KOSONG" : "Stok " + r.stk}, 60d: ${r.s60}) → Ambil *${r.qty} u* dari ${r.srcName}`).join("\n");
         copyTextSafe(txt, $("btnCopyReplenWa"), "✓ Tersalin!");
+      });
+      if ($("btnCapSmartReplen")) $("btnCapSmartReplen").addEventListener("click", async () => {
+        const btn = $("btnCapSmartReplen");
+        const card = $("smartReplenCard");
+        if (!card) return;
+        const orig = btn.textContent;
+        let wrap = null;
+        try {
+          btn.disabled = true; btn.textContent = "⏳ Capture...";
+          if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
+          const clone = card.cloneNode(true);
+          clone.querySelectorAll("#btnCopyReplenWa, #btnCapSmartReplen").forEach((el) => el.remove());
+          clone.querySelectorAll(".scroll-x").forEach((el) => {
+            el.style.maxHeight = "none"; el.style.height = "auto"; el.style.overflow = "visible";
+          });
+          clone.style.cssText = "width:1080px;max-width:none;background:#ffffff;color:#0f172a;padding:16px;border-radius:16px;box-shadow:none;zoom:1;";
+          wrap = document.createElement("div");
+          wrap.className = "cap-hd-sandbox";
+          wrap.style.cssText = "position:fixed;left:-20000px;top:0;width:1080px;z-index:-1;zoom:1 !important;background:#ffffff;";
+          wrap.appendChild(clone);
+          document.documentElement.appendChild(wrap);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const w = Math.max(1080, Math.ceil(clone.scrollWidth));
+          clone.style.width = `${w}px`;
+          const h = Math.ceil(clone.scrollHeight);
+          const safeRatio = Math.max(1.0, Math.min(2.0, Math.sqrt(14_000_000 / Math.max(1, w * h))));
+          const url = await window.htmlToImage.toPng(clone, {
+            width: w, height: h, pixelRatio: safeRatio, backgroundColor: "#ffffff", skipFonts: true,
+            style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none", zoom: "1" }
+          });
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `iBox_SmartReplen_${SUITE.replenTab || "mutasi"}_${(RAW_DATA.meta && RAW_DATA.meta.stockDate) || "today"}.png`;
+          a.click();
+        } catch (err) {
+          console.error("SmartReplen Capture HD error:", err);
+          alert("Gagal capture gambar: " + (err && err.message ? err.message : err));
+        } finally {
+          if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          btn.disabled = false; btn.textContent = orig;
+        }
       });
 
       const renderStoInSla = (filtered) => {
