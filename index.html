@@ -11412,20 +11412,23 @@ const RAW_DATA =
             });
           }
         });
-        stuckAllScope.sort((a, b) => (b.ageDays - a.ageDays) || a.toName.localeCompare(b.toName) || (b.qty - a.qty));
+        stuckAllScope.sort((a, b) => a.toName.localeCompare(b.toName) || String(a.deliv || "").localeCompare(String(b.deliv || "")) || (b.ageDays - a.ageDays) || (b.qty - a.qty));
         const activeStuckStore = (selStore !== "ALL" && scopeSaps.has(selStore)) ? selStore : "ALL";
         const stuckList = activeStuckStore === "ALL" ? stuckAllScope : stuckAllScope.filter((x) => x.toPl === activeStuckStore);
         const alertBox = $("stoInStuckAlert");
         if (stuckAllScope.length) {
           const byStoreMap = new Map();
           stuckAllScope.forEach((x) => {
-            if (!byStoreMap.has(x.toPl)) byStoreMap.set(x.toPl, { sap: x.toPl, name: x.toName, cnt: 0, qty: 0, maxAge: 0 });
+            if (!byStoreMap.has(x.toPl)) byStoreMap.set(x.toPl, { sap: x.toPl, name: x.toName, cnt: 0, qty: 0, maxAge: 0, stos: new Set() });
             const st = byStoreMap.get(x.toPl);
             st.cnt += 1; st.qty += x.qty;
+            if (x.deliv) st.stos.add(x.deliv);
             if (x.ageDays > st.maxAge) st.maxAge = x.ageDays;
           });
           const storeSummary = Array.from(byStoreMap.values()).sort((a, b) => (b.maxAge - a.maxAge) || (b.qty - a.qty));
           const totStuckQty = stuckList.reduce((acc, x) => acc + x.qty, 0);
+          const totStuckSto = new Set(stuckList.map((x) => x.deliv).filter(Boolean)).size;
+          const allStuckSto = new Set(stuckAllScope.map((x) => x.deliv).filter(Boolean)).size;
           const filterStoreLbl = activeStuckStore === "ALL"
             ? `${storeSummary.length} store`
             : (siteNameMap.get(activeStuckStore) || activeStuckStore).replace(/^IBOX\s+/i, "");
@@ -11437,7 +11440,7 @@ const RAW_DATA =
                   🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR)
                 </div>
                 <div class="text-[11px] text-[var(--muted-foreground)]">
-                  Scope: <strong>${esc(filterStoreLbl)}</strong> · <strong>${stuckList.length} item</strong> (${fNum(totStuckQty)} unit) · Mengikuti filter toko &amp; klik badge untuk filter cepat
+                  Scope: <strong>${esc(filterStoreLbl)}</strong> · <strong>${totStuckSto} No. STO</strong> · <strong>${stuckList.length} item</strong> (${fNum(totStuckQty)} unit) · Urut by Store &amp; No. STO
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
@@ -11447,11 +11450,11 @@ const RAW_DATA =
             </div>
             <div class="flex flex-wrap gap-1.5">
               <button type="button" data-stuck-sap="ALL" class="px-2.5 py-1 rounded-full border text-[10.5px] font-bold cursor-pointer ${activeStuckStore === "ALL" ? "bg-rose-600 text-white border-rose-600" : "border-rose-300 dark:border-rose-500/40 bg-white/90 dark:bg-slate-900/80 text-rose-700 dark:text-rose-300 hover:bg-rose-100"}">
-                Semua Store (${stuckAllScope.length})
+                Semua Store (${allStuckSto} STO · ${stuckAllScope.length})
               </button>
               ${storeSummary.map((st) => `
                 <button type="button" data-stuck-sap="${esc(st.sap)}" class="px-2.5 py-1 rounded-full border text-[10.5px] font-bold cursor-pointer ${activeStuckStore === st.sap ? "bg-rose-600 text-white border-rose-600" : "border-rose-300 dark:border-rose-500/40 bg-white/90 dark:bg-slate-900/80 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40"}">
-                  ${esc(st.name)} · ${st.cnt} SKU (${fNum(st.qty)} u) · max ${st.maxAge}h
+                  ${esc(st.name)} · ${st.stos.size} STO · ${st.cnt} SKU (${fNum(st.qty)} u) · max ${st.maxAge}h
                 </button>
               `).join("")}
             </div>
@@ -11461,7 +11464,7 @@ const RAW_DATA =
                   <div class="rounded-lg border border-rose-200/80 dark:border-rose-500/30 bg-white/90 dark:bg-slate-900/75 px-2.5 py-1.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                       <div class="font-semibold text-[11px] truncate text-slate-900 dark:text-slate-100">${idx + 1}. ${esc(x.desc)}</div>
-                      <div class="text-[10px] text-[var(--muted-foreground)] truncate">BI38 &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}${x.deliv ? ` · DO ${esc(x.deliv)}` : ""}</div>
+                      <div class="text-[10px] text-[var(--muted-foreground)] truncate">BI38 &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}${x.deliv ? ` · <strong>STO ${esc(x.deliv)}</strong>` : ""}</div>
                     </div>
                     <span class="shrink-0 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold whitespace-nowrap">${x.ageDays}h</span>
                   </div>
@@ -11509,34 +11512,37 @@ const RAW_DATA =
                   <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #e11d48;padding-bottom:10px;margin-bottom:12px;">
                     <div>
                       <div style="font-size:18px;font-weight:900;">🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR)</div>
-                      <div style="font-size:11.5px;color:${mut};margin-top:3px;">Scope: ${esc(filterStoreLbl)} · Per ${esc(refDtStr)}</div>
+                      <div style="font-size:11.5px;color:${mut};margin-top:3px;">Scope: ${esc(filterStoreLbl)} · Per ${esc(refDtStr)} · Diurutkan per Store &amp; No. STO</div>
                     </div>
-                    <div style="font-size:11.5px;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe4e6;color:#be123c;">${stuckList.length} Item · ${fNum(totStuckQty)} Unit</div>
+                    <div style="font-size:11.5px;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe4e6;color:#be123c;">${totStuckSto} STO · ${stuckList.length} Item · ${fNum(totStuckQty)} Unit</div>
                   </div>
                   <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
                     <thead>
                       <tr style="background:${isDark ? "#1e293b" : "#fff1f2"};border-bottom:1px solid ${bdr};color:${mut};text-align:left;">
                         <th style="padding:7px 8px;">#</th>
                         <th style="padding:7px 8px;">Store Tujuan</th>
+                        <th style="padding:7px 8px;">No. DO / STO</th>
                         <th style="padding:7px 8px;">Material / SKU</th>
                         <th style="padding:7px 8px;text-align:right;">Qty</th>
                         <th style="padding:7px 8px;text-align:right;">Tanggal GI</th>
-                        <th style="padding:7px 8px;">No. DO / STO</th>
                         <th style="padding:7px 8px;text-align:center;">Umur</th>
                       </tr>
                     </thead>
                     <tbody>
-                      ${stuckList.map((x, idx) => `
-                        <tr style="border-bottom:1px solid ${bdr};">
+                      ${stuckList.map((x, idx) => {
+                        const prevSto = idx > 0 ? stuckList[idx - 1].deliv : x.deliv;
+                        const topBdr = idx > 0 && x.deliv !== prevSto ? `border-top:2px solid #fda4af;` : "";
+                        return `
+                        <tr style="border-bottom:1px solid ${bdr};${topBdr}">
                           <td style="padding:6px 8px;color:${mut};">${idx + 1}</td>
                           <td style="padding:6px 8px;font-weight:700;">${esc(x.toName)}</td>
+                          <td style="padding:6px 8px;font-family:monospace;font-weight:700;color:#4f46e5;">${esc(x.deliv || "—")}</td>
                           <td style="padding:6px 8px;">${esc(x.desc)}</td>
                           <td style="padding:6px 8px;text-align:right;font-weight:800;color:#0284c7;">${fNum(x.qty)}</td>
                           <td style="padding:6px 8px;text-align:right;font-family:monospace;">${esc(x.giDate)}</td>
-                          <td style="padding:6px 8px;font-family:monospace;color:${mut};">${esc(x.deliv || "—")}</td>
                           <td style="padding:6px 8px;text-align:center;font-weight:800;color:#e11d48;">${x.ageDays}h</td>
-                        </tr>
-                      `).join("") || `<tr><td colspan="7" style="padding:14px;text-align:center;color:#059669;font-weight:700;">Tidak ada STO IN BI38 nyangkut (&gt; 2 hari) untuk filter ini.</td></tr>`}
+                        </tr>`;
+                      }).join("") || `<tr><td colspan="7" style="padding:14px;text-align:center;color:#059669;font-weight:700;">Tidak ada STO IN BI38 nyangkut (&gt; 2 hari) untuk filter ini.</td></tr>`}
                     </tbody>
                   </table>
                 `;
