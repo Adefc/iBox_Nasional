@@ -17087,22 +17087,35 @@ const RAW_DATA =
     const allowedTshs = new Set(filteredStores.map((m) => String(m.raw.tsh || "").trim().toLowerCase()).filter(Boolean));
     const allowedRegs = new Set(filteredStores.map((m) => String(m.raw.r || "").trim().toUpperCase()).filter(Boolean));
     const storeBySap = new Map(filteredStores.map((m) => [String(m.raw.sap || "").toUpperCase(), m.raw]));
-    const normSt = (s) => String(s || "").toUpperCase().replace(/^IBOX\s*@?\s*/i, "").replace(/[^A-Z0-9]+/g, " ").trim();
+    const normSt = (s) => String(s || "").toUpperCase()
+      .replace(/^IBOX\s*@?\s*/i, "")
+      .replace(/\bGATSU\b/g, "GATOT SUBROTO")
+      .replace(/\bTSM\b/g, "TRANS STUDIO MALL")
+      .replace(/\bLW\b/g, "LIVING WORLD")
+      .replace(/[^A-Z0-9]+/g, " ").trim();
+    const ST_STOP = new Set(["MALL", "PLAZA", "CITY", "NEW", "APP", "THE", "OF", "DI", "AT", "DAN", "INDONESIA"]);
+    const allRawStores = RAW_DATA.stores || [];
     const matchStoreObj = (storeName, tshName) => {
       const ns = normSt(storeName);
       if (!ns) return null;
-      const toks = ns.split(" ").filter((w) => w.length >= 3 && w !== "BALI" && w !== "MALL" && w !== "PLAZA" && w !== "CITY" && w !== "NEW" && w !== "APP");
+      const tshL = String(tshName || "").trim().toLowerCase();
+      const cands = tshL ? allRawStores.filter((st) => String(st.tsh || "").trim().toLowerCase() === tshL) : allRawStores;
+      const pool = cands.length ? cands : allRawStores;
+      const toksS = [...new Set(ns.split(" ").filter((w) => w.length >= 2 && !ST_STOP.has(w)))];
       let best = null, bestSc = 0;
-      for (const m of filteredStores) {
-        const ms = normSt(m.raw.n);
-        if (ms === ns) return m.raw;
-        const sameTsh = tshName && String(m.raw.tsh || "").trim().toLowerCase() === tshName.toLowerCase();
-        let sc = 0;
-        for (const tk of toks) if (ms.includes(tk)) sc += 2;
-        if (sc > 0 && sameTsh) sc += 3;
-        if (sc > bestSc) { bestSc = sc; best = m.raw; }
+      for (const st of pool) {
+        const ms = normSt(st.n);
+        if (ms === ns) return st;
+        const toksM = [...new Set(ms.split(" ").filter((w) => w.length >= 2 && !ST_STOP.has(w)))];
+        if (!toksS.length || !toksM.length) continue;
+        const setM = new Set(toksM);
+        let inter = 0;
+        for (const tk of toksS) if (setM.has(tk)) inter++;
+        if (!inter) continue;
+        const sc = (inter / Math.max(toksS.length, toksM.length)) + 0.5 * (inter / Math.min(toksS.length, toksM.length));
+        if (sc > bestSc) { bestSc = sc; best = st; }
       }
-      return bestSc >= 2 ? best : null;
+      return bestSc >= 0.45 ? best : null;
     };
     const isAllTshMode = STATE.tsh === "ALL" && STATE.store === "ALL";
     const isFilteredAny = STATE.region !== "ALL" || STATE.lob !== "ALL" || STATE.tsh !== "ALL" || STATE.store !== "ALL" || Boolean((STATE.search || "").trim());
