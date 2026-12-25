@@ -3385,7 +3385,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-extrabold text-slate-900">⚡ Smart Replenishment — Rencana Mutasi &amp; Order Hari Ini</h3>
-              <p class="text-[11px] text-[var(--muted-foreground)]">Otomatis memetakan SKU kritis (Stok 0 / DOS &lt; 7 hari) ke 3 jalur aksi + estimasi Lost Sales/hari</p>
+              <p class="text-[11px] text-[var(--muted-foreground)]">Otomatis memetakan SKU kritis (Stok 0 / DOS &lt; 7 hari) ke 3 jalur aksi: Mutasi Antar Store, Tarik BI38 &amp; Order BIC1</p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" data-replen="mutasi" class="replen-tab h-[28px] px-2.5 rounded-lg text-[11px] font-bold bg-indigo-600 text-white cursor-pointer">🔄 Mutasi Antar Store <span id="replenCntMutasi" class="ml-0.5 opacity-90"></span></button>
@@ -3395,7 +3395,7 @@
               <button id="btnCapSmartReplen" type="button" class="h-[28px] px-2.5 rounded-lg text-[11px] font-bold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">📸 Capture HD</button>
             </div>
           </div>
-          <div id="smartReplenSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+          <div id="smartReplenSummary" class="grid grid-cols-3 gap-2 text-[11px]"></div>
           <div class="scroll-x max-h-[340px]">
             <table class="w-full text-left border-collapse text-xs">
               <thead class="sticky top-0 bg-[var(--card)] z-10">
@@ -3407,7 +3407,6 @@
                   <th class="py-2 px-2 text-right">60d Sales</th>
                   <th class="py-2 px-2 min-w-[160px]">Sumber Rekomendasi</th>
                   <th class="py-2 px-2 text-right">Saran Qty</th>
-                  <th class="py-2 px-2 text-right">Est. Lost/Hari</th>
                 </tr>
               </thead>
               <tbody id="smartReplenBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -3431,10 +3430,10 @@
                   <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                     <th class="py-2 px-2 sticky-col-idx">#</th>
                     <th class="py-2 px-2 sticky-col-2 min-w-[200px]">Material / SKU</th>
-                    <th class="py-2 px-2 text-right">Stok Gudang</th>
-                    <th class="py-2 px-2 text-right">Total Req</th>
+                    <th class="py-2 px-2 text-right whitespace-nowrap">Stok Area</th>
+                    <th class="py-2 px-2 text-right whitespace-nowrap">Stok Gudang</th>
+                    <th class="py-2 px-2 text-right whitespace-nowrap">Total Req</th>
                     <th class="py-2 px-2 min-w-[200px]">Rincian Store Tujuan</th>
-                    <th class="py-2 px-2 text-right">Est. Lost/Hari</th>
                   </tr>
                 </thead>
                 <tbody id="smartReplenSkuBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -21268,18 +21267,18 @@ const RAW_DATA =
           for (const rec of recs) {
             const stObj = storeBySap.get(rec.sap);
             const stName = stObj ? stObj.n.replace(/^IBOX\s+/i, "") : rec.sap;
-            const base = { sap: rec.sap, stName, art: a[0], desc: a[1], stk: rec.stk, dos: rec.dos, s60: rec.s60, needQty: rec.needQty, lostDay: rec.lostDay, wh };
+            const base = { sap: rec.sap, stName, art: a[0], desc: a[1], stk: rec.stk, dos: rec.dos, s60: rec.s60, needQty: rec.needQty, lostDay: rec.lostDay, wh, areaStk: areaTotStk };
             const donor = donors.find((d) => d.sap !== rec.sap && d.avail >= 1);
             if (donor) {
               const alloc = Math.min(rec.needQty, donor.avail);
               const beforeAvail = donor.avail;
               donor.avail -= alloc;
               const dObj = storeBySap.get(donor.sap);
-              mutasi.push({ ...base, srcName: `${donor.sap} — ${(dObj ? dObj.n.replace(/^IBOX\s+/i, "") : donor.sap)}`, srcInfo: `Stok ${donor.stk} (Surplus ${beforeAvail} u · Sisa ${donor.avail} u) · DOS ${donor.dos >= 900 ? "∞" : Math.round(donor.dos) + "h"}`, qty: alloc });
+              mutasi.push({ ...base, srcName: `${donor.sap} — ${(dObj ? dObj.n.replace(/^IBOX\s+/i, "") : donor.sap)}`, srcInfo: `Stok ${donor.stk} (Surplus ${beforeAvail} u → Sisa ${donor.avail} u) · DOS ${donor.dos >= 900 ? "∞" : Math.round(donor.dos) + "h"}`, qty: alloc });
             } else if (bi38Rem > 0) {
               const alloc = Math.min(rec.needQty, bi38Rem);
               bi38Rem -= alloc;
-              gudang.push({ ...base, srcName: `Gudang BI38 (${wh[0]} u)`, srcInfo: `Sisa BI38: ${bi38Rem} u · Stok Area: ${areaTotStk} u`, qty: alloc });
+              gudang.push({ ...base, srcName: `Gudang BI38 (${wh[0]} u)`, srcInfo: `Ready ${wh[0]} u → Sisa ${bi38Rem} u · Stok Area: ${areaTotStk} u`, qty: alloc });
             } else if (wh[2] > 0) {
               pusat.push({ ...base, srcName: `Gudang Pusat BIC1`, srcInfo: `Ready ${wh[2].toLocaleString("id-ID")} u di BIC1 · Stok Area: ${areaTotStk} u`, qty: rec.needQty });
             }
@@ -21296,13 +21295,11 @@ const RAW_DATA =
         if ($("replenCntMutasi")) $("replenCntMutasi").textContent = `(${res.mutasi.length})`;
         if ($("replenCntGudang")) $("replenCntGudang").textContent = `(${res.gudang.length})`;
         if ($("replenCntPusat")) $("replenCntPusat").textContent = `(${res.pusat.length})`;
-        const totLost = [...res.mutasi, ...res.gudang, ...res.pusat].reduce((s, x) => s + x.lostDay, 0);
         if ($("smartReplenSummary")) {
           $("smartReplenSummary").innerHTML = `
             <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2"><div class="text-[10px] font-bold text-indigo-700">Mutasi Antar Store</div><div class="text-base font-extrabold text-indigo-900">${res.mutasi.length} SKU</div></div>
             <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2"><div class="text-[10px] font-bold text-emerald-700">Tarik Gudang BI38</div><div class="text-base font-extrabold text-emerald-900">${res.gudang.length} SKU</div></div>
             <div class="rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2"><div class="text-[10px] font-bold text-sky-700">Order ke BIC1</div><div class="text-base font-extrabold text-sky-900">${res.pusat.length} SKU</div></div>
-            <div class="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2"><div class="text-[10px] font-bold text-rose-700">Est. Potensi Lost/Hari</div><div class="text-base font-extrabold text-rose-900">${fRpM(totLost)}</div></div>
           `;
         }
         const rows = res[SUITE.replenTab] || [];
@@ -21319,16 +21316,15 @@ const RAW_DATA =
               <td class="py-1.5 px-2 text-right font-semibold">${r.s60}</td>
               <td class="py-1.5 px-2"><div class="font-bold text-indigo-700">${esc(r.srcName)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.srcInfo)}</div></td>
               <td class="py-1.5 px-2 text-right font-extrabold text-emerald-700">+${r.qty} u</td>
-              <td class="py-1.5 px-2 text-right font-bold text-rose-700">${fRpM(r.lostDay)}</td>
             </tr>`;
-          }).join("") : `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">✓ Tidak ada SKU kritis di jalur ini untuk scope aktif.</td></tr>`;
+          }).join("") : `<tr><td colspan="7" class="py-6 text-center text-[var(--muted-foreground)]">✓ Tidak ada SKU kritis di jalur ini untuk scope aktif.</td></tr>`;
         }
         // Compile total by SKU for direct Warehouse / TSH bulk request
         const skuMap = new Map();
         rows.forEach((r) => {
           if (!skuMap.has(r.art)) {
             const whStk = SUITE.replenTab === "gudang" ? (r.wh ? r.wh[0] : 0) : (SUITE.replenTab === "pusat" ? (r.wh ? r.wh[2] : 0) : 0);
-            skuMap.set(r.art, { art: r.art, desc: r.desc, whStk, totQty: 0, totLost: 0, stores: [] });
+            skuMap.set(r.art, { art: r.art, desc: r.desc, areaStk: r.areaStk || 0, whStk, totQty: 0, totLost: 0, stores: [] });
           }
           const g = skuMap.get(r.art);
           g.totQty += (r.qty || 0);
@@ -21345,24 +21341,24 @@ const RAW_DATA =
             <tr class="hover:bg-[var(--secondary)]/50">
               <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
               <td class="py-1.5 px-2 sticky-col-2"><div class="font-bold text-slate-900 leading-tight">${esc(g.desc)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(g.art)}</div></td>
-              <td class="py-1.5 px-2 text-right font-semibold text-indigo-700">${SUITE.replenTab === "mutasi" ? "Donor Store" : `${g.whStk.toLocaleString("id-ID")} u`}</td>
+              <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap ${g.areaStk === 0 ? "text-rose-600" : "text-slate-700"}">${g.areaStk.toLocaleString("id-ID")} u</td>
+              <td class="py-1.5 px-2 text-right font-semibold text-indigo-700 whitespace-nowrap">${SUITE.replenTab === "mutasi" ? "Donor Store" : `${g.whStk.toLocaleString("id-ID")} u`}</td>
               <td class="py-1.5 px-2 text-right font-extrabold text-emerald-700 whitespace-nowrap">+${g.totQty.toLocaleString("id-ID")} u</td>
               <td class="py-1.5 px-2 text-[10.5px] text-slate-700">${esc(g.stores.join(", "))}</td>
-              <td class="py-1.5 px-2 text-right font-bold text-rose-700 whitespace-nowrap">${fRpM(g.totLost)}</td>
             </tr>
           `).join("") : `<tr><td colspan="6" class="py-5 text-center text-[var(--muted-foreground)]">✓ Tidak ada rekap SKU untuk jalur ini.</td></tr>`;
         }
         if ($("smartReplenSkuFoot")) {
           const grandQty = skuRows.reduce((s, x) => s + x.totQty, 0);
-          const grandLost = skuRows.reduce((s, x) => s + x.totLost, 0);
+          const grandArea = skuRows.reduce((s, x) => s + (x.areaStk || 0), 0);
           $("smartReplenSkuFoot").innerHTML = skuRows.length ? `
             <tr class="row-total border-t-2 border-orange-300">
               <td class="py-2 px-2 sticky-col-idx">Σ</td>
               <td class="py-2 px-2 sticky-col-2">TOTAL REQUEST (${skuRows.length} SKU Unik)</td>
+              <td class="py-2 px-2 text-right whitespace-nowrap">${grandArea.toLocaleString("id-ID")} u</td>
               <td class="py-2 px-2 text-right">—</td>
               <td class="py-2 px-2 text-right text-emerald-800 whitespace-nowrap">+${grandQty.toLocaleString("id-ID")} u</td>
               <td class="py-2 px-2 text-[10.5px]">${rows.length} alokasi store</td>
-              <td class="py-2 px-2 text-right text-rose-800 whitespace-nowrap">${fRpM(grandLost)}</td>
             </tr>` : "";
         }
         return res;
