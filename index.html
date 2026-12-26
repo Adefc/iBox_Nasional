@@ -245,6 +245,8 @@
     [data-theme="dark"] table thead th, [data-theme="dark"] .sticky-col, [data-theme="dark"] .sticky-col-idx, [data-theme="dark"] .sticky-col-2 { background-color: #161a24; }
     [data-theme="dark"] select.ctrl option { background-color: #161a24; color: #f4f0ee; }
     [data-theme="dark"] .modal-backdrop .card { background-color: rgba(20, 24, 34, 0.96) !important; }
+    #profileModal > .card, html[data-view="mobile"] #profileModal > .card { background-color: #ffffff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; }
+    [data-theme="dark"] #profileModal > .card { background-color: #141822 !important; }
     [data-theme="dark"] .btn-fs { background: rgba(255, 255, 255, 0.08) !important; color: #f4f0ee !important; }
     /* Offscreen Crisp Light A4 PDF Export Sandbox */
     html[data-theme] .pdf-export-sandbox {
@@ -4791,7 +4793,7 @@
           </div>
 
           <div class="mt-2.5">
-            <div id="profileBioDisplay" class="hidden flex items-center justify-between gap-2 rounded-xl bg-[var(--secondary)]/60 border border-[var(--border)]/70 px-3 py-1.5">
+            <div id="profileBioDisplay" class="hidden flex items-center justify-between gap-2 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/90 dark:border-slate-700 px-3 py-1.5">
               <p id="profileBioText" class="text-[11.5px] font-semibold text-slate-800 dark:text-slate-100 leading-snug break-words flex-1"></p>
               <button id="btnEditProfileBio" type="button" class="text-[11px] text-[var(--muted-foreground)] hover:text-orange-600 cursor-pointer px-1 shrink-0" title="Edit Bio">✏️</button>
             </div>
@@ -19803,7 +19805,7 @@ const RAW_DATA =
       }
       if ($("profileStatsGrid")) {
         $("profileStatsGrid").innerHTML = stats.map((st) => `
-          <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)]/60 px-3 py-2">
+          <div class="rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-2">
             <div class="text-[10px] text-[var(--muted-foreground)] font-semibold">${esc(st.l)}</div>
             ${st.customHtml ? st.customHtml : `<div class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">${esc(st.v)}</div><div class="text-[9.5px] text-[var(--muted-foreground)] mt-0.5">${esc(st.s)}</div>`}
           </div>
