@@ -4047,7 +4047,10 @@
             <h2 class="text-sm font-bold text-slate-900">Ringkasan Promo &amp; Cashback iBox by Category</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">Klik promo mana saja untuk melihat Syarat &amp; Ketentuan (TnC) lengkap · Sumber: PL iBox, ibox.co.id &amp; @iboxindonesia</p>
           </div>
-          <button id="openPlPdfBtn" type="button" class="px-5 py-3 rounded-2xl text-sm sm:text-base font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/35 ring-2 ring-orange-300/80 hover:scale-[1.02] active:scale-[0.99] transition-all flex items-center gap-2 cursor-pointer shrink-0">&#128196; Lihat PL Terupdate (PDF)</button>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="openPlPdfBtn" type="button" class="px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/35 ring-2 ring-orange-300/80 hover:scale-[1.02] active:scale-[0.99] transition-all flex items-center gap-1.5 cursor-pointer shrink-0">&#128196; Lihat PL Terupdate (PDF)</button>
+            <button id="openPlCompareBtn" type="button" class="px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 shadow-lg shadow-slate-900/30 ring-2 ring-indigo-400/50 hover:scale-[1.02] active:scale-[0.99] transition-all flex items-center gap-1.5 cursor-pointer shrink-0">&#128202; Komparasi PL <span class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-bold">40 SKU</span></button>
+          </div>
         </div>
         <div id="promoCatGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
       </div>
@@ -5008,6 +5011,30 @@
         </div>
       </div>
       <div id="plPdfBody" class="overflow-y-auto flex-1 min-h-0 pr-1 space-y-3 bg-slate-100/70 rounded-xl p-2 sm:p-3" style="-webkit-overflow-scrolling:touch;"></div>
+    </div>
+  </div>
+
+  <!-- Komparasi PL Apple Device Modal -->
+  <div id="plCompareModal" class="modal-backdrop" style="z-index:215">
+    <div class="w-full max-w-4xl flex flex-col rounded-2xl border border-slate-700/80 shadow-2xl overflow-hidden" style="background:#0b1020;color:#e2e8f0;max-height:calc(100% - 20px);">
+      <div class="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-800" style="background:#0f172a;">
+        <div class="min-w-0">
+          <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Komparasi PL Apple Device</h3>
+          <p id="plCompareMeta" class="text-[11px] text-slate-400">Promo 20–26 Des &#39;26 vs 27 Des &#39;26 – 2 Jan &#39;27 · hanya item yang berubah</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <div id="plCompareFilterBar" class="flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-lg p-0.5 text-[10.5px] font-bold">
+            <button type="button" data-plf="ALL" class="px-2 py-1 rounded-md bg-indigo-600 text-white cursor-pointer">Semua (40)</button>
+            <button type="button" data-plf="DOWN" class="px-2 py-1 rounded-md text-emerald-400 hover:bg-slate-800 cursor-pointer">Turun (8)</button>
+            <button type="button" data-plf="UP" class="px-2 py-1 rounded-md text-rose-400 hover:bg-slate-800 cursor-pointer">Naik (32)</button>
+          </div>
+          <button id="btnCapturePlCompare" type="button" class="px-2.5 py-1.5 rounded-lg border border-orange-400/50 bg-orange-500/20 hover:bg-orange-500/35 text-orange-200 text-[11px] font-bold cursor-pointer">&#128247; Capture HD</button>
+          <button id="plCompareClose" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold cursor-pointer">&#10005; Tutup</button>
+        </div>
+      </div>
+      <div id="plCompareScroll" class="overflow-y-auto flex-1 min-h-0" style="-webkit-overflow-scrolling:touch;">
+        <div id="plCompareCaptureArea" class="p-3.5 sm:p-5 space-y-4" style="background:#0b1020;color:#e2e8f0;"></div>
+      </div>
     </div>
   </div>
 
@@ -20973,6 +21000,205 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
     if ($("openPlPdfBtn")) $("openPlPdfBtn").addEventListener("click", openPlPdfModal);
     if ($("plPdfClose")) $("plPdfClose").addEventListener("click", () => $("plPdfModal").classList.remove("open"));
     if ($("plPdfModal")) $("plPdfModal").addEventListener("click", (e) => { if (e.target === $("plPdfModal")) $("plPdfModal").classList.remove("open"); });
+
+    // Komparasi PL Apple Device Modal (20-26 Des '26 vs 27 Des '26 - 2 Jan '27)
+    const PL_COMPARE_DATA = {
+      title: "Komparasi PL Apple Device",
+      subtitle: "Promo 20–26 Des '26 vs 27 Des '26 – 2 Jan '27 · hanya item yang berubah",
+      oldCol: "Promo 20–26 Des",
+      newCol: "Promo 27 Des–2 Jan",
+      groups: [
+        { name: "iPhone 18 Pro", items: [
+          ["iPhone 18 Pro 256GB", 27749000, 27249000, 26499000],
+          ["iPhone 18 Pro 512GB", 32999000, 32499000, 31749000],
+          ["iPhone 18 Pro 1TB", 42499000, 41999000, 41249000],
+          ["iPhone 18 Pro 2TB", 56499000, 55999000, 55249000]
+        ]},
+        { name: "iPhone 18 Pro Max", items: [
+          ["iPhone 18 Pro Max 256GB", 30499000, 29999000, 28999000],
+          ["iPhone 18 Pro Max 512GB", 35499000, 34999000, 34249000],
+          ["iPhone 18 Pro Max 1TB", 44999000, 44499000, 43749000],
+          ["iPhone 18 Pro Max 2TB", 58999000, 58499000, 57749000]
+        ]},
+        { name: "MacBook Air M5", items: [
+          ["MBA 13 /8C GPU/16GB/512GB M5", 25249000, 23499000, 24749000],
+          ["MBA 13 /10C GPU/16GB/1TB M5", 31499000, 29749000, 30999000],
+          ["MBA 13 /10C GPU/24GB/1TB M5", 35499000, 33749000, 34999000],
+          ["MBA 15 /10C GPU/16GB/512GB M5", 28999000, 27499000, 28499000],
+          ["MBA 15 /10C GPU/16GB/1TB M5", 35499000, 33999000, 34999000],
+          ["MBA 15 /10C GPU/24GB/1TB M5", 39499000, 37999000, 38999000]
+        ]},
+        { name: "iPad Air", items: [
+          ["iPad Air 11 (M4) Wifi 128", 16249000, 14749000, 15249000],
+          ["iPad Air 11 (M4) Wifi 256", 18249000, 16149000, 17249000],
+          ["iPad Air 11 (M4) Wifi 512", 22249000, 19649000, 20749000],
+          ["iPad Air 11 (M4) Wifi 1TB", 28749000, 26149000, 27249000],
+          ["iPad Air 11 (M4) Cell 128", 19249000, 17149000, 18249000],
+          ["iPad Air 11 (M4) Cell 256", 21249000, 19149000, 20249000],
+          ["iPad Air 11 (M4) Cell 512", 25749000, 23149000, 24249000],
+          ["iPad Air 11 (M4) Cell 1TB", 31749000, 29149000, 30249000],
+          ["iPad Air 13 (M4) Wifi 256", 22199000, 20499000, 21199000],
+          ["iPad Air 13 (M4) Wifi 512", 25999000, 23799000, 24499000],
+          ["iPad Air 13 (M4) Wifi 1TB", 32499000, 30299000, 30999000],
+          ["iPad Air 13 (M4) Cell 128", 23199000, 21499000, 22199000],
+          ["iPad Air 13 (M4) Cell 256", 25199000, 23499000, 24199000],
+          ["iPad Air 13 (M4) Cell 512", 29199000, 26999000, 27699000],
+          ["iPad Air 13 (M4) Cell 1TB", 35699000, 33499000, 34199000]
+        ]},
+        { name: "Apple Watch", items: [
+          ["Apple Watch SE 3rd Gen 40mm", 4999000, 4299000, 4799000],
+          ["Apple Watch SE 3rd Gen 44mm", 5599000, 4899000, 5399000],
+          ["Apple Watch Series 11 42mm", 7299000, 6599000, 6799000],
+          ["Apple Watch Series 11 46mm", 7899000, 6899000, 7399000],
+          ["Apple Watch Series 12 42mm", 8099000, 7199000, 7799000],
+          ["Apple Watch Series 12 42mm Milanese", 8899000, 7999000, 8599000],
+          ["Apple Watch Series 12 46mm", 9099000, 8199000, 8799000],
+          ["Apple Watch Series 12 46mm Milanese", 9899000, 8999000, 9599000],
+          ["Apple Watch Ultra 4th Gen 49mm", 16599000, 16199000, 16599000],
+          ["Apple Watch Ultra 4th Gen 49mm Milanese", 18599000, 18199000, 18599000]
+        ]},
+        { name: "AirPods", items: [
+          ["AirPods Pro 3rd Gen", 4899000, 3899000, 4699000]
+        ]}
+      ],
+      programs: [
+        ["Voucher Rp 1 Jt AirPods/Watch (beli device)", "Ada", "Dihapus", "neg"],
+        ["Voucher Watch SE 3 Rp 150 rb", "Ada", "Dihapus", "neg"],
+        ["Voucher Rp 920 rb MS Office (MacBook)", "Ada", "Dihapus", "neg"],
+        ["Voucher Rp 500 rb semua iPhone (IP2DCMDES500K)", "—", "Baru (kuota terbatas)", "pos"],
+        ["Cashback iPhone 18 Pro", "Rp 500 rb (Black & Silver)", "Rp 1,25 jt (Semua warna)", "pos"],
+        ["Cashback iPhone 18 Pro Max", "Rp 500 rb (Black & Silver)", "s/d Rp 1,5 jt (Semua warna)", "pos"],
+        ["Cashback MacBook Air M5", "s/d Rp 1,75 jt", "Rp 500 rb", "neg"],
+        ["Voucher membership Mac 300/500 rb", "s/d 26 Des", "Hanya s/d 31 Des", "neu"]
+      ],
+      footer: "Tidak berubah: Mac lain (Neo/MBP/iMac/Mac mini/Studio), iPhone 15/16/17/Air/Duo, iPad 11 (A16), iPad mini 7, iPad Pro M5, AirPods 4/5/Max, seluruh EOL."
+    };
+    let plCompareFilter = "ALL";
+    const fmtRpPl = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
+    const fmtDiffRb = (d) => (d < 0 ? "-" : "+") + Math.round(Math.abs(d) / 1000).toLocaleString("id-ID") + " rb";
+    const renderPlCompareModal = () => {
+      const box = $("plCompareCaptureArea");
+      if (!box) return;
+      const d = PL_COMPARE_DATA;
+      let rowsHtml = "";
+      d.groups.forEach((g) => {
+        const filtered = g.items.filter((it) => {
+          const diff = it[3] - it[2];
+          if (plCompareFilter === "DOWN") return diff < 0;
+          if (plCompareFilter === "UP") return diff > 0;
+          return true;
+        });
+        if (!filtered.length) return;
+        rowsHtml += `<tr style="background:#172038;"><td colspan="4" class="px-3 py-1.5 font-extrabold text-[11px] sm:text-xs text-slate-100 tracking-wide">${esc(g.name)}</td></tr>`;
+        filtered.forEach((it) => {
+          const [prod, norm, oldP, newP] = it;
+          const diff = newP - oldP;
+          const cls = diff < 0 ? "text-emerald-400" : "text-rose-400";
+          rowsHtml += `<tr class="border-b border-slate-800/80 hover:bg-slate-800/35">
+            <td class="px-3 py-1.5 text-slate-100 font-medium whitespace-nowrap">${esc(prod)}</td>
+            <td class="px-2.5 py-1.5 text-right text-slate-400 whitespace-nowrap">${fmtRpPl(norm)}</td>
+            <td class="px-2.5 py-1.5 text-right text-slate-300 whitespace-nowrap">${fmtRpPl(oldP)}</td>
+            <td class="px-3 py-1.5 text-right font-bold whitespace-nowrap ${cls}">${fmtRpPl(newP)} <span class="font-semibold opacity-90">(${fmtDiffRb(diff)})</span></td>
+          </tr>`;
+        });
+      });
+      const progHtml = d.programs.map(([p, o, nw, tone]) => {
+        const tc = tone === "pos" ? "text-emerald-400 font-bold" : (tone === "neg" ? "text-rose-400 font-bold" : "text-slate-100 font-semibold");
+        return `<tr class="border-b border-slate-800/80">
+          <td class="px-3 py-1.5 text-slate-200">${esc(p)}</td>
+          <td class="px-2.5 py-1.5 text-slate-400 whitespace-nowrap">${esc(o)}</td>
+          <td class="px-3 py-1.5 whitespace-nowrap ${tc}">${esc(nw)}</td>
+        </tr>`;
+      }).join("");
+      box.innerHTML = `
+        <div class="space-y-1">
+          <div class="text-base sm:text-lg font-extrabold text-white leading-tight">${esc(d.title)}</div>
+          <div class="text-[11px] text-slate-400">${esc(d.subtitle)}</div>
+          <div class="text-[10.5px] font-semibold flex flex-wrap items-center gap-3 pt-0.5">
+            <span class="text-emerald-400">&#9679; Hijau = lebih murah</span>
+            <span class="text-rose-400">&#9679; Merah = lebih mahal</span>
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-800" style="background:#0d1324;">
+          <table class="w-full text-[11px] sm:text-xs tabular-nums border-collapse">
+            <thead>
+              <tr style="background:#1c2440;" class="text-orange-300/95 text-[10.5px] sm:text-[11px] font-bold">
+                <th class="px-3 py-2 text-left">Produk</th>
+                <th class="px-2.5 py-2 text-right whitespace-nowrap">Harga normal</th>
+                <th class="px-2.5 py-2 text-right whitespace-nowrap">${esc(d.oldCol)}</th>
+                <th class="px-3 py-2 text-right whitespace-nowrap">${esc(d.newCol)}</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <div class="space-y-1.5 pt-1">
+          <div class="text-xs sm:text-sm font-extrabold text-white">Program &amp; cashback</div>
+          <div class="overflow-x-auto rounded-xl border border-slate-800" style="background:#0d1324;">
+            <table class="w-full text-[11px] sm:text-xs border-collapse">
+              <thead>
+                <tr style="background:#1c2440;" class="text-orange-300/95 text-[10.5px] sm:text-[11px] font-bold">
+                  <th class="px-3 py-2 text-left">Program</th>
+                  <th class="px-2.5 py-2 text-left whitespace-nowrap">20–26 Des</th>
+                  <th class="px-3 py-2 text-left whitespace-nowrap">27 Des–2 Jan</th>
+                </tr>
+              </thead>
+              <tbody>${progHtml}</tbody>
+            </table>
+          </div>
+        </div>
+        <div class="text-[10.5px] text-slate-400 leading-relaxed pt-0.5">${esc(d.footer)}</div>`;
+    };
+    const openPlCompareModal = () => {
+      if (!$("plCompareModal")) return;
+      renderPlCompareModal();
+      $("plCompareModal").classList.add("open");
+    };
+    if ($("openPlCompareBtn")) $("openPlCompareBtn").addEventListener("click", openPlCompareModal);
+    if ($("plCompareClose")) $("plCompareClose").addEventListener("click", () => $("plCompareModal").classList.remove("open"));
+    if ($("plCompareModal")) $("plCompareModal").addEventListener("click", (e) => { if (e.target === $("plCompareModal")) $("plCompareModal").classList.remove("open"); });
+    if ($("plCompareFilterBar")) {
+      $("plCompareFilterBar").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-plf]");
+        if (!b) return;
+        plCompareFilter = b.dataset.plf;
+        $("plCompareFilterBar").querySelectorAll("[data-plf]").forEach((x) => {
+          const active = x.dataset.plf === plCompareFilter;
+          x.classList.toggle("bg-indigo-600", active);
+          x.classList.toggle("text-white", active);
+        });
+        renderPlCompareModal();
+      });
+    }
+    if ($("btnCapturePlCompare")) {
+      $("btnCapturePlCompare").addEventListener("click", async () => {
+        const btn = $("btnCapturePlCompare");
+        const area = $("plCompareCaptureArea");
+        if (!btn || !area) return;
+        const orig = btn.innerHTML;
+        btn.disabled = true; btn.textContent = "⏳...";
+        try {
+          if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
+          const blob = await window.htmlToImage.toBlob(area, { pixelRatio: 2.2, backgroundColor: "#0b1020" });
+          let copied = false;
+          if (navigator.clipboard && window.ClipboardItem && blob) {
+            try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
+          }
+          if (!copied && blob) {
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "Komparasi_PL_27Des_2Jan.png";
+            a.click();
+          }
+          if (typeof window.showToast === "function") window.showToast(copied ? "✓ Gambar Komparasi PL tersalin! Tinggal Paste di WA." : "✓ Gambar Komparasi PL tersimpan!");
+          btn.textContent = copied ? "✓ Copied!" : "✓ Saved!";
+          setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 1800);
+        } catch (err) {
+          console.error("Capture PL Compare failed:", err);
+          btn.innerHTML = orig; btn.disabled = false;
+        }
+      });
+    }
 
     const setL2Slot = (sl) => {
       STATE.live2hSlot = sl;
