@@ -19683,8 +19683,17 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
     };
     const syncProfilesFromCloud = () => {
       fetch(`${PROFILE_FB_BASE}.json`).then((r) => r.json()).then((d) => {
-        if (d && typeof d === "object") {
-          USER_PROFILES = { ...USER_PROFILES, ...d };
+        const cloud = (d && typeof d === "object") ? d : {};
+        const myKey = getProfileKey();
+        if (myKey && USER_PROFILES[myKey] && (USER_PROFILES[myKey].photo || USER_PROFILES[myKey].bio) && !cloud[myKey]) {
+          fetch(`${PROFILE_FB_BASE}/${encodeURIComponent(myKey)}.json`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(USER_PROFILES[myKey])
+          }).catch(() => {});
+        }
+        if (Object.keys(cloud).length) {
+          USER_PROFILES = { ...USER_PROFILES, ...cloud };
           try { localStorage.setItem(PROFILE_LS_KEY, JSON.stringify(USER_PROFILES)); } catch (_) {}
           if (typeof window.refreshHeaderProfileAvatar === "function") window.refreshHeaderProfileAvatar();
           if (AUTH_SESSION && typeof renderAll === "function") renderAll();
