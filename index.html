@@ -21207,11 +21207,12 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
         if (!btn) return;
         const orig = btn.innerHTML;
         btn.disabled = true; btn.textContent = "⏳...";
-        let host = null;
         try {
-          if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
           const d = PL_COMPARE_DATA;
-          let trs = "";
+          const W = 860, PAD = 26, SC = 2;
+          const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+          // Build filtered rows list
+          const tRows = [];
           d.groups.forEach((g) => {
             const flt = g.items.filter((it) => {
               const df = it[3] - it[2];
@@ -21220,63 +21221,130 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
               return true;
             });
             if (!flt.length) return;
-            trs += `<tr><td colspan="4" style="background:#172038;color:#ffffff;font-weight:800;padding:7px 12px;font-size:12px;border-bottom:1px solid #263254;">${esc(g.name)}</td></tr>`;
-            flt.forEach((it) => {
-              const [prod, norm, oldP, newP] = it;
-              const df = newP - oldP;
-              const col = df < 0 ? "#34d399" : "#fb7185";
-              trs += `<tr>
-                <td style="background:#0d1324;color:#f1f5f9;padding:6px 12px;border-bottom:1px solid #1e293b;font-weight:500;">${esc(prod)}</td>
-                <td style="background:#0d1324;color:#94a3b8;padding:6px 10px;border-bottom:1px solid #1e293b;text-align:right;white-space:nowrap;">${fmtRpPl(norm)}</td>
-                <td style="background:#0d1324;color:#cbd5e1;padding:6px 10px;border-bottom:1px solid #1e293b;text-align:right;white-space:nowrap;">${fmtRpPl(oldP)}</td>
-                <td style="background:#0d1324;color:${col};padding:6px 12px;border-bottom:1px solid #1e293b;text-align:right;font-weight:700;white-space:nowrap;">${fmtRpPl(newP)} (${fmtDiffRb(df)})</td>
-              </tr>`;
-            });
+            tRows.push({ grp: g.name });
+            flt.forEach((it) => tRows.push({ item: it }));
           });
-          const ptrs = d.programs.map(([p, o, nw, tone]) => {
-            const col = tone === "pos" ? "#34d399" : (tone === "neg" ? "#fb7185" : "#f8fafc");
-            return `<tr>
-              <td style="background:#0d1324;color:#e2e8f0;padding:6px 12px;border-bottom:1px solid #1e293b;">${esc(p)}</td>
-              <td style="background:#0d1324;color:#94a3b8;padding:6px 10px;border-bottom:1px solid #1e293b;white-space:nowrap;">${esc(o)}</td>
-              <td style="background:#0d1324;color:${col};padding:6px 12px;border-bottom:1px solid #1e293b;font-weight:700;white-space:nowrap;">${esc(nw)}</td>
-            </tr>`;
-          }).join("");
-          host = document.createElement("div");
-          host.style.cssText = "position:fixed;left:-99999px;top:0;width:840px;background:#0b1020;color:#e2e8f0;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;z-index:-1;";
-          host.innerHTML = `
-            <div style="margin-bottom:14px;">
-              <div style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.2px;">${esc(d.title)}</div>
-              <div style="font-size:12px;color:#94a3b8;margin-top:3px;">${esc(d.subtitle)}</div>
-              <div style="font-size:11px;font-weight:600;margin-top:6px;display:flex;gap:16px;">
-                <span style="color:#34d399;">&#9679; Hijau = lebih murah</span>
-                <span style="color:#fb7185;">&#9679; Merah = lebih mahal</span>
-              </div>
-            </div>
-            <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #1e293b;border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums;">
-              <thead>
-                <tr>
-                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:left;font-weight:700;">Produk</th>
-                  <th style="background:#1c2440;color:#fdba74;padding:8px 10px;text-align:right;font-weight:700;white-space:nowrap;">Harga normal</th>
-                  <th style="background:#1c2440;color:#fdba74;padding:8px 10px;text-align:right;font-weight:700;white-space:nowrap;">${esc(d.oldCol)}</th>
-                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:right;font-weight:700;white-space:nowrap;">${esc(d.newCol)}</th>
-                </tr>
-              </thead>
-              <tbody>${trs}</tbody>
-            </table>
-            <div style="margin-top:18px;font-size:14px;font-weight:800;color:#ffffff;margin-bottom:8px;">Program &amp; cashback</div>
-            <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #1e293b;">
-              <thead>
-                <tr>
-                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:left;font-weight:700;">Program</th>
-                  <th style="background:#1c2440;color:#fdba74;padding:8px 10px;text-align:left;font-weight:700;white-space:nowrap;">20–26 Des</th>
-                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:left;font-weight:700;white-space:nowrap;">27 Des–2 Jan</th>
-                </tr>
-              </thead>
-              <tbody>${ptrs}</tbody>
-            </table>
-            <div style="margin-top:12px;font-size:11px;color:#94a3b8;line-height:1.45;">${esc(d.footer)}</div>`;
-          document.body.appendChild(host);
-          const blob = await window.htmlToImage.toBlob(host, { pixelRatio: 2.2, backgroundColor: "#0b1020", width: 840, height: host.scrollHeight });
+          const HDR_H = 82, TH_H = 30, GRP_H = 27, ROW_H = 26, PROG_TITLE_H = 38, PROG_ROW_H = 26, FTR_H = 38;
+          const H = PAD + HDR_H + TH_H + tRows.reduce((s, r) => s + (r.grp ? GRP_H : ROW_H), 0) + PROG_TITLE_H + TH_H + d.programs.length * PROG_ROW_H + FTR_H + PAD;
+          const cvs = document.createElement("canvas");
+          cvs.width = W * SC; cvs.height = H * SC;
+          const ctx = cvs.getContext("2d");
+          ctx.scale(SC, SC);
+          // Background
+          ctx.fillStyle = "#0b1020";
+          ctx.fillRect(0, 0, W, H);
+          let y = PAD;
+          // Title & subtitle
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 20px ${FONT}`;
+          ctx.fillText(d.title, PAD, y + 12);
+          y += 28;
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = `400 12px ${FONT}`;
+          ctx.fillText(d.subtitle, PAD, y + 8);
+          y += 22;
+          ctx.font = `600 11.5px ${FONT}`;
+          ctx.fillStyle = "#34d399";
+          ctx.fillText("● Hijau = lebih murah", PAD, y + 8);
+          ctx.fillStyle = "#fb7185";
+          ctx.fillText("● Merah = lebih mahal", PAD + 148, y + 8);
+          y += 32;
+          // Main table geometry
+          const tx = PAD, tw = W - PAD * 2;
+          const cNorm = tx + tw - 315, cOld = tx + tw - 195, cNew = tx + tw - 12;
+          // Table header
+          ctx.fillStyle = "#1c2440";
+          ctx.fillRect(tx, y, tw, TH_H);
+          ctx.fillStyle = "#fdba74";
+          ctx.font = `700 11.5px ${FONT}`;
+          ctx.textAlign = "left"; ctx.fillText("Produk", tx + 12, y + TH_H / 2);
+          ctx.textAlign = "right";
+          ctx.fillText("Harga normal", cNorm, y + TH_H / 2);
+          ctx.fillText(d.oldCol, cOld, y + TH_H / 2);
+          ctx.fillText(d.newCol, cNew, y + TH_H / 2);
+          y += TH_H;
+          // Table body
+          tRows.forEach((r) => {
+            if (r.grp) {
+              ctx.fillStyle = "#172038";
+              ctx.fillRect(tx, y, tw, GRP_H);
+              ctx.fillStyle = "#ffffff";
+              ctx.font = `800 11.5px ${FONT}`;
+              ctx.textAlign = "left";
+              ctx.fillText(r.grp, tx + 12, y + GRP_H / 2);
+              ctx.fillStyle = "#263254";
+              ctx.fillRect(tx, y + GRP_H - 1, tw, 1);
+              y += GRP_H;
+            } else {
+              const [prod, norm, oldP, newP] = r.item;
+              const df = newP - oldP;
+              ctx.fillStyle = "#0d1324";
+              ctx.fillRect(tx, y, tw, ROW_H);
+              ctx.textAlign = "left";
+              ctx.fillStyle = "#f1f5f9";
+              ctx.font = `500 11.5px ${FONT}`;
+              ctx.fillText(prod, tx + 12, y + ROW_H / 2);
+              ctx.textAlign = "right";
+              ctx.fillStyle = "#94a3b8";
+              ctx.font = `400 11.5px ${FONT}`;
+              ctx.fillText(fmtRpPl(norm), cNorm, y + ROW_H / 2);
+              ctx.fillStyle = "#cbd5e1";
+              ctx.fillText(fmtRpPl(oldP), cOld, y + ROW_H / 2);
+              ctx.fillStyle = df < 0 ? "#34d399" : "#fb7185";
+              ctx.font = `700 11.5px ${FONT}`;
+              ctx.fillText(`${fmtRpPl(newP)} (${fmtDiffRb(df)})`, cNew, y + ROW_H / 2);
+              ctx.fillStyle = "#1e293b";
+              ctx.fillRect(tx, y + ROW_H - 1, tw, 1);
+              y += ROW_H;
+            }
+          });
+          // Outer border main table
+          ctx.strokeStyle = "#263254";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(tx + 0.5, PAD + HDR_H + 0.5, tw - 1, y - (PAD + HDR_H) - 1);
+          // Program & cashback section
+          y += 14;
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 14px ${FONT}`;
+          ctx.fillText("Program & cashback", tx, y + 10);
+          y += PROG_TITLE_H - 14;
+          const pTop = y;
+          const pOldX = tx + 390, pNewX = tx + 585;
+          ctx.fillStyle = "#1c2440";
+          ctx.fillRect(tx, y, tw, TH_H);
+          ctx.fillStyle = "#fdba74";
+          ctx.font = `700 11.5px ${FONT}`;
+          ctx.fillText("Program", tx + 12, y + TH_H / 2);
+          ctx.fillText("20–26 Des", pOldX, y + TH_H / 2);
+          ctx.fillText("27 Des–2 Jan", pNewX, y + TH_H / 2);
+          y += TH_H;
+          d.programs.forEach(([p, o, nw, tone]) => {
+            ctx.fillStyle = "#0d1324";
+            ctx.fillRect(tx, y, tw, PROG_ROW_H);
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = `500 11.5px ${FONT}`;
+            ctx.fillText(p, tx + 12, y + PROG_ROW_H / 2);
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = `400 11.5px ${FONT}`;
+            ctx.fillText(o, pOldX, y + PROG_ROW_H / 2);
+            ctx.fillStyle = tone === "pos" ? "#34d399" : (tone === "neg" ? "#fb7185" : "#f8fafc");
+            ctx.font = `700 11.5px ${FONT}`;
+            ctx.fillText(nw, pNewX, y + PROG_ROW_H / 2);
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(tx, y + PROG_ROW_H - 1, tw, 1);
+            y += PROG_ROW_H;
+          });
+          ctx.strokeStyle = "#263254";
+          ctx.strokeRect(tx + 0.5, pTop + 0.5, tw - 1, y - pTop - 1);
+          // Footer
+          y += 16;
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = `400 10.5px ${FONT}`;
+          ctx.fillText(d.footer, tx, y + 6);
+
+          const blob = await new Promise((res) => cvs.toBlob(res, "image/png"));
           let copied = false;
           if (navigator.clipboard && window.ClipboardItem && blob) {
             try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
@@ -21293,8 +21361,6 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
         } catch (err) {
           console.error("Capture PL Compare failed:", err);
           btn.innerHTML = orig; btn.disabled = false;
-        } finally {
-          if (host && host.parentNode) host.parentNode.removeChild(host);
         }
       });
     }
