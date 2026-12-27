@@ -247,6 +247,18 @@
     [data-theme="dark"] .modal-backdrop .card { background-color: rgba(20, 24, 34, 0.96) !important; }
     #profileModal > .card, html[data-view="mobile"] #profileModal > .card { background-color: #ffffff !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; padding: 0 !important; }
     [data-theme="dark"] #profileModal > .card { background-color: #141822 !important; }
+    /* Komparasi PL Dark Table & Frozen First Column */
+    #plCompareModal table { border-collapse: separate !important; border-spacing: 0 !important; background-color: #0d1324 !important; color: #e2e8f0 !important; }
+    #plCompareModal table thead th { background-color: #1c2440 !important; color: #fdba74 !important; border-bottom: 1px solid #2b3556 !important; position: sticky; top: 0; z-index: 4; }
+    #plCompareModal table tbody td { background-color: #0d1324 !important; color: #cbd5e1 !important; border-bottom: 1px solid rgba(51, 65, 85, 0.55) !important; }
+    #plCompareModal table tbody tr.pl-grp-row td { background-color: #172038 !important; color: #f8fafc !important; font-weight: 800 !important; border-bottom: 1px solid #263254 !important; }
+    #plCompareModal table th.pl-freeze, #plCompareModal table td.pl-freeze { position: sticky !important; left: 0 !important; z-index: 6 !important; box-shadow: 2px 0 6px rgba(0, 0, 0, 0.35); }
+    #plCompareModal table thead th.pl-freeze { z-index: 8 !important; background-color: #1c2440 !important; }
+    #plCompareModal table tbody td.pl-freeze { background-color: #0d1324 !important; color: #f1f5f9 !important; max-width: 155px; white-space: normal !important; line-height: 1.25; }
+    #plCompareModal table tbody tr.pl-grp-row td.pl-freeze { background-color: #172038 !important; color: #ffffff !important; max-width: none; }
+    #plCompareModal .pl-down { color: #34d399 !important; font-weight: 700 !important; }
+    #plCompareModal .pl-up { color: #fb7185 !important; font-weight: 700 !important; }
+    #plCompareModal .pl-neu { color: #f8fafc !important; font-weight: 600 !important; }
     [data-theme="dark"] .btn-fs { background: rgba(255, 255, 255, 0.08) !important; color: #f4f0ee !important; }
     /* Offscreen Crisp Light A4 PDF Export Sandbox */
     html[data-theme] .pdf-export-sandbox {
@@ -5024,25 +5036,27 @@
   </div>
 
   <!-- Komparasi PL Apple Device Modal -->
-  <div id="plCompareModal" class="modal-backdrop" style="z-index:215">
-    <div class="w-full max-w-4xl flex flex-col rounded-2xl border border-slate-700/80 shadow-2xl overflow-hidden" style="background:#0b1020;color:#e2e8f0;max-height:calc(100% - 20px);">
-      <div class="flex-shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 border-b border-slate-800" style="background:#0f172a;">
-        <div class="min-w-0">
-          <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Komparasi PL Apple Device</h3>
-          <p id="plCompareMeta" class="text-[11px] text-slate-400">Promo 20–26 Des &#39;26 vs 27 Des &#39;26 – 2 Jan &#39;27 · hanya item yang berubah</p>
+  <div id="plCompareModal" class="modal-backdrop" style="z-index:215;padding:8px;">
+    <div class="w-full max-w-4xl flex flex-col rounded-2xl border border-slate-700/80 shadow-2xl overflow-hidden" style="background:#0b1020;color:#e2e8f0;max-height:calc(100% - 16px);">
+      <div class="flex-shrink-0 px-3 sm:px-5 py-2.5 border-b border-slate-800 space-y-2" style="background:#0f172a;">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight leading-tight">Komparasi PL Apple Device</h3>
+            <p id="plCompareMeta" class="text-[10.5px] sm:text-[11px] text-slate-400 leading-snug">Promo 20–26 Des &#39;26 vs 27 Des &#39;26 – 2 Jan &#39;27 · hanya item yang berubah</p>
+          </div>
+          <button id="plCompareClose" type="button" class="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold cursor-pointer shrink-0">&#10005; Tutup</button>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-          <div id="plCompareFilterBar" class="flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-lg p-0.5 text-[10.5px] font-bold">
+        <div class="flex items-center justify-between gap-1.5 flex-wrap">
+          <div id="plCompareFilterBar" class="flex items-center gap-0.5 bg-slate-900/90 border border-slate-700/80 rounded-lg p-0.5 text-[10px] sm:text-[10.5px] font-bold">
             <button type="button" data-plf="ALL" class="px-2 py-1 rounded-md bg-indigo-600 text-white cursor-pointer">Semua (40)</button>
             <button type="button" data-plf="DOWN" class="px-2 py-1 rounded-md text-emerald-400 hover:bg-slate-800 cursor-pointer">Turun (8)</button>
             <button type="button" data-plf="UP" class="px-2 py-1 rounded-md text-rose-400 hover:bg-slate-800 cursor-pointer">Naik (32)</button>
           </div>
-          <button id="btnCapturePlCompare" type="button" class="px-2.5 py-1.5 rounded-lg border border-orange-400/50 bg-orange-500/20 hover:bg-orange-500/35 text-orange-200 text-[11px] font-bold cursor-pointer">&#128247; Capture HD</button>
-          <button id="plCompareClose" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold cursor-pointer">&#10005; Tutup</button>
+          <button id="btnCapturePlCompare" type="button" class="px-2.5 py-1 rounded-lg border border-orange-400/50 bg-orange-500/20 hover:bg-orange-500/35 text-orange-200 text-[10.5px] font-bold cursor-pointer shrink-0">&#128247; Capture HD</button>
         </div>
       </div>
       <div id="plCompareScroll" class="overflow-y-auto flex-1 min-h-0" style="-webkit-overflow-scrolling:touch;">
-        <div id="plCompareCaptureArea" class="p-3.5 sm:p-5 space-y-4" style="background:#0b1020;color:#e2e8f0;"></div>
+        <div id="plCompareCaptureArea" class="p-3 sm:p-5 space-y-3.5" style="background:#0b1020;color:#e2e8f0;"></div>
       </div>
     </div>
   </div>
@@ -21098,44 +21112,43 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
           return true;
         });
         if (!filtered.length) return;
-        rowsHtml += `<tr style="background:#172038;"><td colspan="4" class="px-3 py-1.5 font-extrabold text-[11px] sm:text-xs text-slate-100 tracking-wide">${esc(g.name)}</td></tr>`;
+        rowsHtml += `<tr class="pl-grp-row"><td class="pl-freeze px-2.5 py-1.5 text-[11px] sm:text-xs tracking-wide whitespace-nowrap">${esc(g.name)}</td><td></td><td></td><td></td></tr>`;
         filtered.forEach((it) => {
           const [prod, norm, oldP, newP] = it;
           const diff = newP - oldP;
-          const cls = diff < 0 ? "text-emerald-400" : "text-rose-400";
-          rowsHtml += `<tr class="border-b border-slate-800/80 hover:bg-slate-800/35">
-            <td class="px-3 py-1.5 text-slate-100 font-medium whitespace-nowrap">${esc(prod)}</td>
-            <td class="px-2.5 py-1.5 text-right text-slate-400 whitespace-nowrap">${fmtRpPl(norm)}</td>
-            <td class="px-2.5 py-1.5 text-right text-slate-300 whitespace-nowrap">${fmtRpPl(oldP)}</td>
-            <td class="px-3 py-1.5 text-right font-bold whitespace-nowrap ${cls}">${fmtRpPl(newP)} <span class="font-semibold opacity-90">(${fmtDiffRb(diff)})</span></td>
+          const cls = diff < 0 ? "pl-down" : "pl-up";
+          rowsHtml += `<tr>
+            <td class="pl-freeze px-2.5 py-1.5 font-medium">${esc(prod)}</td>
+            <td class="px-2 py-1.5 text-right whitespace-nowrap">${fmtRpPl(norm)}</td>
+            <td class="px-2 py-1.5 text-right whitespace-nowrap">${fmtRpPl(oldP)}</td>
+            <td class="px-2.5 py-1.5 text-right whitespace-nowrap ${cls}">${fmtRpPl(newP)} <span class="opacity-90">(${fmtDiffRb(diff)})</span></td>
           </tr>`;
         });
       });
       const progHtml = d.programs.map(([p, o, nw, tone]) => {
-        const tc = tone === "pos" ? "text-emerald-400 font-bold" : (tone === "neg" ? "text-rose-400 font-bold" : "text-slate-100 font-semibold");
-        return `<tr class="border-b border-slate-800/80">
-          <td class="px-3 py-1.5 text-slate-200">${esc(p)}</td>
-          <td class="px-2.5 py-1.5 text-slate-400 whitespace-nowrap">${esc(o)}</td>
-          <td class="px-3 py-1.5 whitespace-nowrap ${tc}">${esc(nw)}</td>
+        const tc = tone === "pos" ? "pl-down" : (tone === "neg" ? "pl-up" : "pl-neu");
+        return `<tr>
+          <td class="pl-freeze px-2.5 py-1.5">${esc(p)}</td>
+          <td class="px-2 py-1.5 whitespace-nowrap">${esc(o)}</td>
+          <td class="px-2.5 py-1.5 whitespace-nowrap ${tc}">${esc(nw)}</td>
         </tr>`;
       }).join("");
       box.innerHTML = `
-        <div class="space-y-1">
-          <div class="text-base sm:text-lg font-extrabold text-white leading-tight">${esc(d.title)}</div>
-          <div class="text-[11px] text-slate-400">${esc(d.subtitle)}</div>
-          <div class="text-[10.5px] font-semibold flex flex-wrap items-center gap-3 pt-0.5">
-            <span class="text-emerald-400">&#9679; Hijau = lebih murah</span>
-            <span class="text-rose-400">&#9679; Merah = lebih mahal</span>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-semibold">
+          <div class="flex items-center gap-3">
+            <span class="pl-down">&#9679; Hijau = lebih murah</span>
+            <span class="pl-up">&#9679; Merah = lebih mahal</span>
           </div>
+          <span class="text-[10px] text-slate-400 sm:hidden">&#8596; Geser ke kanan (Produk freeze)</span>
         </div>
-        <div class="overflow-x-auto rounded-xl border border-slate-800" style="background:#0d1324;">
-          <table class="w-full text-[11px] sm:text-xs tabular-nums border-collapse">
+        <div class="overflow-x-auto rounded-xl border border-slate-800" style="background:#0d1324;-webkit-overflow-scrolling:touch;">
+          <table class="w-full text-[10.5px] sm:text-xs tabular-nums">
             <thead>
-              <tr style="background:#1c2440;" class="text-orange-300/95 text-[10.5px] sm:text-[11px] font-bold">
-                <th class="px-3 py-2 text-left">Produk</th>
-                <th class="px-2.5 py-2 text-right whitespace-nowrap">Harga normal</th>
-                <th class="px-2.5 py-2 text-right whitespace-nowrap">${esc(d.oldCol)}</th>
-                <th class="px-3 py-2 text-right whitespace-nowrap">${esc(d.newCol)}</th>
+              <tr class="text-[10px] sm:text-[11px] font-bold">
+                <th class="pl-freeze px-2.5 py-2 text-left min-w-[132px] sm:min-w-[200px]">Produk</th>
+                <th class="px-2 py-2 text-right whitespace-nowrap">Normal</th>
+                <th class="px-2 py-2 text-right whitespace-nowrap">20–26 Des</th>
+                <th class="px-2.5 py-2 text-right whitespace-nowrap">27 Des–2 Jan</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -21143,20 +21156,20 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
         </div>
         <div class="space-y-1.5 pt-1">
           <div class="text-xs sm:text-sm font-extrabold text-white">Program &amp; cashback</div>
-          <div class="overflow-x-auto rounded-xl border border-slate-800" style="background:#0d1324;">
-            <table class="w-full text-[11px] sm:text-xs border-collapse">
+          <div class="overflow-x-auto rounded-xl border border-slate-800" style="background:#0d1324;-webkit-overflow-scrolling:touch;">
+            <table class="w-full text-[10.5px] sm:text-xs">
               <thead>
-                <tr style="background:#1c2440;" class="text-orange-300/95 text-[10.5px] sm:text-[11px] font-bold">
-                  <th class="px-3 py-2 text-left">Program</th>
-                  <th class="px-2.5 py-2 text-left whitespace-nowrap">20–26 Des</th>
-                  <th class="px-3 py-2 text-left whitespace-nowrap">27 Des–2 Jan</th>
+                <tr class="text-[10px] sm:text-[11px] font-bold">
+                  <th class="pl-freeze px-2.5 py-2 text-left min-w-[140px] sm:min-w-[220px]">Program</th>
+                  <th class="px-2 py-2 text-left whitespace-nowrap">20–26 Des</th>
+                  <th class="px-2.5 py-2 text-left whitespace-nowrap">27 Des–2 Jan</th>
                 </tr>
               </thead>
               <tbody>${progHtml}</tbody>
             </table>
           </div>
         </div>
-        <div class="text-[10.5px] text-slate-400 leading-relaxed pt-0.5">${esc(d.footer)}</div>`;
+        <div class="text-[10px] sm:text-[10.5px] text-slate-400 leading-relaxed pt-0.5">${esc(d.footer)}</div>`;
     };
     const openPlCompareModal = () => {
       if (!$("plCompareModal")) return;
