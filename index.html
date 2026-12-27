@@ -4035,6 +4035,19 @@
 
     <!-- TAB 14: Promo iBox (CNP vs Offline & By Category + TnC) -->
     <section id="tab-promoibox" class="tab-panel hidden space-y-4">
+      <!-- Top Quick Actions: PL Terupdate PDF & Komparasi PL -->
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-3">
+        <button id="openPlPdfBtn" type="button" class="w-full sm:w-auto px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/30 ring-2 ring-orange-300/75 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 cursor-pointer leading-tight">
+          <span class="shrink-0">&#128196;</span>
+          <span class="truncate">PL Terupdate (PDF)</span>
+        </button>
+        <button id="openPlCompareBtn" type="button" class="w-full sm:w-auto px-3 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 shadow-lg shadow-slate-900/25 ring-2 ring-indigo-400/50 hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 cursor-pointer leading-tight">
+          <span class="shrink-0">&#128202;</span>
+          <span class="truncate">Komparasi PL</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9.5px] font-bold shrink-0">40</span>
+        </button>
+      </div>
+
       <div id="promoIboxKpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
 
       <!-- Channel Breakdown: CNP vs Offline Store -->
@@ -4046,10 +4059,6 @@
           <div>
             <h2 class="text-sm font-bold text-slate-900">Ringkasan Promo &amp; Cashback iBox by Category</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">Klik promo mana saja untuk melihat Syarat &amp; Ketentuan (TnC) lengkap · Sumber: PL iBox, ibox.co.id &amp; @iboxindonesia</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button id="openPlPdfBtn" type="button" class="px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-orange-500 to-amber-500 shadow-lg shadow-orange-500/35 ring-2 ring-orange-300/80 hover:scale-[1.02] active:scale-[0.99] transition-all flex items-center gap-1.5 cursor-pointer shrink-0">&#128196; Lihat PL Terupdate (PDF)</button>
-            <button id="openPlCompareBtn" type="button" class="px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl text-xs sm:text-sm font-extrabold text-white bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 shadow-lg shadow-slate-900/30 ring-2 ring-indigo-400/50 hover:scale-[1.02] active:scale-[0.99] transition-all flex items-center gap-1.5 cursor-pointer shrink-0">&#128202; Komparasi PL <span class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-bold">40 SKU</span></button>
           </div>
         </div>
         <div id="promoCatGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
