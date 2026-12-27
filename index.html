@@ -21195,13 +21195,79 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
     if ($("btnCapturePlCompare")) {
       $("btnCapturePlCompare").addEventListener("click", async () => {
         const btn = $("btnCapturePlCompare");
-        const area = $("plCompareCaptureArea");
-        if (!btn || !area) return;
+        if (!btn) return;
         const orig = btn.innerHTML;
         btn.disabled = true; btn.textContent = "⏳...";
+        let host = null;
         try {
           if (!window.htmlToImage) await loadExtScript("https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js");
-          const blob = await window.htmlToImage.toBlob(area, { pixelRatio: 2.2, backgroundColor: "#0b1020" });
+          const d = PL_COMPARE_DATA;
+          let trs = "";
+          d.groups.forEach((g) => {
+            const flt = g.items.filter((it) => {
+              const df = it[3] - it[2];
+              if (plCompareFilter === "DOWN") return df < 0;
+              if (plCompareFilter === "UP") return df > 0;
+              return true;
+            });
+            if (!flt.length) return;
+            trs += `<tr><td colspan="4" style="background:#172038;color:#ffffff;font-weight:800;padding:7px 12px;font-size:12px;border-bottom:1px solid #263254;">${esc(g.name)}</td></tr>`;
+            flt.forEach((it) => {
+              const [prod, norm, oldP, newP] = it;
+              const df = newP - oldP;
+              const col = df < 0 ? "#34d399" : "#fb7185";
+              trs += `<tr>
+                <td style="background:#0d1324;color:#f1f5f9;padding:6px 12px;border-bottom:1px solid #1e293b;font-weight:500;">${esc(prod)}</td>
+                <td style="background:#0d1324;color:#94a3b8;padding:6px 10px;border-bottom:1px solid #1e293b;text-align:right;white-space:nowrap;">${fmtRpPl(norm)}</td>
+                <td style="background:#0d1324;color:#cbd5e1;padding:6px 10px;border-bottom:1px solid #1e293b;text-align:right;white-space:nowrap;">${fmtRpPl(oldP)}</td>
+                <td style="background:#0d1324;color:${col};padding:6px 12px;border-bottom:1px solid #1e293b;text-align:right;font-weight:700;white-space:nowrap;">${fmtRpPl(newP)} (${fmtDiffRb(df)})</td>
+              </tr>`;
+            });
+          });
+          const ptrs = d.programs.map(([p, o, nw, tone]) => {
+            const col = tone === "pos" ? "#34d399" : (tone === "neg" ? "#fb7185" : "#f8fafc");
+            return `<tr>
+              <td style="background:#0d1324;color:#e2e8f0;padding:6px 12px;border-bottom:1px solid #1e293b;">${esc(p)}</td>
+              <td style="background:#0d1324;color:#94a3b8;padding:6px 10px;border-bottom:1px solid #1e293b;white-space:nowrap;">${esc(o)}</td>
+              <td style="background:#0d1324;color:${col};padding:6px 12px;border-bottom:1px solid #1e293b;font-weight:700;white-space:nowrap;">${esc(nw)}</td>
+            </tr>`;
+          }).join("");
+          host = document.createElement("div");
+          host.style.cssText = "position:fixed;left:-99999px;top:0;width:840px;background:#0b1020;color:#e2e8f0;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;box-sizing:border-box;z-index:-1;";
+          host.innerHTML = `
+            <div style="margin-bottom:14px;">
+              <div style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:-0.2px;">${esc(d.title)}</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:3px;">${esc(d.subtitle)}</div>
+              <div style="font-size:11px;font-weight:600;margin-top:6px;display:flex;gap:16px;">
+                <span style="color:#34d399;">&#9679; Hijau = lebih murah</span>
+                <span style="color:#fb7185;">&#9679; Merah = lebih mahal</span>
+              </div>
+            </div>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #1e293b;border-radius:10px;overflow:hidden;font-variant-numeric:tabular-nums;">
+              <thead>
+                <tr>
+                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:left;font-weight:700;">Produk</th>
+                  <th style="background:#1c2440;color:#fdba74;padding:8px 10px;text-align:right;font-weight:700;white-space:nowrap;">Harga normal</th>
+                  <th style="background:#1c2440;color:#fdba74;padding:8px 10px;text-align:right;font-weight:700;white-space:nowrap;">${esc(d.oldCol)}</th>
+                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:right;font-weight:700;white-space:nowrap;">${esc(d.newCol)}</th>
+                </tr>
+              </thead>
+              <tbody>${trs}</tbody>
+            </table>
+            <div style="margin-top:18px;font-size:14px;font-weight:800;color:#ffffff;margin-bottom:8px;">Program &amp; cashback</div>
+            <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #1e293b;">
+              <thead>
+                <tr>
+                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:left;font-weight:700;">Program</th>
+                  <th style="background:#1c2440;color:#fdba74;padding:8px 10px;text-align:left;font-weight:700;white-space:nowrap;">20–26 Des</th>
+                  <th style="background:#1c2440;color:#fdba74;padding:8px 12px;text-align:left;font-weight:700;white-space:nowrap;">27 Des–2 Jan</th>
+                </tr>
+              </thead>
+              <tbody>${ptrs}</tbody>
+            </table>
+            <div style="margin-top:12px;font-size:11px;color:#94a3b8;line-height:1.45;">${esc(d.footer)}</div>`;
+          document.body.appendChild(host);
+          const blob = await window.htmlToImage.toBlob(host, { pixelRatio: 2.2, backgroundColor: "#0b1020", width: 840, height: host.scrollHeight });
           let copied = false;
           if (navigator.clipboard && window.ClipboardItem && blob) {
             try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
@@ -21212,12 +21278,14 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–26 Des 2026","novLabel":"1–3
             a.download = "Komparasi_PL_27Des_2Jan.png";
             a.click();
           }
-          if (typeof window.showToast === "function") window.showToast(copied ? "✓ Gambar Komparasi PL tersalin! Tinggal Paste di WA." : "✓ Gambar Komparasi PL tersimpan!");
+          if (typeof window.showToast === "function") window.showToast(copied ? "✓ Gambar Komparasi PL HD tersalin! Tinggal Paste di WA." : "✓ Gambar Komparasi PL HD tersimpan!");
           btn.textContent = copied ? "✓ Copied!" : "✓ Saved!";
           setTimeout(() => { btn.innerHTML = orig; btn.disabled = false; }, 1800);
         } catch (err) {
           console.error("Capture PL Compare failed:", err);
           btn.innerHTML = orig; btn.disabled = false;
+        } finally {
+          if (host && host.parentNode) host.parentNode.removeChild(host);
         }
       });
     }
