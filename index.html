@@ -16395,22 +16395,22 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–27 Des 2026","novLabel":"1–3
 
               const matrixCols = isAllCatMatrix ? catOrder : seriesCols;
               const isMatrixMode = isAllCatMatrix || isCatSeriesMatrix;
-              const finalW = isMatrixMode ? Math.min(1820, Math.max(1220, 155 + (matrixCols.length * 195))) : 1240;
+              const finalW = isMatrixMode ? Math.min(1960, Math.max(1420, 185 + (matrixCols.length * 248))) : 1280;
               sandbox = document.createElement("div");
               sandbox.style.cssText = `position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;width:${finalW}px;overflow:visible;zoom:1;`;
               const sheet = document.createElement("div");
-              sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:"Urbanist","Plus Jakarta Sans",Inter,system-ui,sans-serif;padding:20px 22px 16px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.38;`;
+              sheet.style.cssText = `position:static;width:${finalW}px;background:${bg};color:${fg};font-family:Arial,Helvetica,sans-serif;letter-spacing:0;padding:22px 24px 18px;box-sizing:border-box;font-variant-numeric:tabular-nums;opacity:1;line-height:1.4;`;
 
               const bodyHtml = isMatrixMode ? (currentSortedStores.length && matrixCols.length ? `
-                <table style="width:100%;border-collapse:collapse;background:${tblBg};border:1px solid ${bdr};font-size:10.5px;table-layout:fixed;">
+                <table style="width:100%;border-collapse:collapse;background:${tblBg};border:1px solid ${bdr};font-size:11px;table-layout:fixed;font-family:Arial,Helvetica,sans-serif;">
                   <thead>
                     <tr style="background:${theadBg};border-bottom:1.5px solid ${bdr};">
-                      <th style="padding:8px 9px;text-align:left;width:150px;font-size:10.5px;font-weight:800;color:${fg};text-transform:uppercase;border-right:1px solid ${bdr};">Store</th>
+                      <th style="padding:10px 10px;text-align:left;width:175px;font-size:11px;font-weight:800;color:${fg};text-transform:uppercase;border-right:1px solid ${bdr};">Store</th>
                       ${matrixCols.map((c) => {
                         const cc = isAllCatMatrix
                           ? (catCapColors[c] || { bgL: "#f1f5f9", fgL: "#334155", bgD: "#334155", fgD: "#e2e8f0" })
                           : (catCapColors[detCat] || { bgL: "#dbeafe", fgL: "#1d4ed8", bgD: "rgba(59,130,246,0.22)", fgD: "#93c5fd" });
-                        return `<th style="padding:8px 7px;text-align:left;border-right:1px solid ${bdr};"><span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${isDark ? cc.bgD : cc.bgL};color:${isDark ? cc.fgD : cc.fgL};font-size:10.5px;font-weight:800;white-space:nowrap;">${esc(c)}</span></th>`;
+                        return `<th style="padding:10px 9px;text-align:left;border-right:1px solid ${bdr};"><span style="display:inline-block;padding:3px 9px;border-radius:6px;background:${isDark ? cc.bgD : cc.bgL};color:${isDark ? cc.fgD : cc.fgL};font-size:11px;font-weight:800;white-space:nowrap;">${esc(c)}</span></th>`;
                       }).join("")}
                     </tr>
                   </thead>
@@ -16422,9 +16422,11 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–27 Des 2026","novLabel":"1–3
                       const rowBg = sIdx % 2 === 1 ? zebraBg : tblBg;
                       return `
                         <tr style="background:${rowBg};border-top:1px solid ${bdr};">
-                          <td style="padding:8px 9px;vertical-align:top;border-right:1px solid ${bdr};">
-                            <div style="font-size:11px;font-weight:800;color:${fg};line-height:1.3;">${esc(stName)}</div>
-                            <div style="font-size:9.5px;color:${mut};margin-top:3px;line-height:1.3;">${allStRows.length} SKU (${zSt} DOS 0 · ${lSt} &lt;5h)</div>
+                          <td style="padding:10px 10px;vertical-align:top;border-right:1px solid ${bdr};">
+                            <div style="display:flex;flex-direction:column;gap:4px;">
+                              <div style="font-size:11.5px;font-weight:800;color:${fg};line-height:1.35;white-space:normal;word-break:break-word;">${esc(stName)}</div>
+                              <div style="font-size:10px;color:${mut};line-height:1.35;white-space:normal;">${allStRows.length} SKU (${zSt} DOS 0 · ${lSt} &lt;5h)</div>
+                            </div>
                           </td>
                           ${matrixCols.map((c) => {
                             const top1 = matrixAlloc.get(`${stName}||${c}`);
@@ -16432,29 +16434,38 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–27 Des 2026","novLabel":"1–3
                               const rawTop = rawByStoreCol.get(`${stName}||${c}`);
                               if (rawTop && rawTop.localAlt) {
                                 return `
-                                  <td style="padding:7px 7px;vertical-align:top;border-right:1px solid ${bdr};">
-                                    <div style="display:block;font-size:9px;color:${mut};margin-bottom:2px;">Stok area teralokasi</div>
-                                    <div style="display:block;font-size:9.5px;color:${isDark ? "#a5b4fc" : "#4338ca"};font-weight:700;line-height:1.3;">💡 Tawarkan: ${esc(rawTop.localAlt.shortText)}</div>
+                                  <td style="padding:9px 9px;vertical-align:top;border-right:1px solid ${bdr};">
+                                    <div style="display:flex;flex-direction:column;gap:4px;">
+                                      <div style="font-size:9.5px;color:${mut};line-height:1.35;">Stok area teralokasi</div>
+                                      <div style="font-size:10px;color:${isDark ? "#a5b4fc" : "#4338ca"};font-weight:700;line-height:1.35;white-space:normal;word-break:break-word;">💡 Tawarkan: ${esc(rawTop.localAlt.shortText)}</div>
+                                    </div>
                                   </td>`;
                               }
                               const emptyTxt = rawTop ? "Teralokasi" : "—";
-                              return `<td style="padding:8px 7px;vertical-align:middle;text-align:center;border-right:1px solid ${bdr};color:${mut};font-size:9.5px;">${emptyTxt}</td>`;
+                              return `<td style="padding:10px 9px;vertical-align:middle;text-align:center;border-right:1px solid ${bdr};color:${mut};font-size:10px;">${emptyTxt}</td>`;
                             }
                             const dDos = (top1.donorDos === null || top1.donorDos === Infinity) ? "DOS ∞" : `DOS ${fDos(top1.donorDos)}`;
                             const dosPill = top1.stStk === 0
-                              ? `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6"};color:${isDark ? "#fda4af" : "#be123c"};font-size:9px;font-weight:800;white-space:nowrap;">DOS 0</span>`
-                              : `<span style="display:inline-block;padding:1px 5px;border-radius:4px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:9px;font-weight:800;white-space:nowrap;">Stok ${top1.stStk} · ${fDos(top1.stDos)}</span>`;
-                            const prioTag = top1.totalReq > 1 ? ` · <strong style="color:${isDark ? "#93c5fd" : "#1d4ed8"};">#${top1.prioRank}/${top1.totalReq}</strong>` : "";
+                              ? `<span style="display:inline-block;padding:1.5px 6px;border-radius:4px;background:${isDark ? "rgba(244,63,94,0.22)" : "#ffe4e6"};color:${isDark ? "#fda4af" : "#be123c"};font-size:9.5px;font-weight:800;white-space:nowrap;line-height:1.3;">DOS 0</span>`
+                              : `<span style="display:inline-block;padding:1.5px 6px;border-radius:4px;background:${isDark ? "rgba(245,158,11,0.22)" : "#fef3c7"};color:${isDark ? "#fcd34d" : "#b45309"};font-size:9.5px;font-weight:800;white-space:nowrap;line-height:1.3;">Stok ${top1.stStk} · ${fDos(top1.stDos)}</span>`;
+                            const prioTag = top1.totalReq > 1 ? `<span style="color:${isDark ? "#93c5fd" : "#1d4ed8"};font-weight:800;white-space:nowrap;">#${top1.prioRank}/${top1.totalReq}</span>` : "";
                             const skuShort = isCatSeriesMatrix ? top1.desc.replace(/^IPHONE\s+/i, "") : top1.desc;
                             const altLine = top1.localAlt
-                              ? `<div style="display:block;font-size:9px;color:${isDark ? "#a5b4fc" : "#4338ca"};font-weight:600;line-height:1.3;margin-top:2px;">💡 Alt: ${esc(top1.localAlt.shortText)}</div>`
+                              ? `<div style="font-size:9.5px;color:${isDark ? "#a5b4fc" : "#4338ca"};font-weight:600;line-height:1.38;white-space:normal;word-break:break-word;">💡 Alt: ${esc(top1.localAlt.shortText)}</div>`
                               : "";
                             return `
-                              <td style="padding:7px 7px;vertical-align:top;border-right:1px solid ${bdr};">
-                                <div style="display:block;font-size:10px;font-weight:700;color:${fg};line-height:1.35;margin-bottom:3px;word-break:break-word;">${esc(skuShort)}</div>
-                                <div style="display:block;font-size:9.5px;color:${mut};line-height:1.35;margin-bottom:2px;">${dosPill} · 60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${fNum(top1.q60)}</strong> · Area: <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${fNum(top1.areaQ)}</strong>${prioTag}</div>
-                                <div style="display:block;font-size:9.5px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.3;">Ambil: <strong>${esc(top1.donorName)}</strong> (${top1.donorStk} · ${dDos})</div>
-                                ${altLine}
+                              <td style="padding:9px 9px;vertical-align:top;border-right:1px solid ${bdr};">
+                                <div style="display:flex;flex-direction:column;gap:5px;">
+                                  <div style="font-size:10.5px;font-weight:800;color:${fg};line-height:1.38;white-space:normal;word-break:break-word;">${esc(skuShort)}</div>
+                                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:9.5px;color:${mut};line-height:1.35;">
+                                    ${dosPill}
+                                    <span style="white-space:nowrap;">60d: <strong style="color:${isDark ? "#fda4af" : "#e11d48"};">${fNum(top1.q60)}</strong></span>
+                                    <span style="white-space:nowrap;">Area: <strong style="color:${isDark ? "#6ee7b7" : "#047857"};">${fNum(top1.areaQ)}</strong></span>
+                                    ${prioTag}
+                                  </div>
+                                  <div style="font-size:10px;color:${isDark ? "#6ee7b7" : "#047857"};font-weight:600;line-height:1.38;white-space:normal;word-break:break-word;">Ambil: <strong>${esc(top1.donorName)}</strong> (${top1.donorStk} · ${dDos})</div>
+                                  ${altLine}
+                                </div>
                               </td>`;
                           }).join("")}
                         </tr>`;
@@ -16564,6 +16575,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–27 Des 2026","novLabel":"1–3
                 backgroundColor: bg,
                 width: finalW,
                 height: finalH,
+                skipFonts: true,
                 style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
               });
               let copied = false;
