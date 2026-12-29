@@ -7408,8 +7408,13 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
         <tr data-sap="${esc(s.sap)}" class="tabular-nums whitespace-nowrap hover:bg-[var(--secondary)] cursor-pointer ${zero ? "opacity-55" : ""}">
           <td class="py-2 px-2.5 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
           <td class="py-2 px-2.5 sticky-col-2 min-w-[235px] whitespace-normal">
-            <div class="font-semibold text-[var(--foreground)]">${esc(s.n)}</div>
-            <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")} ${s.sh === "Closed Store" ? "· CLOSED" : ""}</div>
+            <div class="flex items-center gap-2">
+              ${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("SL", s.sap, s.sl || s.n, idx) : ""}
+              <div class="min-w-0">
+                <div class="font-semibold text-[var(--foreground)]">${esc(s.n)}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${esc(s.sap)} · SL: ${esc(s.sl || "-")} ${s.sh === "Closed Store" ? "· CLOSED" : ""}</div>
+              </div>
+            </div>
           </td>
           <td class="py-2 px-2 whitespace-nowrap">
             <div class="font-medium">${esc(s.tsh || "-")}</div>
@@ -7464,9 +7469,10 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
     renderMobilePaged("rankMobileWrap", sorted, (m, i) => {
       const s = m.raw;
       const wCol = signedCol(m.w2w);
+      const slAv = typeof window.renderMiniProfileBadge === "function" ? `<span class="inline-block align-middle mr-1.5">${window.renderMiniProfileBadge("SL", s.sap, s.sl || s.n, i)}</span>` : "";
       return mCardRow(
-        `${i + 1}.`, s.n,
-        `Nas #${m.natRank}/${m.natTotal} (${m.rankDelta > 0 ? "▲+" + m.rankDelta : (m.rankDelta < 0 ? "▼" + m.rankDelta : "=")}) · ${s.sap} · ${s.r} · ${fNum(m.dev)} dev`,
+        `${slAv}${i + 1}.`, s.n,
+        `Nas #${m.natRank}/${m.natTotal} (${m.rankDelta > 0 ? "▲+" + m.rankDelta : (m.rankDelta < 0 ? "▼" + m.rankDelta : "=")}) · ${s.sap} · SL: ${s.sl || "-"} · ${fNum(m.dev)} dev`,
         `<div class="font-bold text-xs text-slate-900">${fCur(m.net)}</div><div class="text-[10px] font-semibold" style="color:${wCol}">${fSignedPct(m.w2w)} W2W</div>`,
         [
           ["ACC AR (≥180%) / SOB (≥8%)", `<span style="color:${stdCol(m.accAr, STD.accAr)}">${fPct(m.accAr, 0)}</span> · <span style="color:${stdCol(m.accSob, STD.accSob)}">${fPct(m.accSob)}</span>`],
