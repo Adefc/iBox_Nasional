@@ -288,6 +288,22 @@ console.log(scripts.length);
     else:
         passed &= ok(f"meta.sto_dec == sum(stores.dec) (Ex Rp {sum_sto_ex:,})")
 
+    # Verify accPen.dec, accPenEro.dec, and allStaff r[33][2] DJI freshness & 3-way reconciliation
+    ap_dec = raw.get("accPen", {}).get("dec", {})
+    ape_dec = raw.get("accPenEro", {}).get("dec", {})
+    ape_ip = sum(v[0] for k, v in ape_dec.items() if k.split("|")[0] in ade_saps)
+    ap_dji_v = sum((ap_dec.get(s, [0]*21)[19] or 0) for s in ade_saps)
+    ape_dji_v = sum((v[24] or 0) for k, v in ape_dec.items() if k.split("|")[0] in ade_saps)
+    stf_dji_v = sum((r[33][2][0] if len(r) > 33 and len(r[33]) >= 3 else 0) for r in ade_staff)
+    if abs(ape_ip - st_ip) > 5:
+        passed &= fail(f"accPenEro.dec stale: Ade iP ({ape_ip}) != stores.dec ({st_ip})")
+    else:
+        passed &= ok(f"accPenEro.dec fresh & synced with stores.dec (Ade iP={ape_ip})")
+    if not (ap_dji_v == ape_dji_v == stf_dji_v and ap_dji_v > 0):
+        passed &= fail(f"Ade Fajri DJI 3-way mismatch: accPen={ap_dji_v:,}, accPenEro={ape_dji_v:,}, allStaff={stf_dji_v:,}")
+    else:
+        passed &= ok(f"Ade Fajri DJI 3-way synced across accPen/accPenEro/allStaff (Rp {stf_dji_v:,})")
+
 
     # 5. Guard against known JS/UI regressions
     no_raw = html[:m_raw.start(1)] + html[m_raw.end(1):]
