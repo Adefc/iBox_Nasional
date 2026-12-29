@@ -6927,7 +6927,8 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
       const Mb = RAW_DATA.meta || {};
       const H = RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores ? RAW_DATA.reg4Hist.stores : {};
       const isWt = STATE.tax === "wt";
-      const estScale = (Mb.decDaysElapsed || 0) > 0 ? (31 / Mb.decDaysElapsed) : 1;
+      const useDecMtd = STATE.period === "DEC" || STATE.period === "ALL";
+      const estScale = (useDecMtd && (Mb.decDaysElapsed || 0) > 0) ? ((Mb.decDaysMonth || 31) / Mb.decDaysElapsed) : 1;
       const achCol = (a, hasTgt) => !hasTgt ? "var(--muted-foreground)" : (a >= 1 ? "var(--success)" : (a >= 0.8 ? "var(--warning)" : "var(--error)"));
       const catKeys = ["IPHONE", "IPAD", "MAC", "AIRPODS", "WATCH", "BOLT", "OP", "OP_ISAT", "OP_XL", "OP_TSEL"];
       const catTgtFor = (s, k) => {
@@ -6961,7 +6962,9 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
         const s = m.raw;
         const hs = H[s.sap];
         const tot = hs ? computeStorePilRow(hs, s, REG4_PIL_DEFS[0], isWt) : null;
-        const mtd = m.net || 0, tgt = m.tgt || 0;
+        const decVal = (s.dec && (isWt ? s.dec[1] : s.dec[0])) || 0;
+        const mtd = useDecMtd ? decVal : (m.net || 0);
+        const tgt = m.tgt || 0;
         const est = mtd * estScale;
         const ach = tgt > 0 ? (est / tgt) : 0;
         const l3mPct = tot && tot.l3m > 0 ? ((tot.curEst / tot.l3m) - 1) : null;
@@ -7147,7 +7150,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
       $("ovCatStoreBox").innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Pencapaian by ${isTshMode ? "TSH" : "Store"} &amp; Category (${pLabel()})</h2>
+            <h2 class="text-sm font-bold text-slate-900">Pencapaian by ${isTshMode ? "TSH" : "Store"} &amp; Category (${useDecMtd ? `${Mb.decLabel || "1–28 Des"} MTD` : pLabel()})</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">Klik baris ${isTshMode ? "TSH" : "toko"} untuk melihat breakdown pencapaian by Category (iPhone, iPad, Mac, Watch, ACC, Bolttech, Operator)</p>
           </div>
           <button type="button" class="btn-fs">⛶ Fullscreen</button>
