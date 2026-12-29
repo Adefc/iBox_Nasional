@@ -11568,7 +11568,9 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
       siteNameMap.set("BIC1", "Gudang Pusat (BIC1)");
       if ($("stoInStore")) {
         const curVal = STATE.stoInStore || "ALL";
-        const optsHtml = `<option value="ALL">Semua Store &amp; Gudang (${storeOpts.size})</option>` +
+        const nonBi38Cnt = Array.from(storeOpts).filter((p) => p !== "BI38").length;
+        const optsHtml = `<option value="ALL"${curVal === "ALL" ? " selected" : ""}>Semua Store &amp; Gudang (${storeOpts.size})</option>` +
+          `<option value="NO_BI38"${curVal === "NO_BI38" ? " selected" : ""}>Semua Store (Kecuali BI38) (${nonBi38Cnt})</option>` +
           Array.from(storeOpts).sort().map((p) => `<option value="${esc(p)}"${p === curVal ? " selected" : ""}>${esc(p)} — ${esc(siteNameMap.get(p) || p)}</option>`).join("");
         $("stoInStore").innerHTML = optsHtml;
       }
@@ -11586,7 +11588,9 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
       stoInAll.forEach((sh) => {
         const [art, desc, frPl, toPl, qty, giDate, doSt, deliv] = sh;
         if (toPl !== "BI38" && toPl !== "BC38" && !scopeSaps.has(toPl)) return;
-        if (selStore !== "ALL" && toPl !== selStore) return;
+        if (selStore === "NO_BI38") {
+          if (toPl === "BI38") return;
+        } else if (selStore !== "ALL" && toPl !== selStore) return;
         if (selStatus !== "ALL" && doSt !== selStatus) return;
         if (selDate !== "ALL" && giDate !== selDate) return;
         const m = matByArt.get(art);
