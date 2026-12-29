@@ -4567,6 +4567,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
             <button id="btnRefreshActivity" type="button" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--secondary)] hover:bg-slate-200 dark:hover:bg-slate-700 text-[11px] font-semibold cursor-pointer">↻ Refresh Live</button>
+            <button id="btnActCaptureInactive" type="button" class="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-sm cursor-pointer">📸 Capture Belum Aktif</button>
             <button id="btnActShareWa" type="button" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-sm cursor-pointer">📲 Share WA (Belum Buka)</button>
           </div>
         </div>
@@ -19957,6 +19958,282 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
           window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank");
         }
       });
+      bindOnce("btnActCaptureInactive", "click", async () => {
+        const btn = $("btnActCaptureInactive");
+        const cap = window.__actCaptureData;
+        if (!cap || !cap.allAccounts) return;
+        const origTxt = btn ? btn.textContent : "";
+        if (btn) { btn.disabled = true; btn.textContent = "⏳ Rendering HD..."; }
+        try {
+          const scopeStore = cap.storeFilter && cap.storeFilter !== "ALL" ? cap.storeFilter : null;
+          const pool = scopeStore ? cap.allAccounts.filter((x) => x.sap === scopeStore) : cap.allAccounts;
+          const allSl = pool.filter((x) => x.role === "SL").sort((a, b) => a.storeName.localeCompare(b.storeName));
+          const allEro = pool.filter((x) => x.role === "ERO");
+          const inactSl = allSl.filter((x) => !x.isToday);
+          const inactEro = allEro.filter((x) => !x.isToday);
+
+          // Group EROs by store
+          const eroByStore = new Map();
+          allEro.forEach((x) => {
+            if (!eroByStore.has(x.sap)) eroByStore.set(x.sap, { sap: x.sap, name: x.storeName, tot: 0, inactive: [] });
+            const g = eroByStore.get(x.sap);
+            g.tot++;
+            if (!x.isToday) g.inactive.push(x);
+          });
+          const storeCards = [...eroByStore.values()]
+            .map((g) => {
+              g.inactive.sort((a, b) => (a.lastSeen - b.lastSeen) || a.name.localeCompare(b.name));
+              return g;
+            })
+            .sort((a, b) => a.name.localeCompare(b.name));
+          const activeStores100 = storeCards.filter((g) => g.inactive.length === 0);
+          const pendingStores = storeCards.filter((g) => g.inactive.length > 0);
+
+          // Canvas layout metrics (1500px logical @ 2x Retina = 3000px crisp PNG)
+          const W = 1500, DPR = 2, PAD = 34, COL_GAP = 22;
+          const COL_W = (W - PAD * 2 - COL_GAP) / 2;
+          const FONT = "Arial, Helvetica, sans-serif";
+          const HDR_H = 114;
+          const SL_HDR_H = 44;
+          const SL_ROW_H = 38;
+          const slRowsHalf = Math.ceil(inactSl.length / 2);
+          const SL_BODY_H = inactSl.length ? (slRowsHalf * SL_ROW_H + 18) : 52;
+          const ERO_SEC_HDR_H = 48;
+          const CARD_HDR_H = 40;
+          const ERO_ROW_H = 30;
+          const CARD_PAD_B = 12;
+
+          // Balance pending store cards into 2 columns (masonry)
+          const leftCards = [], rightCards = [];
+          let lh = 0, rh = 0;
+          pendingStores.forEach((g) => {
+            const ch = CARD_HDR_H + g.inactive.length * ERO_ROW_H + CARD_PAD_B;
+            if (lh <= rh) { leftCards.push({ g, h: ch }); lh += ch + 16; }
+            else { rightCards.push({ g, h: ch }); rh += ch + 16; }
+          });
+          const ERO_GRID_H = pendingStores.length ? Math.max(lh, rh) : 56;
+          const OK_NOTE_H = activeStores100.length ? 42 : 0;
+          const FOOTER_H = 48;
+          const H = HDR_H + 22 + SL_HDR_H + SL_BODY_H + 24 + ERO_SEC_HDR_H + ERO_GRID_H + OK_NOTE_H + FOOTER_H + 16;
+
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(W * DPR);
+          canvas.height = Math.round(H * DPR);
+          const ctx = canvas.getContext("2d");
+          ctx.scale(DPR, DPR);
+
+          const rrect = (x, y, w, h, r) => {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+          };
+          const trunc = (str, maxW) => {
+            let s = String(str || "");
+            if (ctx.measureText(s).width <= maxW) return s;
+            while (s.length > 1 && ctx.measureText(s + "…").width > maxW) s = s.slice(0, -1);
+            return s + "…";
+          };
+
+          // Background
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(0, 0, W, H);
+
+          // Top Dark Navy Banner
+          const grad = ctx.createLinearGradient(0, 0, W, HDR_H);
+          grad.addColorStop(0, "#0f172a");
+          grad.addColorStop(1, "#1e293b");
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, HDR_H);
+          ctx.fillStyle = "#f97316";
+          ctx.fillRect(0, HDR_H - 4, W, 4);
+
+          const nowD = new Date();
+          const mos = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+          const snapStr = `${String(nowD.getDate()).padStart(2, "0")} ${mos[nowD.getMonth()]} ${nowD.getFullYear()} · ${String(nowD.getHours()).padStart(2, "0")}:${String(nowD.getMinutes()).padStart(2, "0")}`;
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `800 24px ${FONT}`;
+          ctx.fillText("MONITORING AKSES DASHBOARD — BELUM AKTIF HARI INI", PAD, 46);
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = `600 14px ${FONT}`;
+          const scopeLbl = scopeStore ? `Filter Store: ${scopeStore}` : "Area TSH Ade Fajri (11 Store)";
+          ctx.fillText(`${scopeLbl}  ·  Snapshot: ${snapStr}  ·  Status: Belum Buka Hari Ini`, PAD, 76);
+
+          // Header KPI Pills (Right)
+          const drawHdrPill = (rx, label, valTxt, bg, fg) => {
+            const pw = 220, ph = 58, px = rx - pw, py = 26;
+            rrect(px, py, pw, ph, 12);
+            ctx.fillStyle = bg; ctx.fill();
+            ctx.fillStyle = "#cbd5e1"; ctx.font = `700 11px ${FONT}`;
+            ctx.fillText(label, px + 14, py + 22);
+            ctx.fillStyle = fg; ctx.font = `800 20px ${FONT}`;
+            ctx.fillText(valTxt, px + 14, py + 47);
+          };
+          drawHdrPill(W - PAD, "ERO BELUM AKTIF", `${inactEro.length} / ${allEro.length} ERO`, "rgba(244,63,94,0.18)", "#fda4af");
+          drawHdrPill(W - PAD - 234, "STORE LEADER BELUM AKTIF", `${inactSl.length} / ${allSl.length} SL`, "rgba(251,146,60,0.20)", "#fdba74");
+
+          // === SECTION 1: STORE LEADER ===
+          let y = HDR_H + 22;
+          rrect(PAD, y, W - PAD * 2, SL_HDR_H + SL_BODY_H, 14);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.5; ctx.stroke();
+
+          // Section 1 Header Bar
+          ctx.save();
+          rrect(PAD, y, W - PAD * 2, SL_HDR_H, 14);
+          ctx.fillStyle = "#eef2ff"; ctx.fill();
+          ctx.fillRect(PAD, y + SL_HDR_H - 12, W - PAD * 2, 12);
+          ctx.restore();
+          ctx.fillStyle = "#312e81"; ctx.font = `800 15px ${FONT}`;
+          ctx.fillText(`1. STORE LEADER — BELUM AKTIF HARI INI (${inactSl.length} dari ${allSl.length} Store)`, PAD + 16, y + 27);
+
+          y += SL_HDR_H + 8;
+          if (!inactSl.length) {
+            ctx.fillStyle = "#059669"; ctx.font = `700 14px ${FONT}`;
+            ctx.fillText("✓ Semua Store Leader sudah aktif membuka dashboard hari ini!", PAD + 18, y + 26);
+            y += SL_BODY_H - 8;
+          } else {
+            inactSl.forEach((sl, idx) => {
+              const col = idx < slRowsHalf ? 0 : 1;
+              const rowIdx = col === 0 ? idx : idx - slRowsHalf;
+              const cx = PAD + 14 + col * ((W - PAD * 2 - 28) / 2 + 8);
+              const cy = y + rowIdx * SL_ROW_H;
+              const cw = (W - PAD * 2 - 44) / 2;
+              if (rowIdx % 2 === 1) {
+                rrect(cx - 6, cy + 2, cw + 8, SL_ROW_H - 4, 6);
+                ctx.fillStyle = "#f8fafc"; ctx.fill();
+              }
+              ctx.fillStyle = "#64748b"; ctx.font = `700 12px ${FONT}`;
+              ctx.fillText(`${idx + 1}.`, cx + 2, cy + 23);
+              ctx.fillStyle = "#4338ca"; ctx.font = `800 12px ${FONT}`;
+              ctx.fillText(sl.sap, cx + 26, cy + 23);
+              ctx.fillStyle = "#0f172a"; ctx.font = `700 13px ${FONT}`;
+              ctx.fillText(trunc(`${sl.name} — ${sl.storeName}`, cw - 210), cx + 74, cy + 23);
+              const stTxt = sl.lastSeen ? `Last: ${_fmtAbsTime(sl.lastSeen)}` : "Belum pernah buka";
+              const stBg = sl.lastSeen ? "#fef3c7" : "#ffe4e6";
+              const stFg = sl.lastSeen ? "#b45309" : "#be123c";
+              const pillW = 136;
+              rrect(cx + cw - pillW, cy + 7, pillW, 24, 12);
+              ctx.fillStyle = stBg; ctx.fill();
+              ctx.fillStyle = stFg; ctx.font = `700 11px ${FONT}`;
+              ctx.textAlign = "center";
+              ctx.fillText(stTxt, cx + cw - pillW / 2, cy + 23);
+              ctx.textAlign = "left";
+            });
+            y += SL_BODY_H - 8;
+          }
+
+          // === SECTION 2: ERO BY STORE ===
+          y += 24;
+          ctx.fillStyle = "#0f172a"; ctx.font = `800 16px ${FONT}`;
+          ctx.fillText(`2. ERO — BELUM AKTIF HARI INI BY STORE (${inactEro.length} dari ${allEro.length} ERO · ${pendingStores.length} Store)`, PAD, y + 24);
+          ctx.fillStyle = "#64748b"; ctx.font = `600 12px ${FONT}`;
+          ctx.fillText("Dikelompokkan per toko untuk memudahkan follow-up Store Leader", PAD, y + 42);
+          y += ERO_SEC_HDR_H;
+
+          const drawStoreCard = (cx, cy, g, ch) => {
+            rrect(cx, cy, COL_W, ch, 12);
+            ctx.fillStyle = "#ffffff"; ctx.fill();
+            ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 1.5; ctx.stroke();
+
+            // Store header
+            ctx.save();
+            rrect(cx, cy, COL_W, CARD_HDR_H, 12);
+            ctx.fillStyle = "#fff7ed"; ctx.fill();
+            ctx.fillRect(cx, cy + CARD_HDR_H - 10, COL_W, 10);
+            ctx.restore();
+            ctx.strokeStyle = "#fed7aa"; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(cx, cy + CARD_HDR_H); ctx.lineTo(cx + COL_W, cy + CARD_HDR_H); ctx.stroke();
+
+            ctx.fillStyle = "#c2410c"; ctx.font = `800 13px ${FONT}`;
+            ctx.fillText(trunc(`${g.sap} · ${g.name}`, COL_W - 150), cx + 14, cy + 25);
+
+            // Badge count
+            const bTxt = `Belum ${g.inactive.length}/${g.tot}`;
+            const bW = 92;
+            rrect(cx + COL_W - bW - 12, cy + 8, bW, 24, 12);
+            ctx.fillStyle = "#e11d48"; ctx.fill();
+            ctx.fillStyle = "#ffffff"; ctx.font = `800 11px ${FONT}`;
+            ctx.textAlign = "center";
+            ctx.fillText(bTxt, cx + COL_W - bW / 2 - 12, cy + 24);
+            ctx.textAlign = "left";
+
+            // ERO rows
+            g.inactive.forEach((ero, ei) => {
+              const ry = cy + CARD_HDR_H + 4 + ei * ERO_ROW_H;
+              if (ei % 2 === 1) {
+                ctx.fillStyle = "#f8fafc";
+                ctx.fillRect(cx + 2, ry, COL_W - 4, ERO_ROW_H);
+              }
+              ctx.fillStyle = "#94a3b8"; ctx.font = `700 11.5px ${FONT}`;
+              ctx.fillText(`${ei + 1}.`, cx + 14, ry + 20);
+              ctx.fillStyle = "#0f172a"; ctx.font = `700 12.5px ${FONT}`;
+              ctx.fillText(trunc(ero.name, COL_W - 195), cx + 38, ry + 20);
+              const eSt = ero.lastSeen ? `Last: ${_fmtAbsTime(ero.lastSeen)}` : "Belum pernah";
+              ctx.fillStyle = ero.lastSeen ? "#b45309" : "#e11d48";
+              ctx.font = `700 11px ${FONT}`;
+              ctx.textAlign = "right";
+              ctx.fillText(eSt, cx + COL_W - 14, ry + 20);
+              ctx.textAlign = "left";
+            });
+          };
+
+          if (!pendingStores.length) {
+            rrect(PAD, y, W - PAD * 2, 48, 12);
+            ctx.fillStyle = "#ecfdf5"; ctx.fill();
+            ctx.fillStyle = "#047857"; ctx.font = `800 14px ${FONT}`;
+            ctx.fillText("✓ Luar biasa! Semua ERO di seluruh store sudah aktif membuka dashboard hari ini!", PAD + 18, y + 30);
+          } else {
+            let ly = y, ry = y;
+            leftCards.forEach(({ g, h }) => { drawStoreCard(PAD, ly, g, h); ly += h + 16; });
+            rightCards.forEach(({ g, h }) => { drawStoreCard(PAD + COL_W + COL_GAP, ry, g, h); ry += h + 16; });
+          }
+
+          y += ERO_GRID_H;
+          if (activeStores100.length) {
+            rrect(PAD, y + 2, W - PAD * 2, 34, 8);
+            ctx.fillStyle = "#ecfdf5"; ctx.fill();
+            ctx.fillStyle = "#047857"; ctx.font = `700 12px ${FONT}`;
+            ctx.fillText(trunc(`✓ 100% ERO Aktif Hari Ini: ${activeStores100.map((s) => `${s.sap} (${s.name})`).join(" · ")}`, W - PAD * 2 - 24), PAD + 12, y + 23);
+            y += OK_NOTE_H;
+          }
+
+          // Footer
+          ctx.fillStyle = "#64748b"; ctx.font = `600 11.5px ${FONT}`;
+          ctx.fillText("iBox Nasional Executive Dashboard · Area TSH Ade Fajri · https://adefc.github.io/iBox_Nasional/", PAD, H - 18);
+          ctx.textAlign = "right";
+          ctx.fillText("HD 2x Retina · Real-Time Firebase", W - PAD, H - 18);
+          ctx.textAlign = "left";
+
+          const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+          let copied = false;
+          if (blob && navigator.clipboard && typeof window.ClipboardItem !== "undefined") {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+              copied = true;
+            } catch (_) {}
+          }
+          if (copied) {
+            if (typeof window.showToast === "function") window.showToast("✓ Gambar HD Belum Aktif disalin ke clipboard — siap paste ke WA!");
+          } else if (blob) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `ibox_belum_aktif_${nowD.toISOString().slice(0, 10).replace(/-/g, "")}.png`;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            if (typeof window.showToast === "function") window.showToast("✓ Gambar HD Belum Aktif berhasil diunduh (PNG)");
+          }
+        } catch (err) {
+          console.error("Capture Belum Aktif error:", err);
+          if (typeof window.showToast === "function") window.showToast("Gagal membuat gambar capture");
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origTxt || "📸 Capture Belum Aktif"; }
+        }
+      });
       document.querySelectorAll("#actRoleSwitch .seg-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.arole === STATE.actRole);
         if (b.dataset.abound) return;
@@ -20012,6 +20289,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–28 Des 2026","novLabel":"1–3
           statusRank
         });
       });
+      window.__actCaptureData = { allAccounts, storeFilter: STATE.actStore || "ALL" };
 
       const roleScoped = STATE.actRole === "ALL" ? allAccounts : allAccounts.filter((x) => x.role === STATE.actRole);
       const totAcc = roleScoped.length;
