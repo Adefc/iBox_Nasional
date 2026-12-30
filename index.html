@@ -11515,7 +11515,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
     }, { limit: 25 });
 
     if ($("stoInBody")) {
-      if (!STATE.stoInSort) STATE.stoInSort = { key: "sto", dir: 1 };
+      if (!STATE.stoInSort) STATE.stoInSort = { key: "store", dir: 1 };
       if (!STATE.stoInStore) STATE.stoInStore = "ALL";
       if (!STATE.stoInStatus) STATE.stoInStatus = "GI";
       if ($("stoInStatus") && $("stoInStatus").value !== STATE.stoInStatus) $("stoInStatus").value = STATE.stoInStatus;
@@ -11607,7 +11607,11 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
       stoInRows.sort((a, b) => {
         if (si.key === "sto") return si.dir * String(a.sh.deliv || "").localeCompare(String(b.sh.deliv || "")) || ((a.r.dos ?? 999999) - (b.r.dos ?? 999999));
         if (si.key === "sku") return si.dir * String(a.r.desc || "").localeCompare(String(b.r.desc || ""));
-        if (si.key === "store") return si.dir * (String(a.sh.toPl || "").localeCompare(String(b.sh.toPl || "")) || String(a.sh.deliv || "").localeCompare(String(b.sh.deliv || "")));
+        if (si.key === "store") {
+          const na = siteNameMap.get(a.sh.toPl) || a.sh.toPl || "";
+          const nb = siteNameMap.get(b.sh.toPl) || b.sh.toPl || "";
+          return si.dir * na.localeCompare(nb) || String(a.sh.deliv || "").localeCompare(String(b.sh.deliv || "")) || ((a.r.dos ?? 999999) - (b.r.dos ?? 999999));
+        }
         if (si.key === "stk") return si.dir * (a.r.stk - b.r.stk);
         if (si.key === "qty") return si.dir * (a.sh.qty - b.sh.qty);
         if (si.key === "gi") return si.dir * (`${a.sh.giDate} ${a.sh.giTime}`).localeCompare(`${b.sh.giDate} ${b.sh.giTime}`);
@@ -11817,21 +11821,29 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
       if (!stoRenderRows.length) {
         $("stoInBody").innerHTML = `<tr><td colspan="9" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada pengiriman STO IN pada filter aktif.</td></tr>`;
       } else {
-        // Group & classify by No. STO with clean rowspan-merged STO metadata (no redundant banner rows)
+        // Group & classify by No. STO with clean rowspan-merged STO metadata
         const stoGroups = [];
         const stoGrpMap = new Map();
+        const storeTotals = new Map();
         stoRenderRows.forEach((item) => {
-          const gk = item.sh.deliv || "TANPA_STO";
+          const gk = `${item.sh.toPl || ""}::${item.sh.deliv || "TANPA_STO"}`;
           if (!stoGrpMap.has(gk)) {
-            const g = { key: gk, items: [], totQty: 0, first: item.sh };
+            const g = { key: item.sh.deliv || "TANPA_STO", toPl: item.sh.toPl || "", items: [], totQty: 0, first: item.sh };
             stoGrpMap.set(gk, g);
             stoGroups.push(g);
           }
           const g = stoGrpMap.get(gk);
           g.items.push(item);
           g.totQty += Number(item.sh.qty || 0);
+          if (!storeTotals.has(g.toPl)) storeTotals.set(g.toPl, { stos: new Set(), items: 0, qty: 0 });
+          const st = storeTotals.get(g.toPl);
+          if (item.sh.deliv) st.stos.add(item.sh.deliv);
+          st.items++;
+          st.qty += Number(item.sh.qty || 0);
         });
+        const showStoreBanner = si.key === "store";
         let runIdx = 0;
+        let lastStorePl = null;
         $("stoInBody").innerHTML = stoGroups.map((g, gi) => {
           const f = g.first;
           const n = g.items.length;
@@ -11839,9 +11851,28 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
           const stCls = isGr ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200";
           const grpBg = gi % 2 === 1 ? "bg-slate-50/70 dark:bg-slate-900/35" : "bg-[var(--card)]";
           const destName = siteNameMap.get(f.toPl) || "";
-          return g.items.map(({ r, sh }, ii) => {
+          let storeBannerHtml = "";
+          if (showStoreBanner && g.toPl !== lastStorePl) {
+            lastStorePl = g.toPl;
+            const stInfo = storeTotals.get(g.toPl) || { stos: new Set(), items: 0, qty: 0 };
+            storeBannerHtml = `
+              <tr class="bg-indigo-50/90 dark:bg-indigo-950/45 border-t-2 border-indigo-300 dark:border-indigo-500/60">
+                <td class="py-1.5 px-2 sticky-col-idx font-extrabold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950">🏪</td>
+                <td colspan="4" class="py-1.5 px-2 sticky-col-2 bg-indigo-50 dark:bg-indigo-950">
+                  <span class="font-extrabold text-[11.5px] text-indigo-900 dark:text-indigo-200">${esc(destName || g.toPl)}</span>
+                  <span class="ml-1.5 font-mono text-[10.5px] font-bold text-indigo-600 dark:text-indigo-300">(${esc(g.toPl)})</span>
+                </td>
+                <td class="py-1.5 px-2 text-right font-extrabold text-sky-700 whitespace-nowrap">${fNum(stInfo.qty)} pcs</td>
+                <td colspan="3" class="py-1.5 px-2 text-right whitespace-nowrap">
+                  <span class="pill text-[10px] font-extrabold bg-indigo-600 text-white">${stInfo.stos.size} No. STO</span>
+                  <span class="ml-1 text-[10.5px] font-semibold text-indigo-800 dark:text-indigo-200">${stInfo.items} item</span>
+                </td>
+              </tr>
+            `;
+          }
+          const rowsHtml = g.items.map(({ r, sh }, ii) => {
             runIdx++;
-            const topSep = (gi > 0 && ii === 0) ? "border-t-2 border-slate-300 dark:border-slate-600" : "";
+            const topSep = (!storeBannerHtml && gi > 0 && ii === 0) ? "border-t-2 border-slate-300 dark:border-slate-600" : "";
             return `
               <tr class="${grpBg} ${topSep} hover:bg-[var(--secondary)]/70">
                 <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)] ${grpBg}">${runIdx}</td>
@@ -11870,6 +11901,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
               </tr>
             `;
           }).join("");
+          return storeBannerHtml + rowsHtml;
         }).join("");
       }
     }
