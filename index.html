@@ -11816,7 +11816,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
       if (!stoRenderRows.length) {
         $("stoInBody").innerHTML = `<tr><td colspan="9" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada pengiriman STO IN pada filter aktif.</td></tr>`;
       } else {
-        // Group & classify by No. STO while preserving sorted order of first appearance
+        // Group & classify by No. STO with clean rowspan-merged STO metadata (no redundant banner rows)
         const stoGroups = [];
         const stoGrpMap = new Map();
         stoRenderRows.forEach((item) => {
@@ -11833,50 +11833,42 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
         let runIdx = 0;
         $("stoInBody").innerHTML = stoGroups.map((g, gi) => {
           const f = g.first;
+          const n = g.items.length;
           const isGr = f.doSt === "GR";
           const stCls = isGr ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200";
-          const destName = siteNameMap.get(f.toPl) || f.toPl;
-          const giStamp = `${f.giDate || "—"}${f.giTime ? ` · ${f.giTime}` : ""}`;
-          const grpHdr = `
-            <tr class="bg-slate-100/95 dark:bg-slate-800/80 border-t-2 border-indigo-200/80 dark:border-indigo-500/40">
-              <td class="py-1.5 px-2 sticky-col-idx font-extrabold text-indigo-700 dark:text-indigo-300 bg-slate-100 dark:bg-slate-800">📦</td>
-              <td class="py-1.5 px-2 sticky-col-2 bg-slate-100 dark:bg-slate-800">
-                <div class="font-extrabold text-[11.5px] text-indigo-800 dark:text-indigo-200 font-mono">STO ${esc(g.key === "TANPA_STO" ? "—" : g.key)}</div>
-                <div class="text-[10px] font-semibold text-slate-600 dark:text-slate-300">${g.items.length} SKU · Total ${fNum(g.totQty)} pcs</div>
-              </td>
-              <td colspan="2" class="py-1.5 px-2 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Grup #${gi + 1}</td>
-              <td class="py-1.5 px-2 whitespace-nowrap font-mono text-[11px] font-bold text-slate-800 dark:text-slate-100">${esc(f.frPl)} &rarr; ${esc(f.toPl)} <span class="font-sans font-normal text-[10px] text-slate-500">(${esc(destName)})</span></td>
-              <td class="py-1.5 px-2 text-right font-extrabold text-sky-700 whitespace-nowrap">${fNum(g.totQty)}</td>
-              <td class="py-1.5 px-2 text-right whitespace-nowrap font-mono text-[11px] font-bold text-slate-800 dark:text-slate-100">${esc(giStamp)}</td>
-              <td class="py-1.5 px-2 whitespace-nowrap font-mono text-[11px] font-extrabold text-indigo-700 dark:text-indigo-300">${esc(g.key === "TANPA_STO" ? "—" : g.key)}</td>
-              <td class="py-1.5 px-2 text-center whitespace-nowrap"><span class="pill text-[10px] border ${stCls}">${isGr ? "GR (Diterima)" : esc(f.doSt) + " (In Transit)"}</span></td>
-            </tr>
-          `;
-          const itemRows = g.items.map(({ r, sh }) => {
+          const grpBg = gi % 2 === 1 ? "bg-slate-50/70 dark:bg-slate-900/35" : "bg-[var(--card)]";
+          const destName = siteNameMap.get(f.toPl) || "";
+          return g.items.map(({ r, sh }, ii) => {
             runIdx++;
-            const rowIsGr = sh.doSt === "GR";
-            const rowStCls = rowIsGr ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-amber-50 text-amber-700 border-amber-200";
+            const topSep = (gi > 0 && ii === 0) ? "border-t-2 border-slate-300 dark:border-slate-600" : "";
             return `
-              <tr class="hover:bg-[var(--secondary)]">
-                <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${runIdx}</td>
-                <td class="py-1.5 px-2 sticky-col-2 min-w-[210px] pl-4">
-                  <div class="font-medium text-slate-900">${esc(r.desc)}</div>
+              <tr class="${grpBg} ${topSep} hover:bg-[var(--secondary)]/70">
+                <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)] ${grpBg}">${runIdx}</td>
+                <td class="py-1.5 px-2 sticky-col-2 min-w-[210px] ${grpBg}">
+                  <div class="font-medium text-slate-900 leading-snug">${esc(r.desc)}</div>
                   <div class="text-[10px] font-mono text-[var(--muted-foreground)]">${esc(r.art)} · ${esc(r.cat)}</div>
                 </td>
                 <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fNum(r.stk)}</td>
                 <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${dosCol(r.dos)}">${fDos(r.dos)}</td>
-                <td class="py-1.5 px-2 whitespace-nowrap font-mono text-[11px]"><div>${esc(sh.frPl)} &rarr; <strong>${esc(sh.toPl)}</strong></div>${siteNameMap.get(sh.toPl) ? `<div class="text-[10px] font-sans text-[var(--muted-foreground)]">${esc(siteNameMap.get(sh.toPl))}</div>` : ""}</td>
+                ${ii === 0 ? `<td rowspan="${n}" class="py-1.5 px-2 align-top whitespace-nowrap font-mono text-[11px] border-l border-[var(--border)]/50">
+                  <div>${esc(f.frPl)} &rarr; <strong>${esc(f.toPl)}</strong></div>
+                  ${destName ? `<div class="text-[10px] font-sans text-[var(--muted-foreground)]">${esc(destName)}</div>` : ""}
+                </td>` : ""}
                 <td class="py-1.5 px-2 text-right font-bold text-sky-700 whitespace-nowrap">${fNum(sh.qty)}</td>
-                <td class="py-1.5 px-2 text-right whitespace-nowrap font-mono">
-                  <div class="font-semibold text-slate-800">${esc(sh.giDate || "—")}</div>
-                  ${sh.giTime ? `<div class="text-[10px] font-bold text-indigo-600">🕒 ${esc(sh.giTime)}</div>` : ""}
+                ${ii === 0 ? `<td rowspan="${n}" class="py-1.5 px-2 align-top text-right whitespace-nowrap font-mono border-l border-[var(--border)]/50">
+                  <div class="font-semibold text-slate-800">${esc(f.giDate || "—")}</div>
+                  ${f.giTime ? `<div class="text-[10px] font-bold text-indigo-600">${esc(f.giTime)}</div>` : ""}
                 </td>
-                <td class="py-1.5 px-2 whitespace-nowrap font-mono text-[11px] text-slate-700">${esc(sh.deliv || "—")}</td>
-                <td class="py-1.5 px-2 text-center whitespace-nowrap"><span class="pill text-[10px] border ${rowStCls}">${rowIsGr ? "GR (Diterima)" : esc(sh.doSt) + " (In Transit)"}</span></td>
+                <td rowspan="${n}" class="py-1.5 px-2 align-top whitespace-nowrap font-mono text-[11px] border-l border-[var(--border)]/50">
+                  <div class="font-bold text-slate-800">${esc(g.key === "TANPA_STO" ? "—" : g.key)}</div>
+                  <div class="text-[10px] font-sans text-[var(--muted-foreground)]">${n} SKU · ${fNum(g.totQty)} pcs</div>
+                </td>
+                <td rowspan="${n}" class="py-1.5 px-2 align-top text-center whitespace-nowrap border-l border-[var(--border)]/50">
+                  <span class="pill text-[10px] border ${stCls}">${isGr ? "GR (Diterima)" : esc(f.doSt) + " (In Transit)"}</span>
+                </td>` : ""}
               </tr>
             `;
           }).join("");
-          return grpHdr + itemRows;
         }).join("");
       }
     }
