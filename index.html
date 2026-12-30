@@ -6953,10 +6953,35 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
       const gCatAgg = {};
       const makeCatBucket = () => {
         const o = {};
-        catKeys.forEach((k) => { o[k] = { cur: 0, curEst: 0, tgt: 0, nov: 0, wtwNum: 0, wtwDen: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 }; });
+        catKeys.forEach((k) => { o[k] = { cur: 0, qCur: 0, curEst: 0, tgt: 0, nov: 0, wtwNum: 0, wtwDen: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 }; });
         return o;
       };
-      catKeys.forEach((k) => { gCatAgg[k] = { cur: 0, curEst: 0, tgt: 0, nov: 0, wtwNum: 0, wtwDen: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 }; });
+      catKeys.forEach((k) => { gCatAgg[k] = { cur: 0, qCur: 0, curEst: 0, tgt: 0, nov: 0, wtwNum: 0, wtwDen: 0, l3m: 0, dec25: 0, ytd26: 0, ytd25: 0 }; });
+      const fmtCatArSob = (k, val, qty, base) => {
+        let ar = null, arDec = 1, arCol = "var(--foreground)";
+        if (k === "ACC") {
+          ar = base.dev3Q > 0 ? (qty / base.dev3Q) : null;
+          arDec = 0;
+          if (ar != null) arCol = stdCol(ar, STD.accAr);
+        } else if (k === "BOLT") {
+          ar = base.dev4Q > 0 ? (qty / base.dev4Q) : null;
+          if (ar != null) arCol = ar >= 0.30 ? "var(--success)" : "var(--foreground)";
+        } else if (k === "OP" || k === "OP_ISAT" || k === "OP_XL" || k === "OP_TSEL" || k === "AIRPODS" || k === "WATCH") {
+          ar = base.ipQ > 0 ? (qty / base.ipQ) : null;
+          if (k === "OP" && ar != null) arCol = ar >= 0.30 ? "var(--success)" : "var(--foreground)";
+        }
+        let sob = null, sobCol = "var(--foreground)";
+        if (k === "ACC") {
+          sob = base.dev3Val > 0 ? (val / base.dev3Val) : null;
+          if (sob != null) sobCol = stdCol(sob, STD.accSob);
+        } else {
+          sob = base.totSales > 0 ? (val / base.totSales) : null;
+        }
+        return {
+          arHtml: `<td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${ar != null ? arCol : "var(--muted-foreground)"}">${ar != null ? fPct(ar, arDec) : "—"}</td>`,
+          sobHtml: `<td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${sob != null ? sobCol : "var(--muted-foreground)"}">${sob != null ? fPct(sob, 1) : "—"}</td>`
+        };
+      };
 
       const tshGroups = new Map();
       const storeRowsHtml = [];
@@ -7011,12 +7036,15 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
             tg.agg.ytd25 += tot.ytd25 || 0;
           }
         }
+        const stPilMap = {};
         if (hs) {
           catKeys.forEach((k) => {
             const def = REG4_PIL_DEFS.find((d) => d.key === k);
             const c = computeStorePilRow(hs, s, def, isWt);
+            stPilMap[k] = c;
             const addTo = (ga) => {
               ga.cur += c.dec || c.nov || 0;
+              ga.qCur += c.qCurMtd || 0;
               ga.curEst += c.curEst || 0;
               ga.tgt += catTgtFor(s, k);
               ga.nov += c.nov || 0;
@@ -7036,20 +7064,31 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
         }
         if (!isTshMode) {
           const isExp = STATE.ovCatExpanded.has(s.sap);
+          const stBase = {
+            totSales: mtd,
+            ipQ: (stPilMap.IPHONE && stPilMap.IPHONE.qCurMtd) || 0,
+            dev3Q: ((stPilMap.IPHONE && stPilMap.IPHONE.qCurMtd) || 0) + ((stPilMap.IPAD && stPilMap.IPAD.qCurMtd) || 0) + ((stPilMap.MAC && stPilMap.MAC.qCurMtd) || 0),
+            dev4Q: ((stPilMap.IPHONE && stPilMap.IPHONE.qCurMtd) || 0) + ((stPilMap.IPAD && stPilMap.IPAD.qCurMtd) || 0) + ((stPilMap.MAC && stPilMap.MAC.qCurMtd) || 0) + ((stPilMap.WATCH && stPilMap.WATCH.qCurMtd) || 0),
+            dev3Val: ((stPilMap.IPHONE && (stPilMap.IPHONE.dec || stPilMap.IPHONE.nov)) || 0) + ((stPilMap.IPAD && (stPilMap.IPAD.dec || stPilMap.IPAD.nov)) || 0) + ((stPilMap.MAC && (stPilMap.MAC.dec || stPilMap.MAC.nov)) || 0)
+          };
           const childRows = isExp ? (hs ? catKeys.map((k) => {
             const def = REG4_PIL_DEFS.find((d) => d.key === k);
-            const c = computeStorePilRow(hs, s, def, isWt);
+            const c = stPilMap[k] || computeStorePilRow(hs, s, def, isWt);
+            const cVal = c.dec || c.nov || 0;
             const cTgt = catTgtFor(s, k);
             const cAch = cTgt > 0 ? (c.curEst / cTgt) : null;
             const cL3m = c.l3m > 0 ? ((c.curEst / c.l3m) - 1) : null;
             const cLbl = def.lbl || def.label || def.name || def.title || k;
+            const { arHtml, sobHtml } = fmtCatArSob(k, cVal, c.qCurMtd || 0, stBase);
             return `
               <tr class="bg-orange-50/40 hover:bg-orange-50/70 tabular-nums text-[11px]">
                 <td class="py-1 px-2 sticky-col-idx text-orange-500">↳</td>
                 <td class="py-1 px-2 sticky-col-2 pl-4 font-semibold text-slate-800">${esc(cLbl)}</td>
-                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap">${fCur(c.dec || c.nov || 0)}</td>
+                <td class="py-1 px-2 text-right font-semibold whitespace-nowrap">${fCur(cVal)}</td>
                 <td class="py-1 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${cTgt > 0 ? fCur(cTgt) : "—"}</td>
                 <td class="py-1 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(cAch || 0, cAch != null)}">${cAch != null ? fPct(cAch, 0) : "—"}</td>
+                ${arHtml}
+                ${sobHtml}
                 <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.mom)}">${c.mom == null ? "—" : fSignedPct(c.mom)}</td>
                 <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.wtw)}">${c.wtw == null ? "—" : fSignedPct(c.wtw)}</td>
                 <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cL3m)}">${cL3m == null ? "—" : fSignedPct(cL3m)}</td>
@@ -7057,7 +7096,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
                 <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(c.ytdYoy)}">${c.ytdYoy == null ? "—" : fSignedPct(c.ytdYoy)}</td>
               </tr>
             `;
-          }).join("") : `<tr><td colspan="10" class="py-2 px-4 text-[11px] text-[var(--muted-foreground)]">Data historis kategori belum tersedia untuk toko ini</td></tr>`) : "";
+          }).join("") : `<tr><td colspan="12" class="py-2 px-4 text-[11px] text-[var(--muted-foreground)]">Data historis kategori belum tersedia untuk toko ini</td></tr>`) : "";
           storeRowsHtml.push(`
             <tr data-cat-store="${esc(s.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums" title="Klik untuk expand/collapse pencapaian by Category">
               <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
@@ -7068,6 +7107,8 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
               <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fCur(mtd)}</td>
               <td class="py-1.5 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${tgt > 0 ? fCur(tgt) : "—"}</td>
               <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(ach, tgt > 0)}">${tgt > 0 ? fPct(ach, 0) : "—"}</td>
+              <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">—</td>
+              <td class="py-1.5 px-2 text-right font-semibold text-slate-700 whitespace-nowrap">${mtd > 0 ? "100.0%" : "—"}</td>
               <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(mom)}">${mom == null ? "—" : fSignedPct(mom)}</td>
               <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(wtw)}">${wtw == null ? "—" : fSignedPct(wtw)}</td>
               <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(l3m)}">${l3m == null ? "—" : fSignedPct(l3m)}</td>
@@ -7079,31 +7120,43 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
         }
       });
 
-      const renderCatBucketRows = (bucket) => catKeys.map((k) => {
-        const def = REG4_PIL_DEFS.find((d) => d.key === k);
-        const ga = bucket[k];
-        const cAch = ga.tgt > 0 ? (ga.curEst / ga.tgt) : null;
-        const cMom = ga.nov > 0 ? ((ga.curEst / ga.nov) - 1) : null;
-        const cWtw = ga.wtwDen > 0 ? (ga.wtwNum / ga.wtwDen) : null;
-        const cL3m = ga.l3m > 0 ? ((ga.curEst / ga.l3m) - 1) : null;
-        const cYoy = ga.dec25 > 0 ? ((ga.curEst / ga.dec25) - 1) : null;
-        const cYtd = ga.ytd25 > 0 ? ((ga.ytd26 / ga.ytd25) - 1) : null;
-        const cLbl = def.lbl || def.label || def.name || def.title || k;
-        return `
-          <tr class="bg-orange-50/40 hover:bg-orange-50/70 tabular-nums text-[11px]">
-            <td class="py-1 px-2 sticky-col-idx text-orange-500">↳</td>
-            <td class="py-1 px-2 sticky-col-2 pl-4 font-semibold text-slate-800">${esc(cLbl)}</td>
-            <td class="py-1 px-2 text-right font-semibold whitespace-nowrap">${fCur(ga.cur)}</td>
-            <td class="py-1 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${ga.tgt > 0 ? fCur(ga.tgt) : "—"}</td>
-            <td class="py-1 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(cAch || 0, cAch != null)}">${cAch != null ? fPct(cAch, 0) : "—"}</td>
-            <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cMom)}">${cMom == null ? "—" : fSignedPct(cMom)}</td>
-            <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cWtw)}">${cWtw == null ? "—" : fSignedPct(cWtw)}</td>
-            <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cL3m)}">${cL3m == null ? "—" : fSignedPct(cL3m)}</td>
-            <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cYoy)}">${cYoy == null ? "—" : fSignedPct(cYoy)}</td>
-            <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cYtd)}">${cYtd == null ? "—" : fSignedPct(cYtd)}</td>
-          </tr>
-        `;
-      }).join("");
+      const renderCatBucketRows = (bucket, totSales) => {
+        const bBase = {
+          totSales,
+          ipQ: (bucket.IPHONE && bucket.IPHONE.qCur) || 0,
+          dev3Q: ((bucket.IPHONE && bucket.IPHONE.qCur) || 0) + ((bucket.IPAD && bucket.IPAD.qCur) || 0) + ((bucket.MAC && bucket.MAC.qCur) || 0),
+          dev4Q: ((bucket.IPHONE && bucket.IPHONE.qCur) || 0) + ((bucket.IPAD && bucket.IPAD.qCur) || 0) + ((bucket.MAC && bucket.MAC.qCur) || 0) + ((bucket.WATCH && bucket.WATCH.qCur) || 0),
+          dev3Val: ((bucket.IPHONE && bucket.IPHONE.cur) || 0) + ((bucket.IPAD && bucket.IPAD.cur) || 0) + ((bucket.MAC && bucket.MAC.cur) || 0)
+        };
+        return catKeys.map((k) => {
+          const def = REG4_PIL_DEFS.find((d) => d.key === k);
+          const ga = bucket[k];
+          const cAch = ga.tgt > 0 ? (ga.curEst / ga.tgt) : null;
+          const cMom = ga.nov > 0 ? ((ga.curEst / ga.nov) - 1) : null;
+          const cWtw = ga.wtwDen > 0 ? (ga.wtwNum / ga.wtwDen) : null;
+          const cL3m = ga.l3m > 0 ? ((ga.curEst / ga.l3m) - 1) : null;
+          const cYoy = ga.dec25 > 0 ? ((ga.curEst / ga.dec25) - 1) : null;
+          const cYtd = ga.ytd25 > 0 ? ((ga.ytd26 / ga.ytd25) - 1) : null;
+          const cLbl = def.lbl || def.label || def.name || def.title || k;
+          const { arHtml, sobHtml } = fmtCatArSob(k, ga.cur || 0, ga.qCur || 0, bBase);
+          return `
+            <tr class="bg-orange-50/40 hover:bg-orange-50/70 tabular-nums text-[11px]">
+              <td class="py-1 px-2 sticky-col-idx text-orange-500">↳</td>
+              <td class="py-1 px-2 sticky-col-2 pl-4 font-semibold text-slate-800">${esc(cLbl)}</td>
+              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap">${fCur(ga.cur)}</td>
+              <td class="py-1 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">${ga.tgt > 0 ? fCur(ga.tgt) : "—"}</td>
+              <td class="py-1 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(cAch || 0, cAch != null)}">${cAch != null ? fPct(cAch, 0) : "—"}</td>
+              ${arHtml}
+              ${sobHtml}
+              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cMom)}">${cMom == null ? "—" : fSignedPct(cMom)}</td>
+              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cWtw)}">${cWtw == null ? "—" : fSignedPct(cWtw)}</td>
+              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cL3m)}">${cL3m == null ? "—" : fSignedPct(cL3m)}</td>
+              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cYoy)}">${cYoy == null ? "—" : fSignedPct(cYoy)}</td>
+              <td class="py-1 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(cYtd)}">${cYtd == null ? "—" : fSignedPct(cYtd)}</td>
+            </tr>
+          `;
+        }).join("");
+      };
 
       const rowsHtml = isTshMode
         ? [...tshGroups.values()].sort((a, b) => b.mtd - a.mtd).map((tg, idx) => {
@@ -7117,7 +7170,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
             const ytdYoy = tg.agg.ytd25 > 0 ? ((tg.agg.ytd26 / tg.agg.ytd25) - 1) : null;
             const expKey = `TSH::${tg.tsh}`;
             const isExp = STATE.ovCatExpanded.has(expKey);
-            const childRows = isExp ? (tg.hasHist ? renderCatBucketRows(tg.cats) : `<tr><td colspan="10" class="py-2 px-4 text-[11px] text-[var(--muted-foreground)]">Data historis kategori belum tersedia untuk TSH ini</td></tr>`) : "";
+            const childRows = isExp ? (tg.hasHist ? renderCatBucketRows(tg.cats, tg.mtd) : `<tr><td colspan="12" class="py-2 px-4 text-[11px] text-[var(--muted-foreground)]">Data historis kategori belum tersedia untuk TSH ini</td></tr>`) : "";
             return `
               <tr data-cat-store="${esc(expKey)}" class="hover:bg-[var(--secondary)] cursor-pointer tabular-nums" title="Klik untuk expand/collapse pencapaian TSH by Category">
                 <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${idx + 1}</td>
@@ -7128,6 +7181,8 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
                 <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap">${fCur(tg.mtd)}</td>
                 <td class="py-1.5 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${tg.tgt > 0 ? fCur(tg.tgt) : "—"}</td>
                 <td class="py-1.5 px-2 text-right font-bold whitespace-nowrap" style="color:${achCol(ach, tg.tgt > 0)}">${tg.tgt > 0 ? fPct(ach, 0) : "—"}</td>
+                <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">—</td>
+                <td class="py-1.5 px-2 text-right font-semibold text-slate-700 whitespace-nowrap">${tg.mtd > 0 ? "100.0%" : "—"}</td>
                 <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(mom)}">${mom == null ? "—" : fSignedPct(mom)}</td>
                 <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(wtw)}">${wtw == null ? "—" : fSignedPct(wtw)}</td>
                 <td class="py-1.5 px-2 text-right font-semibold whitespace-nowrap" style="color:${signedCol(l3m)}">${l3m == null ? "—" : fSignedPct(l3m)}</td>
@@ -7147,13 +7202,13 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
       const gYoy = gAgg.dec25 > 0 ? ((gAgg.curEst / gAgg.dec25) - 1) : null;
       const gYtdYoy = gAgg.ytd25 > 0 ? ((gAgg.ytd26 / gAgg.ytd25) - 1) : null;
       const gIsExp = STATE.ovCatExpanded.has("__TOTAL__");
-      const gChildRows = gIsExp ? renderCatBucketRows(gCatAgg) : "";
-      const totRow = `<tr data-cat-store="__TOTAL__" class="row-total tabular-nums font-bold cursor-pointer" title="Klik untuk expand/collapse Total Area by Category"><td class="py-2 px-2 sticky-col-idx">Σ</td><td class="py-2 px-2 sticky-col-2 min-w-[220px]">${gIsExp ? "▾" : "▸"} TOTAL AREA (${isTshMode ? `${tshGroups.size} TSH · ${filtered.length} toko` : `${filtered.length} toko`})<div class="text-[10px] font-normal text-orange-600">${gIsExp ? "Klik untuk tutup" : "Klik untuk detail by Category"}</div></td><td class="py-2 px-2 text-right whitespace-nowrap">${fCur(gMtd)}</td><td class="py-2 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${gTgt > 0 ? fCur(gTgt) : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${achCol(gAch, gTgt > 0)}">${gTgt > 0 ? fPct(gAch, 0) : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gMom)}">${gMom == null ? "—" : fSignedPct(gMom)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gWtw)}">${gWtw == null ? "—" : fSignedPct(gWtw)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gL3m)}">${gL3m == null ? "—" : fSignedPct(gL3m)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYoy)}">${gYoy == null ? "—" : fSignedPct(gYoy)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYtdYoy)}">${gYtdYoy == null ? "—" : fSignedPct(gYtdYoy)}</td></tr>${gChildRows}`;
+      const gChildRows = gIsExp ? renderCatBucketRows(gCatAgg, gMtd) : "";
+      const totRow = `<tr data-cat-store="__TOTAL__" class="row-total tabular-nums font-bold cursor-pointer" title="Klik untuk expand/collapse Total Area by Category"><td class="py-2 px-2 sticky-col-idx">Σ</td><td class="py-2 px-2 sticky-col-2 min-w-[220px]">${gIsExp ? "▾" : "▸"} TOTAL AREA (${isTshMode ? `${tshGroups.size} TSH · ${filtered.length} toko` : `${filtered.length} toko`})<div class="text-[10px] font-normal text-orange-600">${gIsExp ? "Klik untuk tutup" : "Klik untuk detail by Category"}</div></td><td class="py-2 px-2 text-right whitespace-nowrap">${fCur(gMtd)}</td><td class="py-2 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${gTgt > 0 ? fCur(gTgt) : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${achCol(gAch, gTgt > 0)}">${gTgt > 0 ? fPct(gAch, 0) : "—"}</td><td class="py-2 px-2 text-right text-[var(--muted-foreground)] whitespace-nowrap">—</td><td class="py-2 px-2 text-right whitespace-nowrap">${gMtd > 0 ? "100.0%" : "—"}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gMom)}">${gMom == null ? "—" : fSignedPct(gMom)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gWtw)}">${gWtw == null ? "—" : fSignedPct(gWtw)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gL3m)}">${gL3m == null ? "—" : fSignedPct(gL3m)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYoy)}">${gYoy == null ? "—" : fSignedPct(gYoy)}</td><td class="py-2 px-2 text-right whitespace-nowrap" style="color:${signedCol(gYtdYoy)}">${gYtdYoy == null ? "—" : fSignedPct(gYtdYoy)}</td></tr>${gChildRows}`;
       $("ovCatStoreBox").innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Pencapaian by ${isTshMode ? "TSH" : "Store"} &amp; Category (${useDecMtd ? `${Mb.decLabel || "1–28 Des"} MTD` : pLabel()})</h2>
-            <p class="text-[11px] text-[var(--muted-foreground)]">Klik baris ${isTshMode ? "TSH" : "toko"} untuk melihat breakdown pencapaian by Category (iPhone, iPad, Mac, Watch, ACC, Bolttech, Operator)</p>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Klik baris ${isTshMode ? "TSH" : "toko"} untuk melihat breakdown pencapaian, AR% &amp; SOB% by Category (iPhone, iPad, Mac, AirPods, Watch, ACC, Bolttech, Operator)</p>
           </div>
           <button type="button" class="btn-fs">⛶ Fullscreen</button>
         </div>
@@ -7166,6 +7221,8 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
                 <th class="py-2 px-2 text-right whitespace-nowrap">Sales MTD</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Target</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">Est. Achv%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">AR%</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">SOB%</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">MoM%</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">WtW%</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap">L3M%</th>
