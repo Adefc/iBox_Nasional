@@ -3644,9 +3644,9 @@
               <option value="ALL">Semua Store &amp; Gudang</option>
             </select>
             <select id="stoInStatus" class="ctrl ctrl-sm">
-              <option value="ALL">Semua Status</option>
-              <option value="GI">GI (In Transit)</option>
+              <option value="GI" selected>GI (In Transit)</option>
               <option value="GR">GR (Diterima)</option>
+              <option value="ALL">Semua Status</option>
             </select>
             <button type="button" class="btn-fs">⛶ Fullscreen</button>
             <select id="stoInDate" class="ctrl ctrl-sm">
@@ -11517,7 +11517,8 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–29 Des 2026","novLabel":"1–3
     if ($("stoInBody")) {
       if (!STATE.stoInSort) STATE.stoInSort = { key: "sto", dir: 1 };
       if (!STATE.stoInStore) STATE.stoInStore = "ALL";
-      if (!STATE.stoInStatus) STATE.stoInStatus = "ALL";
+      if (!STATE.stoInStatus) STATE.stoInStatus = "GI";
+      if ($("stoInStatus") && $("stoInStatus").value !== STATE.stoInStatus) $("stoInStatus").value = STATE.stoInStatus;
       if (!STATE.stoInDate) STATE.stoInDate = "ALL";
       if ($("stoInSearch") && !$("stoInSearch").dataset.bound) {
         $("stoInSearch").dataset.bound = "1";
