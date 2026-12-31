@@ -11736,7 +11736,9 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
         const refMs = new Date(refDtStr + "T00:00:00").getTime();
         const stuckAllScope = [];
         stoInAll.forEach((sh) => {
-          const [art, desc, frPl, toPl, qty, giDate, doSt, deliv] = sh;
+          const [art, desc, frPl, toPl, qty, stoDt, doSt, deliv, giDtRaw, , , giTimeRaw] = sh;
+          const giDate = giDtRaw || stoDt;
+          const giTime = giTimeRaw || "";
           if (doSt !== "GI" || !giDate) return;
           if (String(frPl || "").trim().toUpperCase() !== "BI38") return;
           if (!scopeSaps.has(toPl)) return;
@@ -11748,7 +11750,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
             stuckAllScope.push({
               art, desc: (m && m.desc) || desc || art, frPl, toPl,
               toName: (siteNameMap.get(toPl) || toPl).replace(/^IBOX\s+/i, ""),
-              qty: Number(qty || 0), giDate, deliv: deliv || "", ageDays
+              qty: Number(qty || 0), giDate, giTime, deliv: deliv || "", ageDays
             });
           }
         });
@@ -11804,7 +11806,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
                   <div class="rounded-lg border border-rose-200/80 dark:border-rose-500/30 bg-white/90 dark:bg-slate-900/75 px-2.5 py-1.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
                       <div class="font-semibold text-[11px] truncate text-slate-900 dark:text-slate-100">${idx + 1}. ${esc(x.desc)}</div>
-                      <div class="text-[10px] text-[var(--muted-foreground)] truncate">BI38 &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}${x.deliv ? ` · <strong>STO ${esc(x.deliv)}</strong>` : ""}</div>
+                      <div class="text-[10px] text-[var(--muted-foreground)] truncate">BI38 &rarr; <strong>${esc(x.toName)}</strong> · ${fNum(x.qty)} u · GI ${esc(x.giDate)}${x.giTime ? ` <strong class="text-slate-700 dark:text-slate-200">${esc(x.giTime)}</strong>` : ""}${x.deliv ? ` · <strong>STO ${esc(x.deliv)}</strong>` : ""}</div>
                     </div>
                     <span class="shrink-0 px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold whitespace-nowrap">${x.ageDays}h</span>
                   </div>
@@ -11843,76 +11845,101 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
                 const fg = isDark ? "#f8fafc" : "#0f172a";
                 const mut = isDark ? "#94a3b8" : "#64748b";
                 const bdr = isDark ? "#334155" : "#e2e8f0";
-                const W = 940;
+                const W = 980;
+                const PAGE_SIZE = 20;
+                const totalPages = Math.max(1, Math.ceil(stuckList.length / PAGE_SIZE));
+                const ts = Date.now();
                 sandbox = document.createElement("div");
                 sandbox.style.cssText = `position:fixed;left:-12000px;top:0;width:${W}px;z-index:-1;pointer-events:none;background:${bg};`;
-                const sheet = document.createElement("div");
-                sheet.style.cssText = `width:${W}px;box-sizing:border-box;background:${bg};color:${fg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:22px 24px;`;
-                sheet.innerHTML = `
-                  <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #e11d48;padding-bottom:10px;margin-bottom:12px;">
-                    <div>
-                      <div style="font-size:18px;font-weight:900;">🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR)</div>
-                      <div style="font-size:11.5px;color:${mut};margin-top:3px;">Scope: ${esc(filterStoreLbl)} · Per ${esc(refDtStr)} · Diurutkan per Store &amp; No. STO</div>
-                    </div>
-                    <div style="font-size:11.5px;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe4e6;color:#be123c;">${totStuckSto} STO · ${stuckList.length} Item · ${fNum(totStuckQty)} Unit</div>
-                  </div>
-                  <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
-                    <thead>
-                      <tr style="background:${isDark ? "#1e293b" : "#fff1f2"};border-bottom:1px solid ${bdr};color:${mut};text-align:left;">
-                        <th style="padding:7px 8px;">#</th>
-                        <th style="padding:7px 8px;">Store Tujuan</th>
-                        <th style="padding:7px 8px;">No. DO / STO</th>
-                        <th style="padding:7px 8px;">Material / SKU</th>
-                        <th style="padding:7px 8px;text-align:right;">Qty</th>
-                        <th style="padding:7px 8px;text-align:right;">Tanggal GI</th>
-                        <th style="padding:7px 8px;text-align:center;">Umur</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${stuckList.map((x, idx) => {
-                        const prevSto = idx > 0 ? stuckList[idx - 1].deliv : x.deliv;
-                        const topBdr = idx > 0 && x.deliv !== prevSto ? `border-top:2px solid #fda4af;` : "";
-                        return `
-                        <tr style="border-bottom:1px solid ${bdr};${topBdr}">
-                          <td style="padding:6px 8px;color:${mut};">${idx + 1}</td>
-                          <td style="padding:6px 8px;font-weight:700;">${esc(x.toName)}</td>
-                          <td style="padding:6px 8px;font-family:monospace;font-weight:700;color:#4f46e5;">${esc(x.deliv || "—")}</td>
-                          <td style="padding:6px 8px;">${esc(x.desc)}</td>
-                          <td style="padding:6px 8px;text-align:right;font-weight:800;color:#0284c7;">${fNum(x.qty)}</td>
-                          <td style="padding:6px 8px;text-align:right;font-family:monospace;">${esc(x.giDate)}</td>
-                          <td style="padding:6px 8px;text-align:center;font-weight:800;color:#e11d48;">${x.ageDays}h</td>
-                        </tr>`;
-                      }).join("") || `<tr><td colspan="7" style="padding:14px;text-align:center;color:#059669;font-weight:700;">Tidak ada STO IN BI38 nyangkut (&gt; 2 hari) untuk filter ini.</td></tr>`}
-                    </tbody>
-                  </table>
-                `;
-                sandbox.appendChild(sheet);
                 document.documentElement.appendChild(sandbox);
-                await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-                const blob = await window.htmlToImage.toBlob(sheet, {
-                  pixelRatio: 2.2,
-                  backgroundColor: bg,
-                  width: W,
-                  height: Math.ceil(sheet.scrollHeight),
-                  style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
-                });
                 let copied = false;
-                if (navigator.clipboard && window.ClipboardItem) {
-                  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
+                for (let p = 0; p < totalPages; p++) {
+                  const sIdx = p * PAGE_SIZE;
+                  const pageList = stuckList.slice(sIdx, sIdx + PAGE_SIZE);
+                  const eIdx = sIdx + pageList.length;
+                  if (totalPages > 1) btnCapStuck.textContent = `⏳ Hal ${p + 1}/${totalPages}...`;
+                  sandbox.innerHTML = "";
+                  const sheet = document.createElement("div");
+                  sheet.style.cssText = `width:${W}px;box-sizing:border-box;background:${bg};color:${fg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;padding:22px 24px;`;
+                  const pageSub = totalPages > 1 ? ` · Hal ${p + 1}/${totalPages} (Baris ${sIdx + 1}–${eIdx} dari ${stuckList.length})` : "";
+                  sheet.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #e11d48;padding-bottom:10px;margin-bottom:12px;">
+                      <div>
+                        <div style="font-size:18px;font-weight:900;">🚨 Alert STO IN Nyangkut (BI38 &rarr; Store · GI &gt; 2 Hari Belum GR)</div>
+                        <div style="font-size:11.5px;color:${mut};margin-top:3px;">Scope: ${esc(filterStoreLbl)} · Per ${esc(refDtStr)} · Diurutkan per Store &amp; No. STO${esc(pageSub)}</div>
+                      </div>
+                      <div style="font-size:11.5px;font-weight:800;padding:4px 12px;border-radius:999px;background:#ffe4e6;color:#be123c;">${totalPages > 1 ? `Hal ${p + 1}/${totalPages} · ` : ""}${totStuckSto} STO · ${stuckList.length} Item · ${fNum(totStuckQty)} Unit</div>
+                    </div>
+                    <table style="width:100%;border-collapse:collapse;font-size:11.5px;">
+                      <thead>
+                        <tr style="background:${isDark ? "#1e293b" : "#fff1f2"};border-bottom:1px solid ${bdr};color:${mut};text-align:left;">
+                          <th style="padding:7px 8px;">#</th>
+                          <th style="padding:7px 8px;">Store Tujuan</th>
+                          <th style="padding:7px 8px;">No. DO / STO</th>
+                          <th style="padding:7px 8px;">Material / SKU</th>
+                          <th style="padding:7px 8px;text-align:right;">Qty</th>
+                          <th style="padding:7px 8px;text-align:right;white-space:nowrap;">Tanggal &amp; Jam GI</th>
+                          <th style="padding:7px 8px;text-align:center;">Umur</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${pageList.map((x, idx) => {
+                          const prevSto = idx > 0 ? pageList[idx - 1].deliv : x.deliv;
+                          const topBdr = idx > 0 && x.deliv !== prevSto ? `border-top:2px solid #fda4af;` : "";
+                          return `
+                          <tr style="border-bottom:1px solid ${bdr};${topBdr}">
+                            <td style="padding:6px 8px;color:${mut};">${sIdx + idx + 1}</td>
+                            <td style="padding:6px 8px;font-weight:700;">${esc(x.toName)}</td>
+                            <td style="padding:6px 8px;font-family:monospace;font-weight:700;color:#4f46e5;">${esc(x.deliv || "—")}</td>
+                            <td style="padding:6px 8px;">${esc(x.desc)}</td>
+                            <td style="padding:6px 8px;text-align:right;font-weight:800;color:#0284c7;">${fNum(x.qty)}</td>
+                            <td style="padding:6px 8px;text-align:right;font-family:monospace;white-space:nowrap;">${esc(x.giDate)}${x.giTime ? ` <span style="font-weight:800;color:#0f172a;">· ${esc(x.giTime)}</span>` : ""}</td>
+                            <td style="padding:6px 8px;text-align:center;font-weight:800;color:#e11d48;">${x.ageDays}h</td>
+                          </tr>`;
+                        }).join("") || `<tr><td colspan="7" style="padding:14px;text-align:center;color:#059669;font-weight:700;">Tidak ada STO IN BI38 nyangkut (&gt; 2 hari) untuk filter ini.</td></tr>`}
+                      </tbody>
+                    </table>
+                  `;
+                  sandbox.appendChild(sheet);
+                  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+                  const blob = await window.htmlToImage.toBlob(sheet, {
+                    pixelRatio: 2.2,
+                    backgroundColor: bg,
+                    width: W,
+                    height: Math.ceil(sheet.scrollHeight),
+                    style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
+                  });
+                  if (totalPages === 1) {
+                    if (navigator.clipboard && window.ClipboardItem) {
+                      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (_) {}
+                    }
+                    if (!copied) {
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `ibox_stoin_nyangkut_${ts}.png`;
+                      document.body.appendChild(a);
+                      a.click();
+                      a.remove();
+                      setTimeout(() => URL.revokeObjectURL(url), 4000);
+                    }
+                  } else {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `ibox_stoin_nyangkut_hal${p + 1}_of_${totalPages}_${ts}.png`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 4000);
+                    await new Promise((r) => setTimeout(r, 220));
+                  }
                 }
-                if (!copied) {
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `ibox_stoin_nyangkut_${Date.now()}.png`;
-                  document.body.appendChild(a);
-                  a.click();
-                  a.remove();
-                  setTimeout(() => URL.revokeObjectURL(url), 4000);
+                if (typeof window.showToast === "function") {
+                  window.showToast(totalPages > 1 ? `✓ ${totalPages} gambar HD STO IN Nyangkut (20 baris/hal) tersimpan!` : (copied ? "✓ Capture STO IN Nyangkut tersalin!" : "✓ Capture STO IN Nyangkut tersimpan!"));
                 }
-                if (typeof window.showToast === "function") window.showToast(copied ? "✓ Capture STO IN Nyangkut tersalin!" : "✓ Capture STO IN Nyangkut tersimpan!");
-                btnCapStuck.textContent = copied ? "✓ Copied HD!" : "✓ Saved HD!";
-                setTimeout(() => { btnCapStuck.textContent = orig; }, 2000);
+                btnCapStuck.textContent = totalPages > 1 ? `✓ ${totalPages} Hal Saved!` : (copied ? "✓ Copied HD!" : "✓ Saved HD!");
+                setTimeout(() => { btnCapStuck.textContent = orig; }, 2400);
               } catch (e) {
                 console.error(e);
                 btnCapStuck.textContent = "✕ Gagal";
