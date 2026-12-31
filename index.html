@@ -22976,14 +22976,46 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
         clone.style.width = `${finalW}px`;
         await new Promise((r) => requestAnimationFrame(r));
 
-        // Auto-paginate any table with > 20 visible rows into 20-row HD pages
+        // Auto-paginate any table with > 20 visible rows into <=20-row HD pages (rowspan-aware so grouped rows like STO IN never split or shift columns)
         const PAGE_SIZE = 20;
         let mainTbody = null, mainRows = [];
         clone.querySelectorAll("tbody").forEach((tb) => {
           const rs = Array.from(tb.children).filter((tr) => tr.tagName === "TR" && tr.style.display !== "none");
           if (rs.length > mainRows.length) { mainTbody = tb; mainRows = rs; }
         });
-        const totalPages = mainRows.length > PAGE_SIZE ? Math.ceil(mainRows.length / PAGE_SIZE) : 1;
+        // Build atomic rowspan groups so no rowspan cell is ever separated from its child rows
+        const pages = [];
+        if (mainRows.length > PAGE_SIZE) {
+          const groups = [];
+          let gi = 0;
+          while (gi < mainRows.length) {
+            let span = 1;
+            const tr0 = mainRows[gi];
+            for (const td of tr0.children) {
+              const rs = parseInt(td.getAttribute("rowspan") || "1", 10);
+              if (rs > span) span = rs;
+            }
+            const gEnd = Math.min(gi + span, mainRows.length);
+            groups.push([gi, gEnd]);
+            gi = gEnd;
+          }
+          let curStart = 0, curEnd = 0;
+          for (const [gs, ge] of groups) {
+            const gLen = ge - gs;
+            if (curEnd > curStart && (curEnd - curStart) + gLen > PAGE_SIZE) {
+              pages.push([curStart, curEnd]);
+              curStart = gs;
+              curEnd = ge;
+            } else {
+              if (curEnd === curStart) curStart = gs;
+              curEnd = ge;
+            }
+          }
+          if (curEnd > curStart) pages.push([curStart, curEnd]);
+        } else {
+          pages.push([0, mainRows.length]);
+        }
+        const totalPages = Math.max(1, pages.length);
         const ts = Date.now();
         let pageBadgeEl = null;
         if (totalPages > 1) {
@@ -22995,8 +23027,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
         let copied = false;
         for (let p = 0; p < totalPages; p++) {
           if (totalPages > 1) {
-            const sIdx = p * PAGE_SIZE;
-            const eIdx = Math.min(sIdx + PAGE_SIZE, mainRows.length);
+            const [sIdx, eIdx] = pages[p];
             mainRows.forEach((tr, ri) => {
               tr.style.display = (ri >= sIdx && ri < eIdx) ? "" : "none";
             });
