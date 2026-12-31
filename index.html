@@ -18751,7 +18751,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
     $("rankAccBody").innerHTML = rows.map((r, i) => `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="flex items-center gap-2">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 leading-tight">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></div></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></button></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.lastSale) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.lastSale); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 0, "pcs")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
@@ -18866,7 +18866,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
     $("rankTecBody").innerHTML = rows.map((r, i) => `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="flex items-center gap-2">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 leading-tight">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></div></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></button></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.tecLast); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 1, "unit")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
@@ -18942,7 +18942,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
     $("rankOpBody").innerHTML = rows.map((r, i) => `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><div class="flex items-center gap-2">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 leading-tight">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></div></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></button></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.opLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.opLast); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 2, "SIM")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.ip)}</td>
@@ -20691,17 +20691,23 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
       btn.classList.remove("hidden");
     };
 
-    const openProfileModal = () => {
+    const openProfileModal = (target) => {
       if (!AUTH_SESSION) return;
-      const key = getProfileKey(AUTH_SESSION);
+      const isTargetEro = !!(target && typeof target === "object" && !("preventDefault" in target) && (target.code || target.name));
+      const cleanIdP = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const isOwnProfile = !isTargetEro || (AUTH_SESSION.role === "ERO" && String(AUTH_SESSION.code || "") === String(target.code || ""));
+      const role = isTargetEro ? "ERO" : (AUTH_SESSION.role || "USER");
+      const key = isTargetEro ? `ero_${cleanIdP(target.code || target.name)}` : getProfileKey(AUTH_SESSION);
       const prof = USER_PROFILES[key] || {};
-      const role = AUTH_SESSION.role || "USER";
-      const dispName = AUTH_SESSION.name || AUTH_SESSION.label || AUTH_SESSION.user || "User";
+      const dispName = isTargetEro ? (target.name || target.code || "ERO") : (AUTH_SESSION.name || AUTH_SESSION.label || AUTH_SESSION.user || "User");
+      const eroCode = isTargetEro ? (target.code || "") : (AUTH_SESSION.code || "");
+      const eroSap = isTargetEro ? (target.sap || "") : (AUTH_SESSION.sap || "");
       const M = RAW_DATA.meta || {};
-      const decLbl = M.decLabel || "1–24 Des";
+      const decLbl = M.decLabel || "1–30 Des";
 
       if ($("profileBigAvatar")) $("profileBigAvatar").innerHTML = renderProfileAvatarHtml(dispName, prof.photo);
-      if ($("btnRemoveProfilePhoto")) $("btnRemoveProfilePhoto").classList.toggle("hidden", !prof.photo);
+      if ($("btnChangeProfilePhoto")) $("btnChangeProfilePhoto").classList.toggle("hidden", !isOwnProfile);
+      if ($("btnRemoveProfilePhoto")) $("btnRemoveProfilePhoto").classList.toggle("hidden", !isOwnProfile || !prof.photo);
       if ($("profileFullName")) $("profileFullName").textContent = dispName;
       if ($("profileRoleBadge")) {
         $("profileRoleBadge").textContent = role === "ERO" ? "ERO Frontliner" : (role === "SL" ? "Store Leader" : "TSH / Executive");
@@ -20709,8 +20715,9 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
       const savedBio = (prof.bio || "").trim();
       if ($("profileBioInput")) $("profileBioInput").value = savedBio;
       if ($("profileBioText")) $("profileBioText").textContent = savedBio;
+      if ($("btnEditProfileBio")) $("btnEditProfileBio").classList.toggle("hidden", !isOwnProfile);
       if ($("profileBioDisplay")) $("profileBioDisplay").classList.toggle("hidden", !savedBio);
-      if ($("profileBioEditWrap")) $("profileBioEditWrap").classList.toggle("hidden", !!savedBio);
+      if ($("profileBioEditWrap")) $("profileBioEditWrap").classList.toggle("hidden", !isOwnProfile || !!savedBio);
       if ($("profileStatsTitle")) $("profileStatsTitle").textContent = `📊 Ringkasan Performa (${decLbl} · Exc VAT)`;
 
       const badges = [];
@@ -20718,11 +20725,11 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
       let subLine = "";
 
       if (role === "ERO") {
-        const myStore = (RAW_DATA.stores || []).find((s) => s.sap === AUTH_SESSION.sap);
-        subLine = `NIK ${AUTH_SESSION.code || "-"} · ${AUTH_SESSION.sap || "-"} · ${myStore ? myStore.n : ""}`;
+        const myStore = (RAW_DATA.stores || []).find((s) => s.sap === eroSap);
+        subLine = `NIK ${eroCode || "-"} · ${eroSap || "-"} · ${myStore ? myStore.n : ""}`;
         const rows = getEroRankingRows(myStore ? [computeStore(myStore)] : getFilteredStores());
-        const me = rows.find((r) => String(r.code) === String(AUTH_SESSION.code) || r.name.toLowerCase() === dispName.toLowerCase());
-        const sortedStore = [...rows].filter((r) => r.sap === AUTH_SESSION.sap).sort((a, b) => b.salesAll - a.salesAll);
+        const me = rows.find((r) => (eroCode && String(r.code) === String(eroCode)) || r.name.toLowerCase() === dispName.toLowerCase());
+        const sortedStore = [...rows].filter((r) => r.sap === eroSap).sort((a, b) => b.salesAll - a.salesAll);
         const rankStore = me ? (sortedStore.findIndex((r) => r.code === me.code) + 1) : 0;
         const totIncEst = me ? ((me.tecIncEst || 0) + (me.opIncEst || 0)) : 0;
         const totIncMtd = me ? ((me.tecIncMtd || 0) + (me.opIncMtd || 0)) : 0;
@@ -20808,8 +20815,19 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
       }
       $("profileModal").classList.add("open");
     };
+    window.openEroProfileModal = (code, sap, name) => openProfileModal({ code, sap, name });
+    document.addEventListener("click", (e) => {
+      const btn = e.target && e.target.closest && e.target.closest("[data-open-ero-code]");
+      if (!btn) return;
+      e.stopPropagation();
+      openProfileModal({
+        code: btn.getAttribute("data-open-ero-code") || "",
+        sap: btn.getAttribute("data-open-ero-sap") || "",
+        name: btn.getAttribute("data-open-ero-name") || ""
+      });
+    });
 
-    if ($("btnProfileAvatar")) $("btnProfileAvatar").addEventListener("click", openProfileModal);
+    if ($("btnProfileAvatar")) $("btnProfileAvatar").addEventListener("click", () => openProfileModal());
     if ($("profileClose")) $("profileClose").addEventListener("click", () => $("profileModal").classList.remove("open"));
     if ($("profileModal")) $("profileModal").addEventListener("click", (e) => { if (e.target === $("profileModal")) $("profileModal").classList.remove("open"); });
     if ($("btnChangeProfilePhoto") && $("profilePhotoInput")) {
