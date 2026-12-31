@@ -18542,21 +18542,82 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
       return p.tag === filt;
     });
     const tagCls = (t) => t === "Closing" ? "bg-emerald-50 text-emerald-700 border-emerald-200" : (t === "Promo & Stok" ? "bg-sky-50 text-sky-700 border-sky-200" : (t === "Tips & Sharing" ? "bg-indigo-50 text-indigo-700 border-indigo-200" : "bg-orange-50 text-orange-700 border-orange-200"));
+    const _allCompFeed = ALL_COMPUTED();
+    const _storeRankCache = new Map();
+    const _badgeCache = new Map();
+    const getFeedAuthorBadges = (item, compact = false) => {
+      const roleU = String((item && item.role) || "").toUpperCase();
+      const author = String((item && item.author) || "").trim();
+      const sap = String((item && item.sap) || "").trim().toUpperCase();
+      const ck = `${roleU}|${sap}|${author.toLowerCase()}|${compact ? 1 : 0}`;
+      if (_badgeCache.has(ck)) return _badgeCache.get(ck);
+      const out = [];
+      if (roleU.includes("TSH") || roleU.includes("EXEC") || roleU.includes("ADMIN") || /ade\s*fajri/i.test(author)) {
+        const sc = /ade\s*fajri/i.test(author) ? _allCompFeed.filter((m) => m.raw.tsh && /ade\s*fajri/i.test(m.raw.tsh)) : _allCompFeed;
+        if (sc.length) {
+          const a = aggList(sc);
+          const tgt = sc.reduce((s, m) => s + (Number(m.tgt) || 0), 0);
+          const achv = tgt > 0 ? a.est / tgt : 0;
+          if (achv >= 1.0) out.push({ t: "🎯 ≥100%", tip: `Est. Target ${fPct(achv, 0)}`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
+          else if (achv >= 0.85) out.push({ t: "🚀 On-Track", tip: `Est. Target ${fPct(achv, 0)}`, c: "bg-amber-100 text-amber-800 border-amber-300" });
+          if (a.tecAr >= 0.35) out.push({ t: "⚡ Tec", tip: `Bolttech AR ${fPct(a.tecAr)}`, c: "bg-orange-100 text-orange-800 border-orange-300" });
+          if (a.telAr >= 0.30) out.push({ t: "📶 Op", tip: `Operator AR ${fPct(a.telAr)}`, c: "bg-sky-100 text-sky-800 border-sky-300" });
+          if (a.accAr >= 1.80) out.push({ t: "🎧 Acc", tip: `Acc AR ${fPct(a.accAr, 0)}`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+        }
+      } else if (roleU.includes("SL") || roleU.includes("STORE")) {
+        const sc = sap ? _allCompFeed.filter((m) => m.raw.sap === sap) : [];
+        if (sc.length) {
+          const a = aggList(sc);
+          const tgt = sc.reduce((s, m) => s + (Number(m.tgt) || 0), 0);
+          const achv = tgt > 0 ? a.est / tgt : 0;
+          if (achv >= 1.0) out.push({ t: "🎯 ≥100%", tip: `Est. Target ${fPct(achv, 0)}`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
+          else if (achv >= 0.85) out.push({ t: "🚀 On-Track", tip: `Est. Target ${fPct(achv, 0)}`, c: "bg-amber-100 text-amber-800 border-amber-300" });
+          if (a.tecAr >= 0.35) out.push({ t: "⚡ Tec", tip: `Bolttech AR ${fPct(a.tecAr)}`, c: "bg-orange-100 text-orange-800 border-orange-300" });
+          if (a.telAr >= 0.30) out.push({ t: "📶 Op", tip: `Operator AR ${fPct(a.telAr)}`, c: "bg-sky-100 text-sky-800 border-sky-300" });
+          if (a.accAr >= 1.80) out.push({ t: "🎧 Acc", tip: `Acc AR ${fPct(a.accAr, 0)}`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+        }
+      } else {
+        const stObj = sap ? _allCompFeed.find((m) => m.raw.sap === sap) : null;
+        if (stObj) {
+          if (!_storeRankCache.has(sap)) {
+            const rList = getEroRankingRows([stObj]).sort((a, b) => b.salesAll - a.salesAll);
+            _storeRankCache.set(sap, rList);
+          }
+          const rList = _storeRankCache.get(sap);
+          const idx = rList.findIndex((r) => r.name.toLowerCase() === author.toLowerCase());
+          const me = idx >= 0 ? rList[idx] : null;
+          if (me) {
+            const rk = idx + 1;
+            if (rk === 1) out.push({ t: "🏆 Top 1", tip: "Top 1 Sales Store", c: "bg-amber-100 text-amber-800 border-amber-300" });
+            else if (rk <= 3) out.push({ t: `🏅 Top ${rk}`, tip: `Top ${rk} Sales Store`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+            if (me.tecAr >= 0.40) out.push({ t: "⚡ Tec", tip: `Bolttech Star (${fPct(me.tecAr)})`, c: "bg-orange-100 text-orange-800 border-orange-300" });
+            if (me.telAr >= 0.35) out.push({ t: "📶 Op", tip: `Operator Star (${fPct(me.telAr)})`, c: "bg-sky-100 text-sky-800 border-sky-300" });
+            if (me.accAr >= 1.80) out.push({ t: "🎧 Acc", tip: `Acc Pro (${fPct(me.accAr, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
+          }
+        }
+      }
+      const maxShow = compact ? 3 : 4;
+      const htmlB = out.slice(0, maxShow).map((b) => `<span title="${esc(b.tip)}" class="inline-flex items-center rounded-full border ${compact ? "text-[8.5px] px-1.5 py-0" : "text-[9px] px-1.5 py-[1px]"} font-bold whitespace-nowrap leading-tight ${b.c}">${esc(b.t)}</span>`).join("");
+      _badgeCache.set(ck, htmlB);
+      return htmlB;
+    };
     $("eroFeedList").innerHTML = shown.map((p) => {
       const liked = (p.likes || []).includes(meUser);
       const initials = String(p.author || "ER").split(/\s+/).slice(0, 2).map((w) => w[0] || "").join("").toUpperCase();
       const postAv = typeof window.renderFeedProfileAvatar === "function"
         ? window.renderFeedProfileAvatar(p, "w-9 h-9 text-xs")
         : `<div class="w-8 h-8 rounded-full bg-orange-500/15 border border-orange-400/40 text-orange-600 font-extrabold text-xs flex items-center justify-center shrink-0">${esc(initials)}</div>`;
+      const postBadges = getFeedAuthorBadges(p, false);
       return `
         <div class="card p-4 space-y-3" data-postid="${esc(p.id)}">
           <div class="flex items-start justify-between gap-2">
             <button type="button" data-open-feed-role="${esc(p.role || "")}" data-open-feed-user="${esc(p.user || "")}" data-open-feed-sap="${esc(p.sap || "")}" data-open-feed-name="${esc(p.author || "")}" title="Klik untuk lihat profil &amp; badge prestasi" class="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer">
               ${postAv}
               <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1">
                   <span class="text-xs font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline transition-colors">${esc(p.author)}</span>
                   <span class="pill text-[9.5px] bg-[var(--secondary)] text-slate-700 border border-[var(--border)]">${esc(p.role)}${p.sap ? " · " + esc(p.sap) : ""}</span>
+                  ${postBadges}
                 </div>
                 <div class="text-[10px] text-[var(--muted-foreground)]">${esc(p.ts)}</div>
               </div>
@@ -18573,12 +18634,14 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
             <div class="space-y-2 pl-3 border-l-2 border-[var(--border)]">
               ${p.replies.map((rp) => {
                 const rpAv = typeof window.renderFeedProfileAvatar === "function" ? window.renderFeedProfileAvatar(rp, "w-6 h-6 text-[9px]") : "";
+                const rpBadges = getFeedAuthorBadges(rp, true);
                 return `
                 <div class="rounded-lg bg-[var(--secondary)] px-3 py-2 space-y-1">
                   <div class="flex items-center justify-between gap-2">
-                    <button type="button" data-open-feed-role="${esc(rp.role || "")}" data-open-feed-user="${esc(rp.user || "")}" data-open-feed-sap="${esc(rp.sap || "")}" data-open-feed-name="${esc(rp.author || "")}" title="Klik untuk lihat profil &amp; badge prestasi" class="flex items-center gap-1.5 min-w-0 text-left group cursor-pointer">
+                    <button type="button" data-open-feed-role="${esc(rp.role || "")}" data-open-feed-user="${esc(rp.user || "")}" data-open-feed-sap="${esc(rp.sap || "")}" data-open-feed-name="${esc(rp.author || "")}" title="Klik untuk lihat profil &amp; badge prestasi" class="flex flex-wrap items-center gap-1 min-w-0 text-left group cursor-pointer">
                       ${rpAv}
                       <span class="text-[11px] font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline truncate transition-colors">${esc(rp.author)} <span class="font-normal text-[10px] text-[var(--muted-foreground)]">(${esc(rp.role)}${rp.sap ? " · " + esc(rp.sap) : ""})</span></span>
+                      ${rpBadges}
                     </button>
                     <span class="text-[9.5px] text-[var(--muted-foreground)] shrink-0">${esc(rp.ts)}</span>
                   </div>
