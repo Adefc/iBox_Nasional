@@ -992,16 +992,21 @@
     html[data-view="desktop"] .pill { font-size: 12px !important; padding: 4.5px 11px !important; }
     html[data-view="desktop"] #tabBarCard [role="tablist"] {
       display: grid !important;
-      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)) !important;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)) !important;
       gap: 6px !important;
       width: 100% !important;
+    }
+    @media (min-width: 1200px) {
+      html[data-view="desktop"] #tabBarCard [role="tablist"] {
+        grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+      }
     }
     html[data-view="desktop"] #tabBarCard .nav-pill {
       width: 100% !important;
       justify-content: flex-start !important;
       text-align: left !important;
-      font-size: 12.5px !important;
-      padding: 7.5px 11px !important;
+      font-size: 12px !important;
+      padding: 7.5px 10px !important;
       border-radius: 11px !important;
       border: 1px solid rgba(148, 163, 184, 0.22);
       background: rgba(148, 163, 184, 0.06);
@@ -1013,12 +1018,15 @@
       border-color: rgba(255, 255, 255, 0.09);
       background: rgba(255, 255, 255, 0.04);
     }
-    html[data-view="desktop"] #tabBarCard .nav-pill.active {
+    #tabBarCard .ux-tab-pill { display: none !important; }
+    #tabBarCard .nav-pill.active,
+    #tabBarCard .ux-tab-host.ux-pill-ready > .nav-pill.active {
       border-color: transparent !important;
+      background: linear-gradient(150deg, #ffa264, #ff8c42 60%, #e0651a) !important;
+      box-shadow: 0 6px 16px -4px rgba(255, 140, 66, 0.55) !important;
       color: #ffffff !important;
     }
-    html[data-view="desktop"] #tabBarCard .ux-tab-pill { border-radius: 11px !important; }
-    html[data-view="desktop"] .nav-pill { font-size: 12.5px !important; padding: 6px 12px !important; }
+    html[data-view="desktop"] .nav-pill { font-size: 12px !important; padding: 6px 11px !important; }
     html[data-view="desktop"] .seg-btn { font-size: 12.5px !important; padding: 5px 12px !important; }
     html[data-view="desktop"] .ctrl { font-size: 13px !important; height: 36px !important; }
     html[data-view="desktop"] .btn-fs,
