@@ -18551,16 +18551,16 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
       return `
         <div class="card p-4 space-y-3" data-postid="${esc(p.id)}">
           <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" data-open-feed-role="${esc(p.role || "")}" data-open-feed-user="${esc(p.user || "")}" data-open-feed-sap="${esc(p.sap || "")}" data-open-feed-name="${esc(p.author || "")}" title="Klik untuk lihat profil &amp; badge prestasi" class="flex items-center gap-2.5 min-w-0 text-left group cursor-pointer">
               ${postAv}
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="text-xs font-bold text-slate-900">${esc(p.author)}</span>
+                  <span class="text-xs font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline transition-colors">${esc(p.author)}</span>
                   <span class="pill text-[9.5px] bg-[var(--secondary)] text-slate-700 border border-[var(--border)]">${esc(p.role)}${p.sap ? " · " + esc(p.sap) : ""}</span>
                 </div>
                 <div class="text-[10px] text-[var(--muted-foreground)]">${esc(p.ts)}</div>
               </div>
-            </div>
+            </button>
             <span class="pill text-[9.5px] border ${tagCls(p.tag)} shrink-0">${esc(p.tag)}</span>
           </div>
           ${p.text ? `<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-line">${formatEroFeedText(p.text)}</div>` : ""}
@@ -18576,10 +18576,10 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
                 return `
                 <div class="rounded-lg bg-[var(--secondary)] px-3 py-2 space-y-1">
                   <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5 min-w-0">
+                    <button type="button" data-open-feed-role="${esc(rp.role || "")}" data-open-feed-user="${esc(rp.user || "")}" data-open-feed-sap="${esc(rp.sap || "")}" data-open-feed-name="${esc(rp.author || "")}" title="Klik untuk lihat profil &amp; badge prestasi" class="flex items-center gap-1.5 min-w-0 text-left group cursor-pointer">
                       ${rpAv}
-                      <span class="text-[11px] font-bold text-slate-900 truncate">${esc(rp.author)} <span class="font-normal text-[10px] text-[var(--muted-foreground)]">(${esc(rp.role)}${rp.sap ? " · " + esc(rp.sap) : ""})</span></span>
-                    </div>
+                      <span class="text-[11px] font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline truncate transition-colors">${esc(rp.author)} <span class="font-normal text-[10px] text-[var(--muted-foreground)]">(${esc(rp.role)}${rp.sap ? " · " + esc(rp.sap) : ""})</span></span>
+                    </button>
                     <span class="text-[9.5px] text-[var(--muted-foreground)] shrink-0">${esc(rp.ts)}</span>
                   </div>
                   <div class="text-[11px] text-slate-700 pl-7">${formatEroFeedText(rp.text)}</div>
@@ -20777,15 +20777,28 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
 
     const openProfileModal = (target) => {
       if (!AUTH_SESSION) return;
-      const isTargetEro = !!(target && typeof target === "object" && !("preventDefault" in target) && (target.code || target.name));
+      const isTarget = !!(target && typeof target === "object" && !("preventDefault" in target) && (target.code || target.name || target.sap));
       const cleanIdP = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9_-]/g, "_");
-      const isOwnProfile = !isTargetEro || (AUTH_SESSION.role === "ERO" && String(AUTH_SESSION.code || "") === String(target.code || ""));
-      const role = isTargetEro ? "ERO" : (AUTH_SESSION.role || "USER");
-      const key = isTargetEro ? `ero_${cleanIdP(target.code || target.name)}` : getProfileKey(AUTH_SESSION);
+      const targetRole = isTarget ? (target.role || "ERO") : (AUTH_SESSION.role || "USER");
+      const role = targetRole;
+      let key = getProfileKey(AUTH_SESSION);
+      let isOwnProfile = true;
+      if (isTarget) {
+        if (role === "ERO") {
+          key = `ero_${cleanIdP(target.code || target.user || target.name)}`;
+          isOwnProfile = (AUTH_SESSION.role === "ERO" && String(AUTH_SESSION.code || "") === String(target.code || ""));
+        } else if (role === "SL") {
+          key = `sl_${cleanIdP(target.sap || target.user || target.name)}`;
+          isOwnProfile = (AUTH_SESSION.role === "SL" && String(AUTH_SESSION.sap || "").toUpperCase() === String(target.sap || "").toUpperCase());
+        } else {
+          key = /ade\s*fajri/i.test(target.name || target.user || "") ? "tsh_adefajri" : `tsh_${cleanIdP(target.user || target.name)}`;
+          isOwnProfile = (getProfileKey(AUTH_SESSION) === key);
+        }
+      }
       const prof = USER_PROFILES[key] || {};
-      const dispName = isTargetEro ? (target.name || target.code || "ERO") : (AUTH_SESSION.name || AUTH_SESSION.label || AUTH_SESSION.user || "User");
-      const eroCode = isTargetEro ? (target.code || "") : (AUTH_SESSION.code || "");
-      const eroSap = isTargetEro ? (target.sap || "") : (AUTH_SESSION.sap || "");
+      const dispName = isTarget ? (target.name || target.code || target.sap || "User") : (AUTH_SESSION.name || AUTH_SESSION.label || AUTH_SESSION.user || "User");
+      const eroCode = isTarget ? (target.code || "") : (AUTH_SESSION.code || "");
+      const eroSap = isTarget ? (target.sap || "") : (AUTH_SESSION.sap || "");
       const M = RAW_DATA.meta || {};
       const decLbl = M.decLabel || "1–30 Des";
 
@@ -20831,7 +20844,16 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
           { l: "Aksesoris AR & SOB", v: `${fPct(me ? me.accAr : 0, 0)} · ${fPct(me ? me.accSob : 0)}`, s: `${fNum(me ? me.accQ : 0)} pcs · ${fCur(me ? me.av : 0)}` }
         );
       } else {
-        const scoped = getFilteredStores();
+        let scoped = getFilteredStores();
+        if (isTarget) {
+          if (role === "SL" && eroSap) {
+            const stMatch = ALL_COMPUTED().filter((m) => m.raw.sap === eroSap);
+            if (stMatch.length) scoped = stMatch;
+          } else if (/ade\s*fajri/i.test(dispName)) {
+            const adeMatch = ALL_COMPUTED().filter((m) => m.raw.tsh && /ade\s*fajri/i.test(m.raw.tsh));
+            if (adeMatch.length) scoped = adeMatch;
+          }
+        }
         const a = aggList(scoped);
         const areaTgt = scoped.reduce((sum, m) => sum + (Number(m.tgt) || 0), 0);
         const areaEstAchv = areaTgt > 0 ? (a.est / areaTgt) : 0;
@@ -20861,7 +20883,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
         const s0 = scoped[0] && scoped[0].raw;
         subLine = role === "SL" && s0
           ? `${s0.sap} · ${s0.n} · ${s0.r} · TSH ${s0.tsh || "-"}`
-          : `Coverage ${scoped.length} Toko · ${STATE.tsh !== "ALL" ? `TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional")}`;
+          : `Coverage ${scoped.length} Toko · ${isTarget && /ade\s*fajri/i.test(dispName) ? "TSH Ade Fajri" : (STATE.tsh !== "ALL" ? `TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional"))}`;
         if (areaEstAchv >= 1.0) badges.push({ t: `🎯 Est. ≥100% Target (${fPct(areaEstAchv, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
         else if (areaEstAchv >= 0.85) badges.push({ t: `🚀 On-Track (${fPct(areaEstAchv, 0)} Est)`, c: "bg-amber-100 text-amber-800 border-amber-300" });
         if (a.tecAr >= 0.35) badges.push({ t: `⚡ Bolttech ≥35% (${fPct(a.tecAr)})`, c: "bg-orange-100 text-orange-800 border-orange-300" });
@@ -20900,16 +20922,36 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
       }
       $("profileModal").classList.add("open");
     };
-    window.openEroProfileModal = (code, sap, name) => openProfileModal({ code, sap, name });
+    window.openEroProfileModal = (code, sap, name) => openProfileModal({ role: "ERO", code, sap, name });
     document.addEventListener("click", (e) => {
       const btn = e.target && e.target.closest && e.target.closest("[data-open-ero-code]");
-      if (!btn) return;
-      e.stopPropagation();
-      openProfileModal({
-        code: btn.getAttribute("data-open-ero-code") || "",
-        sap: btn.getAttribute("data-open-ero-sap") || "",
-        name: btn.getAttribute("data-open-ero-name") || ""
-      });
+      if (btn) {
+        e.stopPropagation();
+        openProfileModal({
+          role: "ERO",
+          code: btn.getAttribute("data-open-ero-code") || "",
+          sap: btn.getAttribute("data-open-ero-sap") || "",
+          name: btn.getAttribute("data-open-ero-name") || ""
+        });
+        return;
+      }
+      const fBtn = e.target && e.target.closest && e.target.closest("[data-open-feed-name]");
+      if (fBtn) {
+        e.stopPropagation();
+        const roleRaw = (fBtn.getAttribute("data-open-feed-role") || "").toUpperCase();
+        const user = fBtn.getAttribute("data-open-feed-user") || "";
+        const sap = fBtn.getAttribute("data-open-feed-sap") || "";
+        const name = fBtn.getAttribute("data-open-feed-name") || "";
+        if (roleRaw.includes("TSH") || roleRaw.includes("EXEC") || roleRaw.includes("ADMIN") || /ade\s*fajri/i.test(name)) {
+          openProfileModal({ role: "TSH", user, sap, name });
+        } else if (roleRaw.includes("SL") || roleRaw.includes("STORE")) {
+          openProfileModal({ role: "SL", user, sap, name });
+        } else {
+          const hit = (RAW_DATA.allStaff || []).find((r) => String(r[1] || "").trim().toLowerCase() === name.trim().toLowerCase() && (!sap || r[2] === sap))
+            || (RAW_DATA.allStaff || []).find((r) => String(r[1] || "").trim().toLowerCase() === name.trim().toLowerCase());
+          openProfileModal({ role: "ERO", code: hit ? hit[0] : user, user, sap: sap || (hit ? hit[2] : ""), name });
+        }
+      }
     });
 
     if ($("btnProfileAvatar")) $("btnProfileAvatar").addEventListener("click", () => openProfileModal());
