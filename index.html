@@ -4302,8 +4302,8 @@
                 <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="p3">3rd Party</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="life">Lifestyle</th>
                 <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="pl">Private Labels</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="accIncEst" title="Estimasi Komisi Retail Acc (Cair Jan) · kalibrasi aktual pencairan Des (Achv Nov)">Est. Ins. Acc</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="devIncEst" title="Estimasi Komisi Retail Device (~0,03% Device Exc VAT, Cair Jan) · kalibrasi aktual pencairan Des (Achv Nov)">Est. Ins. Device</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="accIncEst" title="Estimasi Komisi Retail Acc · kalibrasi aktual Achv Nov">Est. Ins. Acc</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap sortable" data-rasort="devIncEst" title="Estimasi Komisi Retail Device (~0,03% Device Exc VAT) · kalibrasi aktual Achv Nov">Est. Ins. Device</th>
               </tr>
             </thead>
             <tbody id="rankAccBody" class="divide-y divide-[var(--border)] tabular-nums"></tbody>
@@ -8808,7 +8808,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
           <div class="rounded-xl border border-emerald-200/90 dark:border-emerald-800/70 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/60 dark:from-emerald-950/40 dark:via-slate-900 dark:to-slate-900 p-3 sm:p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 class="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">💰 Estimasi Total Insentif (${esc(decLblEro)} → Cair Jan '27)</h4>
+                <h4 class="text-xs sm:text-[13px] font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">💰 Estimasi Total Insentif (${esc(decLblEro)})</h4>
                 <p class="text-[10px] text-[var(--muted-foreground)] leading-snug mt-0.5">Gabungan 5 komponen insentif: Komisi Device &amp; Acc (kalibrasi aktual pencairan Des / Achv Nov), Bolttech, Operator resmi, &amp; Trade-In Plus (Rp 20rb/unit).</p>
               </div>
               <div class="text-right tabular-nums">
@@ -18826,7 +18826,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
     renderPillarKpis("rankAccKpis", [
       { label: "Total Value Acc (All ERO)", val: fCur(tot.av), pill: `${rows.length} ERO`, pillClass: "bg-indigo-50 text-indigo-700 border border-indigo-200/70", sub: `Sales All: ${fCur(tot.salesAll)}` },
       { label: "ACC AR% & SOB%", val: `${fPct(tot.dev3 > 0 ? tot.accQ / tot.dev3 : 0, 0)} · ${fPct(tot.salesAll > 0 ? tot.av / tot.salesAll : 0)}`, pill: `${fNum(tot.accQ)} pcs`, pillClass: "bg-emerald-50 text-emerald-700 border border-emerald-200/70", sub: `Dev3: ${fNum(tot.dev3)} unit` },
-      { label: "Est. Insentif Acc + Device", val: fCur(tot.accIncEst + tot.devIncEst), pill: "Cair Jan '27", pillClass: "bg-emerald-50 text-emerald-700 border border-emerald-200/70", sub: `Acc ${fCur(tot.accIncEst)} · Device ${fCur(tot.devIncEst)}` },
+      { label: "Est. Insentif Acc + Device", val: fCur(tot.accIncEst + tot.devIncEst), pill: "Est. 31 Hari", pillClass: "bg-emerald-50 text-emerald-700 border border-emerald-200/70", sub: `Acc ${fCur(tot.accIncEst)} · Device ${fCur(tot.devIncEst)}` },
       { label: "3rd Party · Lifestyle · PL", val: fCur(tot.p3 + tot.life + tot.pl), pill: "DJI & Audio", pillClass: "bg-orange-50 text-orange-700 border border-orange-200/70", sub: `3P ${fCur(tot.p3)} · Life ${fCur(tot.life)} · PL ${fCur(tot.pl)} · DJI ${fCur(tot.dji)}` }
     ]);
     const isMe = (r) => AUTH_SESSION && AUTH_SESSION.role === "ERO" && r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase();
@@ -20826,7 +20826,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–30 Des 2026","novLabel":"1–3
         if (!badges.length) badges.push({ t: "🔥 Active Frontliner iBox", c: "bg-slate-100 text-slate-700 border-slate-200" });
         stats.push(
           { l: "Sales MTD (Exc VAT)", v: fCur(me ? me.salesAll : 0), s: `iPhone: ${fNum(me ? me.ip : 0)} u · Dev4: ${fNum(me ? me.dev4 : 0)} u` },
-          { l: "Est. Total Insentif (Cair Jan)", v: fCur(totIncEst), s: incParts },
+          { l: "Est. Total Insentif", v: fCur(totIncEst), s: incParts },
           { l: "Bolttech & Operator AR", v: `${fPct(me ? me.tecAr : 0)} · ${fPct(me ? me.telAr : 0)}`, s: `Tec ${fNum(me ? me.tecQ : 0)}u · Op ${fNum(me ? me.telQ : 0)} SIM` },
           { l: "Aksesoris AR & SOB", v: `${fPct(me ? me.accAr : 0, 0)} · ${fPct(me ? me.accSob : 0)}`, s: `${fNum(me ? me.accQ : 0)} pcs · ${fCur(me ? me.av : 0)}` }
         );
