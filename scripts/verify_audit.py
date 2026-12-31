@@ -326,6 +326,35 @@ console.log(scripts.length);
         else:
             passed &= ok(f"All 7 Hari headers synced to ({exp_7d})")
 
+    # 6. Guard PL active 3-way sync (RAW_DATA.plPdf == IBOX_PROMOS[0] == compIboxPwp) & Competitor Last check freshness
+    pl_name = (raw.get("plPdf") or {}).get("name", "")
+    if pl_name:
+        pl_in_promo = f'source: "{pl_name}"' in no_raw
+        pl_in_comp = f'Sumber: {pl_name.replace(chr(39), "&apos;")}' in no_raw or f'Sumber: {pl_name}' in no_raw
+        if not (pl_in_promo and pl_in_comp):
+            passed &= fail(f"Active PL ({pl_name}) not synced across IBOX_PROMOS ({pl_in_promo}) & Competitor ({pl_in_comp})")
+        else:
+            passed &= ok(f"Active PL synced 3-way across plPdf, IBOX_PROMOS & Competitor ({pl_name})")
+
+    m_lc = re.search(r"Last check:\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})", no_raw)
+    if not m_lc:
+        passed &= fail("Competitor 'Last check:' date missing in HTML")
+    else:
+        id_months = {"januari":1,"februari":2,"maret":3,"april":4,"mei":5,"juni":6,"juli":7,"agustus":8,"september":9,"oktober":10,"november":11,"desember":12}
+        lc_m = id_months.get(m_lc.group(2).lower(), 0)
+        lc_d, lc_y = int(m_lc.group(1)), int(m_lc.group(3))
+        import datetime as _dt
+        try:
+            lc_dt = _dt.date(lc_y, lc_m, lc_d)
+            mx_dt = _dt.date.fromisoformat(max_date)
+            gap = (mx_dt - lc_dt).days
+            if gap > 2:
+                passed &= fail(f"Competitor Last check ({lc_dt}) is {gap} days behind maxDate ({mx_dt})!")
+            else:
+                passed &= ok(f"Competitor Last check fresh ({lc_dt} vs maxDate {mx_dt})")
+        except Exception as e:
+            passed &= fail(f"Competitor Last check date parse error: {e}")
+
     for marker, label in [
         ("window.captureCardHD", "Capture HD handler"),
         ("findLocalAlt", "Local store alternative recommendation"),
