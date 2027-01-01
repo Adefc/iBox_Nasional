@@ -16253,11 +16253,35 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
     if (exVatBtn) exVatBtn.classList.remove("hidden");
     if (exVatBtn) exVatBtn.classList.toggle("active", STATE.tax === "ex");
     if (wtVatBtn) wtVatBtn.classList.toggle("active", STATE.tax === "wt");
-    document.querySelectorAll(".nav-pill[data-tab], .nav-pill-sync[data-tab]").forEach((x) => {
+    document.querySelectorAll(".nav-pill[data-tab], .nav-pill-sync[data-tab], .mob-sheet-btn[data-tab]").forEach((x) => {
       x.classList.toggle("active", x.dataset.tab === tabId);
     });
     const mobAct = document.querySelector(`#mobileBottomDock .mob-dock-btn[data-tab="${tabId}"]`);
-    if (mobAct && mobAct.scrollIntoView) mobAct.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    const isMobActVisible = Boolean(mobAct && !mobAct.classList.contains("hidden") && mobAct.style.display !== "none");
+    if (isMobActVisible && mobAct.scrollIntoView) {
+      mobAct.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }
+    const mobAllBtn = $("btnMobAllMenu");
+    if (mobAllBtn) {
+      const span = mobAllBtn.querySelector("span");
+      if (span && /^Menu\s*\(/i.test(span.textContent || "")) {
+        mobAllBtn.dataset.defaultLabel = span.textContent;
+      }
+      if (!isMobActVisible) {
+        mobAllBtn.classList.add("active");
+        if (span) {
+          const shortLbl = (TAB_NAMES[tabId] || tabId).replace(/^\d+\.\s*/, "").replace(/\s*\(.*?\)\s*/g, "").trim();
+          span.textContent = shortLbl.length > 11 ? shortLbl.slice(0, 10) + "…" : shortLbl;
+        }
+      } else {
+        mobAllBtn.classList.remove("active");
+        if (span) {
+          const role = AUTH_SESSION && AUTH_SESSION.role;
+          const fallbackMenu = role === "ADMIN" ? "Menu (21)" : (role === "ERO" ? "Menu (7)" : ((role === "BOLTTECH_PIC" || role === "SOSMED") ? "Menu (2)" : "Menu (20)"));
+          span.textContent = mobAllBtn.dataset.defaultLabel || fallbackMenu;
+        }
+      }
+    }
     const eroMap = { skustaff: "1. Pencapaian Saya", promoibox: "2. Promo iBox", rankacc: "3. Ranking Acc", ranktec: "4. Ranking Bolttech", rankop: "5. Ranking Operator", erofeed: "6. Komunitas ERO", learning: "7. Learning & Kuis" };
     $("headerTabChip").textContent = (AUTH_SESSION && AUTH_SESSION.role === "ERO")
       ? (eroMap[tabId] || TAB_NAMES[tabId] || tabId)
