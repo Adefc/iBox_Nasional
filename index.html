@@ -1914,6 +1914,55 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
+    /* iBox AI Smart Assistant (Floating FAB + Drawer) */
+    #iboxAiFab {
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 52%, #4f46e5 100%);
+      box-shadow: 0 10px 26px -6px rgba(234, 88, 12, 0.55), 0 4px 12px -2px rgba(79, 70, 229, 0.35);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
+    }
+    #iboxAiFab:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 30px -6px rgba(234, 88, 12, 0.65); }
+    #iboxAiFab:active { transform: scale(0.97); }
+    #iboxAiPanel {
+      background: #ffffff;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.32), 0 8px 24px -8px rgba(15, 23, 42, 0.16);
+      transform-origin: bottom right;
+      transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    [data-theme="dark"] #iboxAiPanel {
+      background: #0f172a;
+      border-color: rgba(148, 163, 184, 0.22);
+    }
+    #iboxAiPanel.ai-closed { opacity: 0; transform: translateY(14px) scale(0.95); pointer-events: none; }
+    .ai-msg-user {
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #ffffff;
+      border-radius: 16px 16px 4px 16px;
+    }
+    .ai-msg-bot {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.26);
+      border-radius: 16px 16px 16px 4px;
+    }
+    [data-theme="dark"] .ai-msg-bot {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+    .ai-chip {
+      border: 1px solid rgba(249, 115, 22, 0.32);
+      background: rgba(249, 115, 22, 0.08);
+      color: #c2410c;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .ai-chip:hover { background: rgba(249, 115, 22, 0.18); transform: translateY(-1px); }
+    [data-theme="dark"] .ai-chip {
+      border-color: rgba(251, 146, 60, 0.35);
+      background: rgba(251, 146, 60, 0.12);
+      color: #fdba74;
+    }
+    @media print { #iboxAiFab, #iboxAiPanel { display: none !important; } }
   </style>
 </head>
 <body class="text-[var(--foreground)] min-h-screen">
@@ -4856,6 +4905,40 @@
   <!-- Floating Back-to-Top Button & Global Toast -->
   <button id="btnBackToTop" type="button" title="Kembali ke atas" aria-label="Kembali ke atas" class="hidden fixed right-3 bottom-20 md:bottom-6 z-40 w-8 h-8 rounded-full bg-slate-900/80 text-white shadow-lg border border-white/20 flex items-center justify-center text-sm font-bold opacity-75 hover:opacity-100 cursor-pointer hover:bg-orange-600 transition-all">↑</button>
   <div id="appToast" role="status" aria-live="polite" class="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[99] opacity-0 translate-y-2 transition-all duration-200 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold shadow-2xl border border-white/15 whitespace-nowrap"></div>
+
+  <!-- Floating iBox AI Smart Assistant (Opsi 1: Local RAW_DATA Engine) -->
+  <button id="iboxAiFab" type="button" title="Tanya iBox AI Assistant" aria-label="Buka iBox AI Assistant" class="hidden fixed right-3.5 bottom-[84px] md:bottom-16 z-[70] flex items-center gap-2 px-3.5 py-2.5 rounded-full text-white text-xs font-extrabold border border-white/25 cursor-pointer select-none">
+    <span class="relative flex h-2.5 w-2.5 shrink-0">
+      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
+      <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+    </span>
+    <span>🤖 iBox AI</span>
+  </button>
+
+  <aside id="iboxAiPanel" aria-label="iBox AI Assistant" class="ai-closed fixed right-3 sm:right-5 bottom-[78px] md:bottom-6 z-[95] w-[calc(100vw-24px)] sm:w-[400px] h-[min(580px,76vh)] rounded-2xl flex flex-col overflow-hidden">
+    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-white shrink-0" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 48%,#c2410c 100%);">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-base shrink-0">🤖</div>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold tracking-tight flex items-center gap-1.5">
+            <span>iBox AI Assistant</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 text-[9px] font-bold">LIVE DATA</span>
+          </div>
+          <div id="iboxAiSub" class="text-[10px] text-slate-200/90 truncate">Terhubung langsung ke data live dashboard</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="iboxAiClear" type="button" title="Bersihkan chat" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 text-xs flex items-center justify-center cursor-pointer transition-colors">🗑</button>
+        <button id="iboxAiClose" type="button" title="Tutup" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-rose-500/80 text-white text-xs font-bold flex items-center justify-center cursor-pointer transition-colors">✕</button>
+      </div>
+    </div>
+    <div id="iboxAiChips" class="px-3 py-2 border-b border-[var(--border)] flex flex-wrap gap-1.5 shrink-0 bg-slate-50/70 dark:bg-slate-900/60"></div>
+    <div id="iboxAiMsgs" class="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 text-xs leading-relaxed"></div>
+    <form id="iboxAiForm" class="p-2.5 border-t border-[var(--border)] bg-[var(--card)] flex items-center gap-2 shrink-0">
+      <input id="iboxAiInput" type="text" autocomplete="off" placeholder="Tanya omzet, stok, ERO, insentif, STO IN, promo..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-[var(--border)] bg-slate-50 dark:bg-slate-800/80 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-orange-400/60" />
+      <button type="submit" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer transition-colors shrink-0">Kirim</button>
+    </form>
+  </aside>
 
   <div id="fsBackdrop" class="fs-backdrop"></div>
 
@@ -24876,11 +24959,510 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
       };
     })();
 
+  function initIboxAiChatbot() {
+    const fab = $("iboxAiFab");
+    const panel = $("iboxAiPanel");
+    const closeBtn = $("iboxAiClose");
+    const clearBtn = $("iboxAiClear");
+    const msgsEl = $("iboxAiMsgs");
+    const chipsEl = $("iboxAiChips");
+    const form = $("iboxAiForm");
+    const input = $("iboxAiInput");
+    const subEl = $("iboxAiSub");
+    if (!fab || !panel || !msgsEl || !form || !input) return;
+
+    const syncFabVis = () => {
+      const ag = $("authGate");
+      const loggedIn = !!AUTH_SESSION && (!ag || ag.classList.contains("hidden"));
+      fab.classList.toggle("hidden", !loggedIn);
+      if (!loggedIn) panel.classList.add("ai-closed");
+      if (loggedIn && subEl) {
+        const M = RAW_DATA.meta || {};
+        const roleTxt = AUTH_SESSION.role === "ERO" ? "ERO" : (AUTH_SESSION.role === "SL" ? `SL ${AUTH_SESSION.sap || ""}` : "TSH / Exec");
+        subEl.textContent = `${M.decLabel || "1–31 Des"} · Stock ${M.stockDate || "Terbaru"} · ${roleTxt}`;
+      }
+    };
+    setInterval(syncFabVis, 1000);
+    setTimeout(syncFabVis, 250);
+
+    const getRoleChips = () => {
+      const r = (AUTH_SESSION && AUTH_SESSION.role) || "";
+      if (r === "ERO") {
+        return [
+          { l: "💰 Insentif Saya", q: "Berapa estimasi insentif saya?" },
+          { l: "📊 Performa Saya", q: "Bagaimana performa saya bulan ini?" },
+          { l: "📦 Stok iPhone 18", q: "Cek stok iPhone 18 Pro" },
+          { l: "🏷️ Promo & Kompetitor", q: "Ringkasan promo kompetitor hari ini" },
+          { l: "🚚 STO IN Store", q: "Cek STO IN nyangkut" }
+        ];
+      }
+      if (r === "SL") {
+        return [
+          { l: "🏪 Performa Store", q: "Ringkasan performa store saya" },
+          { l: "🏆 Top ERO Store", q: "Top 5 ERO store saya" },
+          { l: "📦 Stok iPhone 18", q: "Cek stok iPhone 18 Pro" },
+          { l: "🚚 STO IN Nyangkut", q: "Cek STO IN yang nyangkut GI" },
+          { l: "🏷️ Promo Kompetitor", q: "Ringkasan promo kompetitor" },
+          { l: "📝 Draft WA Tim", q: "Buatkan draft briefing WA tim" }
+        ];
+      }
+      return [
+        { l: "📊 Ringkasan Area", q: "Ringkasan omzet area bulan ini" },
+        { l: "🏆 Top 5 Store", q: "Top 5 store sales tertinggi" },
+        { l: "⚡ Top 5 ERO", q: "Top 5 ERO Bolttech" },
+        { l: "📦 Stok iPhone 18", q: "Cek stok iPhone 18 Pro" },
+        { l: "🚚 STO IN Nyangkut", q: "Cek STO IN yang nyangkut GI" },
+        { l: "🏷️ Promo Kompetitor", q: "Ringkasan promo kompetitor" },
+        { l: "📝 Draft WA", q: "Buatkan draft briefing WA hari ini" }
+      ];
+    };
+
+    const renderChips = () => {
+      if (!chipsEl) return;
+      chipsEl.innerHTML = getRoleChips().map((c) =>
+        `<button type="button" data-ai-q="${esc(c.q)}" class="ai-chip px-2 py-1 rounded-full text-[10.5px] font-bold cursor-pointer">${esc(c.l)}</button>`
+      ).join("");
+    };
+
+    const appendMsg = (sender, html, waText = "") => {
+      const wrap = document.createElement("div");
+      wrap.className = sender === "user" ? "flex justify-end" : "flex justify-start";
+      const copyBtn = (sender === "bot" && waText)
+        ? `<div class="mt-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/70 flex justify-end"><button type="button" data-ai-copy="${esc(waText)}" class="text-[10px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer">📋 Copy WA</button></div>`
+        : "";
+      wrap.innerHTML = `<div class="${sender === "user" ? "ai-msg-user" : "ai-msg-bot"} max-w-[90%] px-3 py-2 shadow-sm">${html}${copyBtn}</div>`;
+      msgsEl.appendChild(wrap);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    };
+
+    const welcome = () => {
+      msgsEl.innerHTML = "";
+      renderChips();
+      const nm = (AUTH_SESSION && (AUTH_SESSION.name || AUTH_SESSION.label)) || "Tim iBox";
+      const M = RAW_DATA.meta || {};
+      appendMsg("bot",
+        `<div class="font-bold text-slate-900 dark:text-white mb-1">Halo, ${esc(nm)}! 👋</div>` +
+        `<div>Saya <b>iBox AI Assistant</b>, terhubung langsung ke live data <b>${esc(M.decLabel || "1–31 Des")}</b> &amp; Stock <b>${esc(M.stockDate || "")}</b>.</div>` +
+        `<div class="mt-1 text-[11px] text-[var(--muted-foreground)]">Ketik pertanyaan atau klik tombol cepat di atas — misal cek <b>omzet</b>, <b>stok SKU/gudang</b>, <b>ranking ERO</b>, <b>estimasi insentif</b>, <b>STO IN</b>, <b>promo kompetitor</b>, atau <b>draft briefing WA</b>.</div>`
+      );
+    };
+
+    const getScopedStores = () => {
+      const role = AUTH_SESSION && AUTH_SESSION.role;
+      const allC = ALL_COMPUTED();
+      if ((role === "SL" || role === "ERO") && AUTH_SESSION.sap) {
+        const one = allC.filter((m) => m.raw.sap === AUTH_SESSION.sap);
+        if (one.length) return one;
+      }
+      const flt = getFilteredStores();
+      return (flt && flt.length) ? flt : allC;
+    };
+
+    const answerQuery = (rawQ) => {
+      const q = String(rawQ || "").trim();
+      const ql = q.toLowerCase();
+      const M = RAW_DATA.meta || {};
+      const decLbl = M.decLabel || "1–31 Des";
+      const role = (AUTH_SESSION && AUTH_SESSION.role) || "";
+      const scoped = getScopedStores();
+      const allC = ALL_COMPUTED();
+      const scopedSaps = new Set(scoped.map((m) => m.raw.sap));
+      const eroRows = getEroRankingRows(scoped);
+
+      const findMentionedEro = () => {
+        if (ql.length < 3) return null;
+        const toks = ql.replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((t) => t.length >= 3);
+        let best = null, bestScore = 0;
+        for (const r of eroRows) {
+          const nl = String(r.name || "").toLowerCase();
+          if (ql.includes(nl) && nl.length >= 4) return r;
+          const nParts = nl.split(/\s+/).filter((p) => p.length >= 3);
+          let sc = 0;
+          for (const p of nParts) { if (toks.includes(p)) sc += p.length; }
+          if (sc >= 5 && sc > bestScore) { bestScore = sc; best = r; }
+        }
+        return best;
+      };
+
+      const findMentionedStore = () => {
+        const pool = (role === "SL" || role === "ERO") ? scoped : allC;
+        for (const m of pool) {
+          const sapL = String(m.raw.sap || "").toLowerCase();
+          if (sapL && new RegExp(`\\b${sapL}\\b`, "i").test(ql)) return m;
+        }
+        const aliases = {
+          "living world": "X109", "lw": "X109", "teuku umar": "X009", "ntu": "X009",
+          "gianyar": "X162", "gatsu": "X103", "gatot subroto": "X103",
+          "imam bonjol": "X181", "seminyak": "X130", "kuta": "X113",
+          "tsm": "X153", "trans studio": "X153", "beachwalk": "X047",
+          "level 21": "X097", "lombok": "X179", "epicentrum": "X179"
+        };
+        for (const [ak, sap] of Object.entries(aliases)) {
+          if (ql.includes(ak)) {
+            const hit = pool.find((m) => m.raw.sap === sap);
+            if (hit) return hit;
+          }
+        }
+        let best = null, bestLen = 0;
+        for (const m of pool) {
+          const sn = String(m.raw.n || "").toLowerCase().replace(/^ibox\s+/, "").trim();
+          if (sn.length >= 4 && ql.includes(sn) && sn.length > bestLen) { best = m; bestLen = sn.length; }
+        }
+        return best;
+      };
+
+      // 1. INSENTIF ERO
+      if (/\b(insentif|komisi|cair|bonus|pendapatan|gaji)\b/.test(ql)) {
+        const targetEro = role === "ERO"
+          ? eroRows.find((r) => String(r.code) === String(AUTH_SESSION.code || "")) || eroRows.find((r) => r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase())
+          : findMentionedEro();
+        if (targetEro) {
+          const html =
+            `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">💰 Estimasi Insentif — ${esc(targetEro.name)}</div>` +
+            `<div class="text-[10.5px] text-[var(--muted-foreground)] mb-1.5">${esc(targetEro.sap)} · ${esc(targetEro.sName)} (${esc(decLbl)})</div>` +
+            `<div class="space-y-1 text-[11px] tabular-nums">` +
+            `<div class="flex justify-between"><span>• Komisi Device</span><b>${fCur(targetEro.devIncEst || 0)}</b></div>` +
+            `<div class="flex justify-between"><span>• Komisi Aksesoris</span><b>${fCur(targetEro.accIncEst || 0)}</b></div>` +
+            `<div class="flex justify-between"><span>• Insentif Bolttech (${fNum(targetEro.tecQ)}u)</span><b>${fCur(targetEro.tecIncEst || 0)}</b></div>` +
+            `<div class="flex justify-between"><span>• Insentif Operator (${fNum(targetEro.telQ)} SIM)</span><b>${fCur(targetEro.opIncEst || 0)}</b></div>` +
+            `${(targetEro.tiIncEst || 0) > 0 ? `<div class="flex justify-between"><span>• Trade-In Plus</span><b>${fCur(targetEro.tiIncEst)}</b></div>` : ""}` +
+            `<div class="flex justify-between pt-1 mt-1 border-t border-slate-300/70 dark:border-slate-600 text-xs font-extrabold text-emerald-600 dark:text-emerald-400"><span>TOTAL ESTIMASI</span><span>${fCur(targetEro.totIncEst || 0)}</span></div>` +
+            `</div>` +
+            `<button type="button" data-open-ero-code="${esc(targetEro.code)}" data-open-ero-sap="${esc(targetEro.sap)}" data-open-ero-name="${esc(targetEro.name)}" class="mt-2 inline-block text-[10.5px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">👤 Buka Profil &amp; Badges ERO →</button>`;
+          const wa = `*Estimasi Insentif ${targetEro.name} (${decLbl})*\n• Device: ${fCur(targetEro.devIncEst || 0)}\n• Acc: ${fCur(targetEro.accIncEst || 0)}\n• Bolttech: ${fCur(targetEro.tecIncEst || 0)}\n• Operator: ${fCur(targetEro.opIncEst || 0)}\n*Total Est: ${fCur(targetEro.totIncEst || 0)}*`;
+          return { html, wa };
+        }
+        const topInc = [...eroRows].sort((a, b) => (b.totIncEst || 0) - (a.totIncEst || 0)).slice(0, 5);
+        const rowsHtml = topInc.map((r, i) =>
+          `<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-200/60 dark:border-slate-700/60 last:border-0">` +
+          `<button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" class="text-left hover:text-orange-600 hover:underline cursor-pointer truncate"><b>${i + 1}. ${esc(r.name)}</b> <span class="text-[10px] text-[var(--muted-foreground)]">(${esc(r.sap)})</span></button>` +
+          `<span class="font-extrabold text-emerald-600 dark:text-emerald-400 shrink-0 tabular-nums">${fCur(r.totIncEst || 0)}</span></div>`
+        ).join("");
+        const wa = `*Top 5 Estimasi Insentif ERO (${decLbl})*\n` + topInc.map((r, i) => `${i + 1}. ${r.name} (${r.sap}): ${fCur(r.totIncEst || 0)}`).join("\n");
+        return { html: `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">💰 Top 5 Est. Total Insentif ERO (${esc(decLbl)})</div>${rowsHtml}`, wa };
+      }
+
+      // 2. CEK STOK SKU / GUDANG
+      if (/\b(stok|stock|sisa|ready|dos|gudang|bi38|bc38|bic1)\b/.test(ql)) {
+        const stopW = new Set(["cek", "stok", "stock", "sisa", "ready", "di", "dan", "yang", "ada", "berapa", "store", "toko", "bali", "semua", "area", "gudang", "apa", "aja", "untuk", "dong", "ya", "pak", "tolong", "lihat", "cari", "dos"]);
+        const toks = ql.replace(/[^a-z0-9+/\s]/g, " ").split(/\s+/).filter((w) => w.length >= 2 && !stopW.has(w));
+        const ss = RAW_DATA.storeStock || {};
+        const artCat = RAW_DATA.artCat || [];
+        const adeSaps = (RAW_DATA.stores || []).filter((s) => s.tsh && /ade\s*fajri/i.test(s.tsh)).map((s) => s.sap);
+        const checkPlants = (role === "SL" || role === "ERO") ? [...new Set([AUTH_SESSION.sap, ...adeSaps, "BI38", "BC38", "BIC1"])].filter(Boolean) : [...adeSaps, "BI38", "BC38", "BIC1"];
+        const sapNameMap = {};
+        (RAW_DATA.stores || []).forEach((s) => { sapNameMap[s.sap] = s.n.replace(/^IBOX\s+/i, ""); });
+        sapNameMap.BI38 = "Gudang BI38 (Bali)"; sapNameMap.BC38 = "Gudang BC38"; sapNameMap.BIC1 = "Gudang BIC1 (Pusat)";
+
+        if (toks.length === 0) {
+          const sumP = (p) => { const f = ss[p] || []; let t = 0; for (let i = 1; i < f.length; i += 2) t += (f[i] || 0); return t; };
+          const adeTot = adeSaps.reduce((acc, p) => acc + sumP(p), 0);
+          const html =
+            `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">📦 Ringkasan Stock (${esc(M.stockDate || "Terbaru")} · SLoc 1001)</div>` +
+            `<div class="space-y-1 text-[11px] tabular-nums">` +
+            `<div class="flex justify-between"><span>• 11 Store Area Ade Fajri</span><b>${fNum(adeTot)} pcs</b></div>` +
+            `<div class="flex justify-between"><span>• Gudang BI38 (Bali)</span><b>${fNum(sumP("BI38"))} pcs</b></div>` +
+            `<div class="flex justify-between"><span>• Gudang BC38</span><b>${fNum(sumP("BC38"))} pcs</b></div>` +
+            `<div class="flex justify-between"><span>• Gudang BIC1 (Pusat)</span><b>${fNum(sumP("BIC1"))} pcs</b></div>` +
+            `</div><div class="mt-1.5 text-[10.5px] text-[var(--muted-foreground)]">Tip: Ketik tipe spesifik, misal <b>"cek stok iPhone 18 Pro 256"</b> atau <b>"stok MacBook Neo"</b>.</div>`;
+          const wa = `*Ringkasan Stock (${M.stockDate || ""})*\n• 11 Store Area Ade Fajri: ${fNum(adeTot)} pcs\n• BI38: ${fNum(sumP("BI38"))} pcs\n• BC38: ${fNum(sumP("BC38"))} pcs\n• BIC1: ${fNum(sumP("BIC1"))} pcs`;
+          return { html, wa };
+        }
+
+        const matchedIdx = [];
+        for (let i = 0; i < artCat.length; i++) {
+          const hay = `${artCat[i][0]} ${artCat[i][1]} ${artCat[i][2]}`.toLowerCase();
+          if (toks.every((t) => hay.includes(t))) matchedIdx.push(i);
+        }
+        if (!matchedIdx.length) {
+          return { html: `Tidak ditemukan SKU yang cocok dengan <b>"${esc(toks.join(" "))}"</b>. Coba kata kunci lebih singkat, misal <b>"stok iPhone 18 Pro"</b> atau <b>"stok iPad Mini"</b>.`, wa: "" };
+        }
+        const mSet = new Set(matchedIdx);
+        const byPlant = {};
+        let totalStoreQty = 0;
+        for (const p of checkPlants) {
+          const flat = ss[p] || [];
+          let pq = 0;
+          for (let i = 0; i < flat.length; i += 2) {
+            if (mSet.has(flat[i]) && flat[i + 1] > 0) pq += flat[i + 1];
+          }
+          if (pq > 0) {
+            byPlant[p] = pq;
+            if (!["BI38", "BC38", "BIC1"].includes(p)) totalStoreQty += pq;
+          }
+        }
+        const storeLines = Object.entries(byPlant).filter(([p]) => !["BI38", "BC38", "BIC1"].includes(p)).sort((a, b) => b[1] - a[1]);
+        const whLines = ["BI38", "BC38", "BIC1"].filter((w) => byPlant[w] > 0).map((w) => `${w}: <b>${fNum(byPlant[w])}</b>`);
+        const html =
+          `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">📦 Stok "${esc(toks.join(" ").toUpperCase())}" (${matchedIdx.length} SKU)</div>` +
+          `<div class="text-[11px] mb-1.5">Total di Store Bali/Area: <b>${fNum(totalStoreQty)} pcs</b>${whLines.length ? ` · Gudang: ${whLines.join(" | ")}` : " · Gudang: 0"}</div>` +
+          (storeLines.length
+            ? `<div class="space-y-0.5 text-[11px] tabular-nums max-h-44 overflow-y-auto pr-1">` +
+              storeLines.slice(0, 12).map(([p, qv]) => `<div class="flex justify-between"><span>• ${esc(sapNameMap[p] || p)} (${esc(p)})</span><b>${fNum(qv)} pcs</b></div>`).join("") +
+              `</div>`
+            : `<div class="text-[11px] text-rose-600 font-semibold">Stok di seluruh 11 store kosong (0 pcs).</div>`);
+        const wa = `*Cek Stok "${toks.join(" ").toUpperCase()}" (${M.stockDate || ""})*\nTotal Store: ${fNum(totalStoreQty)} pcs\n` +
+          storeLines.map(([p, qv]) => `• ${sapNameMap[p] || p} (${p}): ${fNum(qv)} pcs`).join("\n") +
+          (whLines.length ? `\nGudang: ${["BI38", "BC38", "BIC1"].filter((w) => byPlant[w] > 0).map((w) => `${w} ${fNum(byPlant[w])}`).join(", ")}` : "");
+        return { html, wa };
+      }
+
+      // 3. STO IN / BARANG MASUK / NYANGKUT GI
+      if (/\b(sto|stoin|nyangkut|gi|gr|barang masuk|pengiriman|kurir)\b/.test(ql)) {
+        const allSto = (RAW_DATA.stoIn || []).filter((r) => scopedSaps.has(r[3]));
+        const gr = allSto.filter((r) => r[6] === "GR");
+        const gi = allSto.filter((r) => r[6] === "GI");
+        const st = allSto.filter((r) => r[6] !== "GR" && r[6] !== "GI");
+        const byNo = new Map();
+        gi.forEach((r) => {
+          const k = `${r[7] || "-"}|${r[3]}`;
+          if (!byNo.has(k)) byNo.set(k, { no: r[7] || "-", dst: r[3], qty: 0, sku: 0, giDt: r[8] || r[5] || "-", giTm: r[11] || "" });
+          const o = byNo.get(k); o.qty += (r[4] || 0); o.sku += 1;
+        });
+        const giList = [...byNo.values()].sort((a, b) => String(a.giDt).localeCompare(String(b.giDt))).slice(0, 8);
+        const html =
+          `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">🚚 Status STO IN (${esc(M.stockDate || "Terbaru")})</div>` +
+          `<div class="grid grid-cols-3 gap-1.5 text-center my-1.5 text-[10.5px]">` +
+          `<div class="rounded-lg bg-emerald-50 dark:bg-emerald-950/50 p-1.5"><div class="text-emerald-700 dark:text-emerald-300 font-extrabold">${fNum(gr.length)}</div><div class="text-[9.5px]">GR (Selesai)</div></div>` +
+          `<div class="rounded-lg bg-amber-50 dark:bg-amber-950/50 p-1.5"><div class="text-amber-700 dark:text-amber-300 font-extrabold">${fNum(gi.length)}</div><div class="text-[9.5px]">GI (In Transit)</div></div>` +
+          `<div class="rounded-lg bg-slate-100 dark:bg-slate-800 p-1.5"><div class="font-extrabold">${fNum(st.length)}</div><div class="text-[9.5px]">STO Created</div></div></div>` +
+          (giList.length
+            ? `<div class="text-[10.5px] font-bold mt-1 mb-0.5">Daftar STO GI (In Transit):</div><div class="space-y-1 text-[10.5px] tabular-nums">` +
+              giList.map((g) => `<div class="flex justify-between gap-2"><span>• <b>${esc(g.dst)}</b> · ${esc(g.no)} <span class="text-[var(--muted-foreground)]">(${esc(g.giDt)}${g.giTm ? ` ${esc(g.giTm)}` : ""})</span></span><b class="shrink-0">${fNum(g.qty)} pcs</b></div>`).join("") + `</div>`
+            : `<div class="text-[11px] text-emerald-600 font-semibold mt-1">Tidak ada STO yang nyangkut di GI.</div>`);
+        const wa = `*Status STO IN (${M.stockDate || ""})*\nGR: ${gr.length} · GI: ${gi.length} · STO: ${st.length}\n` +
+          giList.map((g) => `• ${g.dst} | STO ${g.no} | ${g.qty} pcs | GI ${g.giDt} ${g.giTm}`).join("\n");
+        return { html, wa };
+      }
+
+      // 4. PROMO, PL, KOMPARASI & KOMPETITOR
+      if (/\b(promo|pl|pricelist|harga|kompetitor|digimap|blibli|hello|erafone|compare|komparasi|banding|diskon|voucher|cashback)\b/.test(ql)) {
+        if (/\b(ubah|perubahan|komparasi|compare|beda|selisih)\b/.test(ql) && typeof PL_COMPARE_DATA !== "undefined" && PL_COMPARE_DATA.rows) {
+          const rows = PL_COMPARE_DATA.rows.slice(0, 8);
+          const html =
+            `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">🔄 ${esc(PL_COMPARE_DATA.subtitle || "Perubahan PL Terbaru")}</div>` +
+            `<div class="space-y-1 text-[10.5px]">` +
+            rows.map((r) => `<div class="border-b border-slate-200/60 dark:border-slate-700/60 pb-1"><b>${esc(r[0])}</b><div class="text-[var(--muted-foreground)]">${esc(r[1])} → <span class="font-bold text-emerald-600 dark:text-emerald-400">${esc(r[2])}</span></div></div>`).join("") +
+            `</div>`;
+          const wa = `*Perubahan PL (${PL_COMPARE_DATA.subtitle || ""})*\n` + rows.map((r) => `• ${r[0]}: ${r[1]} → ${r[2]}`).join("\n");
+          return { html, wa };
+        }
+        const mToks = ql.replace(/\b(promo|pl|pricelist|harga|kompetitor|digimap|blibli|hello|erafone|diskon|voucher|cashback|berapa|apa|cek|yang|aktif|hari|ini|ringkasan|info|update)\b/g, " ").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length >= 2);
+        if (mToks.length && typeof COMP_PRICES !== "undefined") {
+          const hits = COMP_PRICES.filter((r) => mToks.every((t) => `${r[0]} ${r[1]}`.toLowerCase().includes(t))).slice(0, 5);
+          if (hits.length) {
+            const html =
+              `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">🏷️ Harga &amp; Promo "${esc(mToks.join(" ").toUpperCase())}"</div>` +
+              `<div class="space-y-1.5 text-[10.5px]">` +
+              hits.map((h) => `<div class="p-1.5 rounded-lg bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-700"><div class="font-bold">${esc(h[1])}</div><div>iBox Promo: <b class="text-orange-600">${esc(h[3])}</b> <span class="line-through text-[var(--muted-foreground)]">${esc(h[2])}</span></div><div class="text-[var(--muted-foreground)]">Kompetitor: ${esc(h[4])}</div><div class="text-emerald-600 dark:text-emerald-400 font-semibold">Extra iBox: ${esc(h[9])}</div></div>`).join("") +
+              `</div>`;
+            const wa = `*Harga & Promo ${mToks.join(" ").toUpperCase()}*\n` + hits.map((h) => `• ${h[1]}: iBox ${h[3]} (Norm ${h[2]}) | Extra: ${h[9]}`).join("\n");
+            return { html, wa };
+          }
+        }
+        const html =
+          `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">🏷️ Ringkasan Promo Kompetitor &amp; iBox</div>` +
+          `<div class="space-y-1.5 text-[11px]">` +
+          `<div><b>• Blibli / Hello Store:</b> Free Adapter 20W, Cashback CC 200rb, OVO 200rb, App up to 1jt, SMARTmove CC BCA s.d. 2 Jt.</div>` +
+          `<div><b>• Digimap Store:</b> Voucher payment Shopee 1jt, Voucher store 300rb, New Year Voucher (s.d. 4 Jan '27), Bank Mandiri s.d. 11 Jan.</div>` +
+          `<div><b>• Erafone:</b> Voucher Adaptor Original 20W.</div>` +
+          `<div class="p-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-800"><b>✅ Counter iBox Resmi (PL 31 Des–2 Jan):</b> Free Adapter 20W iPhone 18 Pro/PM Black + Voucher 500K All iPhone + iPad Mini 7 turun 500rb + BCA Waive Free 1 Bln (s.d. 3 Jan).</div>` +
+          `</div>`;
+        const wa = `*Update Promo Kompetitor*\n\n*Blibli / Hello Store*\n- Free adapter original 20W\n- Cashback CC 200rb & OVO 200rb\n- Cashback App up to 1jt / SMARTmove BCA s.d. 2jt\n\n*Digimap Store*\n- Voucher Shopee 1jt & Store 300k\n- New Year Voucher s.d. 4 Jan '27\n\n*Erafone*\n- Voucher adaptor original 20W\n\n*Counter iBox (PL 31 Des–2 Jan)*\n- Free Adapter 20W iPhone 18 Pro/PM Black\n- Voucher 500K All iPhone + iPad Mini 7 -500rb\n- BCA Free 1 Bln Cicilan s.d. 3 Jan '27`;
+        return { html, wa };
+      }
+
+      // 5. DRAFT BRIEFING WA
+      if (/\b(briefing|draft|wa|whatsapp|pesan|motivasi|evaluasi)\b/.test(ql)) {
+        const a = aggList(scoped);
+        const top3 = [...scoped].sort((x, y) => y.net - x.net).slice(0, 3);
+        const bot2 = [...scoped].filter((x) => x.net > 0).sort((x, y) => x.tecAr - y.tecAr).slice(0, 2);
+        const scopeName = role === "SL" && scoped[0] ? scoped[0].raw.n : (STATE.tsh !== "ALL" ? `Area TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional"));
+        const wa =
+          `Selamat pagi tim *${scopeName}*! 🔥\n\n` +
+          `📊 *Update Performa (${decLbl}):*\n` +
+          `• Omzet MTD: *${fCur(a.net)}* (Est 31d: ${fCur(a.est)})\n` +
+          `• Bolttech AR: *${fPct(a.tecAr)}* (${fNum(a.tq)} u) | Operator AR: *${fPct(a.telAr)}* (${fNum(a.telq)} SIM)\n` +
+          `• Aksesoris AR: *${fPct(a.accAr, 0)}* | SOB: *${fPct(a.accSob)}*\n\n` +
+          (scoped.length > 1
+            ? `🏆 *Top 3 Store Sales:*\n` + top3.map((m, i) => `${i + 1}. ${m.raw.n.replace(/^IBOX\s+/i, "")}: ${fCur(m.net)}`).join("\n") + `\n\n` +
+              `🎯 *Fokus Coaching Bolttech AR:*\n` + bot2.map((m) => `• ${m.raw.n.replace(/^IBOX\s+/i, "")}: ${fPct(m.tecAr)}`).join("\n") + `\n\n`
+            : `🏆 *Top 3 ERO Store:*\n` + [...eroRows].sort((x, y) => y.salesAll - x.salesAll).slice(0, 3).map((r, i) => `${i + 1}. ${r.name}: ${fCur(r.salesAll)} (Tec ${fPct(r.tecAr)} · Op ${fPct(r.telAr)})`).join("\n") + `\n\n`) +
+          `Yuk maksimalkan promo aktif PL (Free Adapter 20W iPhone 18 Pro/PM Black & Voucher 500K All iPhone) dan push attach rate VAS hari ini! Semangat! 💪`;
+        const html = `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">📝 Draft Briefing WA — ${esc(scopeName)}</div><div class="whitespace-pre-line text-[11px] bg-white dark:bg-slate-900/70 p-2 rounded-lg border border-slate-200 dark:border-slate-700">${esc(wa)}</div>`;
+        return { html, wa };
+      }
+
+      // 6. PERFORMA SAYA (ERO) / ERO SPESIFIK / RANKING ERO
+      const hitEro = (role === "ERO" && /\b(saya|aku|gue|gw|ku|pribadi|performa)\b/.test(ql))
+        ? (eroRows.find((r) => String(r.code) === String(AUTH_SESSION.code || "")) || eroRows.find((r) => r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase()))
+        : findMentionedEro();
+      if (hitEro) {
+        const html =
+          `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">👤 Performa ERO — ${esc(hitEro.name)}</div>` +
+          `<div class="text-[10.5px] text-[var(--muted-foreground)] mb-1.5">${esc(hitEro.sap)} · ${esc(hitEro.sName)} (${esc(decLbl)})</div>` +
+          `<div class="space-y-1 text-[11px] tabular-nums">` +
+          `<div class="flex justify-between"><span>• Sales MTD (Exc VAT)</span><b>${fCur(hitEro.salesAll)}</b></div>` +
+          `<div class="flex justify-between"><span>• iPhone / Dev4</span><b>${fNum(hitEro.ip)} u / ${fNum(hitEro.dev4)} u</b></div>` +
+          `<div class="flex justify-between"><span>• Bolttech AR</span><b>${fPct(hitEro.tecAr)} (${fNum(hitEro.tecQ)} u)</b></div>` +
+          `<div class="flex justify-between"><span>• Operator AR</span><b>${fPct(hitEro.telAr)} (${fNum(hitEro.telQ)} SIM)</b></div>` +
+          `<div class="flex justify-between"><span>• Aksesoris AR &amp; SOB</span><b>${fPct(hitEro.accAr, 0)} · ${fPct(hitEro.accSob)}</b></div>` +
+          `<div class="flex justify-between text-emerald-600 dark:text-emerald-400 font-extrabold pt-1 border-t border-slate-200 dark:border-slate-700"><span>• Est. Total Insentif</span><span>${fCur(hitEro.totIncEst || 0)}</span></div>` +
+          `</div>` +
+          `<button type="button" data-open-ero-code="${esc(hitEro.code)}" data-open-ero-sap="${esc(hitEro.sap)}" data-open-ero-name="${esc(hitEro.name)}" class="mt-2 inline-block text-[10.5px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">🏅 Lihat Profil &amp; Badges ERO →</button>`;
+        const wa = `*Performa ERO ${hitEro.name} (${decLbl})*\n• Sales MTD: ${fCur(hitEro.salesAll)} (iP ${hitEro.ip}u)\n• Bolttech: ${fPct(hitEro.tecAr)} (${hitEro.tecQ}u) | Operator: ${fPct(hitEro.telAr)} (${hitEro.telQ} SIM)\n• Acc AR: ${fPct(hitEro.accAr, 0)} | Est. Insentif: ${fCur(hitEro.totIncEst || 0)}`;
+        return { html, wa };
+      }
+
+      if (/\b(ero|staff|frontliner|karyawan)\b/.test(ql) || (/\b(top|ranking|tertinggi|terbaik|terendah|bawah|drop)\b/.test(ql) && /\b(bolttech|tecpro|operator|telco|acc|aksesoris|dji)\b/.test(ql) && !/\b(store|toko)\b/.test(ql))) {
+        const isBot = /\b(terendah|bawah|drop|bottom|kurang|jelek|rendah)\b/.test(ql);
+        const mode = /\b(bolttech|tecpro|tec)\b/.test(ql) ? "tec" : (/\b(operator|telco|sim|isat|xl|tsel)\b/.test(ql) ? "op" : (/\b(acc|aksesoris|dji)\b/.test(ql) ? "acc" : "sales"));
+        const elig = eroRows.filter((r) => mode === "sales" ? r.salesAll > 0 : (mode === "tec" ? r.dev4 >= 5 : (mode === "op" ? r.ip >= 5 : r.dev4 >= 5)));
+        const valFn = (r) => mode === "tec" ? r.tecAr : (mode === "op" ? r.telAr : (mode === "acc" ? r.accAr : r.salesAll));
+        const fmtFn = (r) => mode === "tec" ? `${fPct(r.tecAr)} (${r.tecQ}u)` : (mode === "op" ? `${fPct(r.telAr)} (${r.telQ} SIM)` : (mode === "acc" ? `${fPct(r.accAr, 0)} (${fCur(r.av)})` : fCur(r.salesAll)));
+        const list = [...elig].sort((a, b) => isBot ? (valFn(a) - valFn(b)) : (valFn(b) - valFn(a))).slice(0, 5);
+        const lbl = mode === "tec" ? "Bolttech AR%" : (mode === "op" ? "Operator AR%" : (mode === "acc" ? "Aksesoris AR%" : "Sales MTD"));
+        const rowsHtml = list.map((r, i) =>
+          `<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-200/60 dark:border-slate-700/60 last:border-0">` +
+          `<button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" class="text-left hover:text-orange-600 hover:underline cursor-pointer truncate"><b>${i + 1}. ${esc(r.name)}</b> <span class="text-[10px] text-[var(--muted-foreground)]">(${esc(r.sap)})</span></button>` +
+          `<span class="font-bold shrink-0 tabular-nums">${fmtFn(r)}</span></div>`
+        ).join("");
+        const wa = `*${isBot ? "Bottom 5" : "Top 5"} ERO ${lbl} (${decLbl})*\n` + list.map((r, i) => `${i + 1}. ${r.name} (${r.sap}): ${fmtFn(r)}`).join("\n");
+        return { html: `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">⚡ ${isBot ? "Bottom 5" : "Top 5"} ERO — ${lbl}</div>${rowsHtml}`, wa };
+      }
+
+      // 7. STORE SPESIFIK
+      const hitStore = findMentionedStore() || ((role === "SL" && /\b(store|toko|saya|performa|ringkasan)\b/.test(ql)) ? scoped[0] : null);
+      if (hitStore) {
+        const s = hitStore.raw;
+        const achv = hitStore.tgt > 0 ? fPct(hitStore.estAchv) : "—";
+        const html =
+          `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">🏪 ${esc(s.n)} (${esc(s.sap)})</div>` +
+          `<div class="text-[10.5px] text-[var(--muted-foreground)] mb-1.5">SL: ${esc(s.sl || "-")} · TSH: ${esc(s.tsh || "-")} (${esc(decLbl)})</div>` +
+          `<div class="space-y-1 text-[11px] tabular-nums">` +
+          `<div class="flex justify-between"><span>• Omzet MTD</span><b>${fCur(hitStore.net)}</b></div>` +
+          `<div class="flex justify-between"><span>• Est 31d / Achv Target</span><b>${fCur(hitStore.est)} (${achv})</b></div>` +
+          `<div class="flex justify-between"><span>• Growth WtW%</span><b style="color:${signedCol(hitStore.w2w)}">${fSignedPct(hitStore.w2w)}</b></div>` +
+          `<div class="flex justify-between"><span>• iPhone / Dev4</span><b>${fNum(hitStore.ip)} u / ${fNum(hitStore.dev4)} u</b></div>` +
+          `<div class="flex justify-between"><span>• Bolttech AR</span><b>${fPct(hitStore.tecAr)} (${fNum(hitStore.tq)} u)</b></div>` +
+          `<div class="flex justify-between"><span>• Operator AR</span><b>${fPct(hitStore.telAr)} (${fNum(hitStore.telq)} SIM)</b></div>` +
+          `<div class="flex justify-between"><span>• Aksesoris AR &amp; SOB</span><b>${fPct(hitStore.accAr, 0)} · ${fPct(hitStore.accSob)}</b></div>` +
+          `</div>` +
+          `<button type="button" data-open-sl-sap="${esc(s.sap)}" data-open-sl-name="${esc(s.sl || s.n)}" class="mt-2 inline-block text-[10.5px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">🏅 Lihat Profil &amp; Badges SL →</button>`;
+        const wa = `*Performa ${s.n} (${s.sap}) — ${decLbl}*\n• Omzet MTD: ${fCur(hitStore.net)} (Est: ${fCur(hitStore.est)}, Achv: ${achv})\n• WtW: ${fSignedPct(hitStore.w2w)} | iPhone: ${hitStore.ip}u\n• Bolttech: ${fPct(hitStore.tecAr)} (${hitStore.tq}u) | Operator: ${fPct(hitStore.telAr)} (${hitStore.telq} SIM)\n• Acc AR: ${fPct(hitStore.accAr, 0)} | SOB: ${fPct(hitStore.accSob)}`;
+        return { html, wa };
+      }
+
+      // 8. RINGKASAN AREA / TOP & BOTTOM STORE
+      if (/\b(omzet|sales|area|nasional|store|toko|top|bottom|tertinggi|terendah|drop|growth|target|overview|ringkasan|performa|bolttech|operator|acc|aksesoris)\b/.test(ql)) {
+        const a = aggList(scoped);
+        const areaTgt = scoped.reduce((sum, m) => sum + (Number(m.tgt) || 0), 0);
+        const estAchv = areaTgt > 0 ? fPct(a.est / areaTgt) : "—";
+        const isBot = /\b(terendah|bawah|drop|bottom|kurang)\b/.test(ql);
+        const isBolt = /\b(bolttech|tecpro)\b/.test(ql);
+        const isOp = /\b(operator|telco)\b/.test(ql);
+        const isAcc = /\b(acc|aksesoris)\b/.test(ql);
+        const list = [...scoped].filter((m) => m.net > 0).sort((x, y) => {
+          const vx = isBolt ? x.tecAr : (isOp ? x.telAr : (isAcc ? x.accAr : x.net));
+          const vy = isBolt ? y.tecAr : (isOp ? y.telAr : (isAcc ? y.accAr : y.net));
+          return isBot ? (vx - vy) : (vy - vx);
+        }).slice(0, 5);
+        const fmtS = (m) => isBolt ? fPct(m.tecAr) : (isOp ? fPct(m.telAr) : (isAcc ? fPct(m.accAr, 0) : fCur(m.net)));
+        const scopeLbl = STATE.tsh !== "ALL" ? `Area TSH ${STATE.tsh}` : (STATE.region !== "ALL" ? STATE.region : "Nasional");
+        const html =
+          `<div class="font-bold text-orange-600 dark:text-orange-400 mb-1">📊 Ringkasan ${esc(scopeLbl)} (${scoped.length} Toko · ${esc(decLbl)})</div>` +
+          `<div class="space-y-0.5 text-[11px] tabular-nums mb-2">` +
+          `<div class="flex justify-between"><span>• Omzet MTD</span><b>${fCur(a.net)}</b></div>` +
+          `<div class="flex justify-between"><span>• Est 31d / Achv</span><b>${fCur(a.est)} (${estAchv})</b></div>` +
+          `<div class="flex justify-between"><span>• Bolttech / Operator AR</span><b>${fPct(a.tecAr)} · ${fPct(a.telAr)}</b></div>` +
+          `<div class="flex justify-between"><span>• Aksesoris AR / SOB</span><b>${fPct(a.accAr, 0)} · ${fPct(a.accSob)}</b></div>` +
+          `</div>` +
+          `<div class="text-[10.5px] font-bold mb-1">${isBot ? "⚠️ Bottom 5 Store" : "🏆 Top 5 Store"} (${isBolt ? "Bolttech AR" : (isOp ? "Operator AR" : (isAcc ? "Acc AR" : "Sales"))}):</div>` +
+          list.map((m, i) =>
+            `<div class="flex items-center justify-between gap-2 py-0.5 text-[11px] border-b border-slate-200/60 dark:border-slate-700/60 last:border-0">` +
+            `<button type="button" data-open-sl-sap="${esc(m.raw.sap)}" data-open-sl-name="${esc(m.raw.sl || m.raw.n)}" class="text-left hover:text-orange-600 hover:underline cursor-pointer truncate">${i + 1}. <b>${esc(m.raw.n.replace(/^IBOX\s+/i, ""))}</b></button>` +
+            `<span class="font-bold shrink-0 tabular-nums">${fmtS(m)}</span></div>`
+          ).join("");
+        const wa = `*Ringkasan ${scopeLbl} (${decLbl})*\n• Omzet MTD: ${fCur(a.net)} (Est: ${fCur(a.est)}, Achv: ${estAchv})\n• Bolttech: ${fPct(a.tecAr)} | Operator: ${fPct(a.telAr)} | Acc AR: ${fPct(a.accAr, 0)}\n\n*${isBot ? "Bottom 5" : "Top 5"} Store:*\n` +
+          list.map((m, i) => `${i + 1}. ${m.raw.n.replace(/^IBOX\s+/i, "")}: ${fmtS(m)}`).join("\n");
+        return { html, wa };
+      }
+
+      // 9. FALLBACK HELP
+      return {
+        html:
+          `<div class="font-bold mb-1">Saya siap bantu analisa live data dashboard! 🤖</div>` +
+          `<div class="text-[11px] space-y-1 text-[var(--muted-foreground)]">` +
+          `<div>Contoh pertanyaan yang bisa dicoba:</div>` +
+          `<div>• <b>"Ringkasan omzet area bulan ini"</b> / <b>"Performa Living World"</b></div>` +
+          `<div>• <b>"Cek stok iPhone 18 Pro 256"</b> / <b>"Stok gudang"</b></div>` +
+          `<div>• <b>"Top 5 ERO Bolttech"</b> / <b>"Estimasi insentif saya"</b></div>` +
+          `<div>• <b>"Cek STO IN nyangkut GI"</b></div>` +
+          `<div>• <b>"Ringkasan promo kompetitor"</b> / <b>"Perubahan PL terbaru"</b></div>` +
+          `<div>• <b>"Buatkan draft briefing WA"</b></div>` +
+          `</div>`,
+        wa: ""
+      };
+    };
+
+    const handleSend = (text) => {
+      const q = String(text || "").trim();
+      if (!q) return;
+      appendMsg("user", esc(q));
+      const res = answerQuery(q);
+      appendMsg("bot", res.html, res.wa);
+    };
+
+    const togglePanel = (open) => {
+      const isClosed = panel.classList.contains("ai-closed");
+      const wantOpen = typeof open === "boolean" ? open : isClosed;
+      panel.classList.toggle("ai-closed", !wantOpen);
+      if (wantOpen) {
+        if (!msgsEl.children.length) welcome();
+        else renderChips();
+        setTimeout(() => input.focus(), 120);
+      }
+    };
+
+    fab.addEventListener("click", () => togglePanel());
+    if (closeBtn) closeBtn.addEventListener("click", () => togglePanel(false));
+    if (clearBtn) clearBtn.addEventListener("click", () => welcome());
+    if (chipsEl) {
+      chipsEl.addEventListener("click", (e) => {
+        const b = e.target && e.target.closest && e.target.closest("[data-ai-q]");
+        if (b) handleSend(b.getAttribute("data-ai-q"));
+      });
+    }
+    msgsEl.addEventListener("click", (e) => {
+      const cBtn = e.target && e.target.closest && e.target.closest("[data-ai-copy]");
+      if (cBtn) {
+        const txt = cBtn.getAttribute("data-ai-copy") || "";
+        if (navigator.clipboard && txt) {
+          navigator.clipboard.writeText(txt).then(() => {
+            if (typeof showToast === "function") showToast("Teks WA disalin ke clipboard!");
+            else { cBtn.textContent = "✅ Tersalin!"; setTimeout(() => { cBtn.textContent = "📋 Copy WA"; }, 1800); }
+          }).catch(() => {});
+        }
+      }
+    });
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = "";
+      handleSend(q);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !panel.classList.contains("ai-closed")) togglePanel(false);
+    });
+  }
+
   init();
   try { initCaptureHD(); } catch (e) { console.error(e); }
   try { initInstallPrompt(); } catch (e) { console.error(e); }
   try { initNotifications(); } catch (e) { console.error(e); }
   try { initUxMotionPolish(); } catch (e) { console.error(e); }
+  try { initIboxAiChatbot(); } catch (e) { console.error(e); }
 })();
 
   </script>
