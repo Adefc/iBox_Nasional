@@ -1926,9 +1926,83 @@
       right: 10px !important;
       bottom: 118px !important;
     }
+    html[data-view="mobile"] #iboxAiPanel {
+      right: 10px !important;
+      left: auto !important;
+      bottom: 86px !important;
+      width: min(312px, calc(100vw - 20px)) !important;
+      height: min(400px, 54dvh) !important;
+      max-height: calc(100dvh - 156px) !important;
+      border-radius: 16px !important;
+    }
+    html[data-view="mobile"] #iboxAiPanel > div:first-child { padding: 7px 10px !important; }
+    html[data-view="mobile"] #iboxAiPanel > div:first-child .w-8.h-8 { width: 26px !important; height: 26px !important; font-size: 13px !important; border-radius: 8px !important; }
+    html[data-view="mobile"] #iboxAiPanel > div:first-child .text-xs { font-size: 11px !important; }
+    html[data-view="mobile"] #iboxAiSub { font-size: 9px !important; }
+    html[data-view="mobile"] #iboxAiClear,
+    html[data-view="mobile"] #iboxAiClose { width: 24px !important; height: 24px !important; font-size: 10.5px !important; border-radius: 7px !important; }
+    html[data-view="mobile"] #iboxAiChips {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 5px 8px !important;
+      gap: 5px !important;
+    }
+    html[data-view="mobile"] #iboxAiChips::-webkit-scrollbar { display: none; }
+    html[data-view="mobile"] #iboxAiChips .ai-chip {
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      font-size: 9.5px !important;
+      padding: 3px 8px !important;
+      line-height: 1.25 !important;
+    }
+    html[data-view="mobile"] #iboxAiMsgs { padding: 8px 9px !important; font-size: 10.5px !important; line-height: 1.42 !important; }
+    html[data-view="mobile"] #iboxAiMsgs > * + * { margin-top: 6px !important; }
+    html[data-view="mobile"] #iboxAiMsgs .ai-msg-bot,
+    html[data-view="mobile"] #iboxAiMsgs .ai-msg-user { padding: 7px 9px !important; border-radius: 12px !important; font-size: 10.5px !important; line-height: 1.42 !important; }
+    html[data-view="mobile"] #iboxAiForm { padding: 6px 8px !important; gap: 6px !important; }
+    html[data-view="mobile"] #iboxAiInput { padding: 6px 9px !important; font-size: 10.5px !important; border-radius: 10px !important; }
+    html[data-view="mobile"] #iboxAiForm button[type="submit"] { padding: 6px 10px !important; font-size: 10.5px !important; border-radius: 10px !important; }
     @media (max-width: 767px) {
       #iboxAiFab { right: 10px !important; bottom: 118px !important; }
-      #iboxAiPanel { right: 10px !important; bottom: 78px !important; }
+      #iboxAiPanel {
+        right: 10px !important;
+        left: auto !important;
+        bottom: 86px !important;
+        width: min(312px, calc(100vw - 20px)) !important;
+        height: min(400px, 54dvh) !important;
+        max-height: calc(100dvh - 156px) !important;
+        border-radius: 16px !important;
+      }
+      #iboxAiPanel > div:first-child { padding: 7px 10px !important; }
+      #iboxAiPanel > div:first-child .w-8.h-8 { width: 26px !important; height: 26px !important; font-size: 13px !important; border-radius: 8px !important; }
+      #iboxAiPanel > div:first-child .text-xs { font-size: 11px !important; }
+      #iboxAiSub { font-size: 9px !important; }
+      #iboxAiClear, #iboxAiClose { width: 24px !important; height: 24px !important; font-size: 10.5px !important; border-radius: 7px !important; }
+      #iboxAiChips {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 5px 8px !important;
+        gap: 5px !important;
+      }
+      #iboxAiChips::-webkit-scrollbar { display: none; }
+      #iboxAiChips .ai-chip {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+        font-size: 9.5px !important;
+        padding: 3px 8px !important;
+        line-height: 1.25 !important;
+      }
+      #iboxAiMsgs { padding: 8px 9px !important; font-size: 10.5px !important; line-height: 1.42 !important; }
+      #iboxAiMsgs > * + * { margin-top: 6px !important; }
+      #iboxAiMsgs .ai-msg-bot,
+      #iboxAiMsgs .ai-msg-user { padding: 7px 9px !important; border-radius: 12px !important; font-size: 10.5px !important; line-height: 1.42 !important; }
+      #iboxAiForm { padding: 6px 8px !important; gap: 6px !important; }
+      #iboxAiInput { padding: 6px 9px !important; font-size: 10.5px !important; border-radius: 10px !important; }
+      #iboxAiForm button[type="submit"] { padding: 6px 10px !important; font-size: 10.5px !important; border-radius: 10px !important; }
     }
     #iboxAiFab:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 14px 30px -6px rgba(234, 88, 12, 0.65); }
     #iboxAiFab:active { transform: scale(0.97); }
