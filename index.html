@@ -3378,7 +3378,7 @@
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Perkembangan Mingguan ACC — AR% &amp; SOB% (1 Okt – 23 Des)</h2>
+            <h2 class="text-sm font-bold text-slate-900">Perkembangan Mingguan ACC — AR% &amp; SOB% (1 Okt – 31 Des)</h2>
             <p class="text-[11px] text-[var(--muted-foreground)]">AR ACC = Qty ACC (excl. AirPods &amp; Watch) &divide; Device (iP+iPad+Mac) · SOB ACC = Value ACC &divide; Omset Sales</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 max-w-full">
@@ -10399,8 +10399,8 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
 
   function renderAccWeeklyChart(weeksMeta, wAggs) {
     if (!weeksMeta.length) { $("accChartWrap").innerHTML = `<div class="text-xs text-[var(--muted-foreground)] py-6 text-center">Tidak ada data mingguan</div>`; return; }
-    const W = Math.max(660, weeksMeta.length * 88 + 90), H = 228;
-    const pad = { l: 46, r: 48, t: 26, b: 44 };
+    const W = Math.max(660, weeksMeta.length * 88 + 90), H = 252;
+    const pad = { l: 46, r: 48, t: 44, b: 44 };
     const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b;
     const maxAr = Math.max(2.4, ...wAggs.map((x) => x.ar * 1.15));
     const maxSob = Math.max(0.06, ...wAggs.map((x) => x.sob * 1.2));
@@ -10415,6 +10415,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
     }).join("");
 
     const pts = [];
+    const arLabels = [];
     const bars = weeksMeta.map((wm, i) => {
       const a = wAggs[i];
       const cx = pad.l + slotW * (i + 0.5);
@@ -10422,12 +10423,15 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
       const by = pad.t + ch - bh;
       const sx = cx, sy = pad.t + ch - (a.sob / maxSob) * ch;
       pts.push([sx, sy, a.sob]);
+      const sobPillTop = sy - 19;
+      const arY = Math.max(12, Math.min(by - 6, sobPillTop - 5));
+      const arFill = wm.mo === "DEC_W49" ? "#065f46" : (wm.mo === "NOV" ? "#312e81" : "#334155");
+      arLabels.push(`<text x="${cx.toFixed(1)}" y="${arY.toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${arFill}" paint-order="stroke" stroke="rgba(255,255,255,0.92)" stroke-width="3" stroke-linejoin="round">${fPct(a.ar, 0)}</text>`);
       const barColor = wm.mo === "DEC_W49" ? "#059669" : (wm.mo === "NOV" ? "#4f46e5" : "#94a3b8");
       return `
         <g>
           <title>${wm.short} (${wm.r}) · AR ACC: ${fPct(a.ar)} (${fNum(a.aq)}/${fNum(a.dev)}) · SOB ACC: ${fPct(a.sob, 2)} (${fCur(a.av)})</title>
           <rect x="${(cx - bw / 2).toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="5" fill="${barColor}" fill-opacity="${wm.d < 5 ? "0.55" : "0.85"}"/>
-          <text x="${cx.toFixed(1)}" y="${Math.max(12, by - 5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${wm.mo === "DEC_W49" ? "#065f46" : (wm.mo === "NOV" ? "#312e81" : "#475569")}">${fPct(a.ar, 0)}</text>
           <text x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">${esc(wm.short)}</text>
           <text x="${cx.toFixed(1)}" y="${H - 9}" text-anchor="middle" font-size="9" fill="#64748b">${esc(wm.r)}</text>
         </g>
@@ -10437,7 +10441,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
     const lineD = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
     const dots = pts.map((p) => `
       <circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="#ffffff" stroke="#10b981" stroke-width="2.4"/>
-      <rect x="${(p[0] - 20).toFixed(1)}" y="${(p[1] - 19).toFixed(1)}" width="40" height="14" rx="4" fill="rgba(255,255,255,0.9)" stroke="rgba(16,185,129,0.35)"/>
+      <rect x="${(p[0] - 20).toFixed(1)}" y="${(p[1] - 19).toFixed(1)}" width="40" height="14" rx="4" fill="rgba(255,255,255,0.92)" stroke="rgba(16,185,129,0.35)"/>
       <text x="${p[0].toFixed(1)}" y="${(p[1] - 9.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#047857">${fPct(p[2], 2)}</text>
     `).join("");
 
@@ -10445,14 +10449,16 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
       <div class="flex flex-wrap items-center gap-4 text-[11px] text-[var(--muted-foreground)] mb-1">
         <span class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-slate-400 inline-block"></span> AR ACC% (Okt)</span>
         <span class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-indigo-600 inline-block"></span> AR ACC% (Nov)</span>
+        <span class="flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-emerald-600 inline-block"></span> AR ACC% (Des)</span>
         <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-emerald-500 inline-block"></span> SOB ACC%</span>
       </div>
-      <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[620px] h-[225px] select-none">
+      <svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[620px] h-[248px] select-none">
         ${grid}
         <line x1="${pad.l}" y1="${pad.t + ch}" x2="${W - pad.r}" y2="${pad.t + ch}" stroke="rgba(148,163,184,0.4)"/>
         ${bars}
         <path d="${lineD}" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
         ${dots}
+        ${arLabels.join("")}
       </svg>
     `;
   }
