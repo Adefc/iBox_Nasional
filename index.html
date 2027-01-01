@@ -18856,6 +18856,16 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
       } else if (roleU.includes("SL") || roleU.includes("STORE")) {
         const sc = sap ? _allCompFeed.filter((m) => m.raw.sap === sap) : [];
         if (sc.length) {
+          const rk = typeof getNatRankMap === "function" ? getNatRankMap().get(sap) : null;
+          if (rk && rk.natRank > 0 && rk.natRank <= 100) {
+            const natCls = rk.natRank <= 10
+              ? "bg-violet-100 text-violet-800 border-violet-300"
+              : (rk.natRank <= 50
+                ? "bg-purple-100 text-purple-800 border-purple-300"
+                : "bg-violet-50 text-violet-700 border-violet-200");
+            const natIcon = rk.natRank <= 50 ? "🌟" : "⭐";
+            out.push({ t: `${natIcon} #${rk.natRank} Nas`, tip: `Top #${rk.natRank} Nasional`, c: natCls });
+          }
           const a = aggList(sc);
           const tgt = sc.reduce((s, m) => s + (Number(m.tgt) || 0), 0);
           const achv = tgt > 0 ? a.est / tgt : 0;
@@ -21258,7 +21268,15 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
           if (areaRank === 1) badges.push({ t: `🏆 Top 1 Sales Area ${s0.tsh}`, c: "bg-amber-100 text-amber-800 border-amber-300" });
           else if (areaRank > 0 && areaRank <= 3) badges.push({ t: `🏅 Top ${areaRank} Area ${s0.tsh}`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
           const rk = typeof getNatRankMap === "function" ? getNatRankMap().get(s0.sap) : null;
-          if (rk && rk.natRank > 0 && rk.natRank <= 10) badges.push({ t: `🌟 Top #${rk.natRank} Nasional`, c: "bg-violet-100 text-violet-800 border-violet-300" });
+          if (rk && rk.natRank > 0 && rk.natRank <= 100) {
+            const natCls = rk.natRank <= 10
+              ? "bg-violet-100 text-violet-800 border-violet-300"
+              : (rk.natRank <= 50
+                ? "bg-purple-100 text-purple-800 border-purple-300"
+                : "bg-violet-50 text-violet-700 border-violet-200");
+            const natIcon = rk.natRank <= 50 ? "🌟" : "⭐";
+            badges.push({ t: `${natIcon} Top #${rk.natRank} Nasional`, c: natCls });
+          }
         }
         if (areaEstAchv >= 1.0) badges.push({ t: `🎯 Est. ≥100% Target (${fPct(areaEstAchv, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
         else if (areaEstAchv >= 0.85) badges.push({ t: `🚀 On-Track (${fPct(areaEstAchv, 0)} Est)`, c: "bg-amber-100 text-amber-800 border-amber-300" });
