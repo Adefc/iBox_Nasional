@@ -16266,6 +16266,84 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
     sorvoAnimateTab(targetPanel);
   }
 
+  // Horizontal Swipe Navigation between Menus (Role-aware & Scroll-safe)
+  (function initSwipeTabNav() {
+    const ALL_TAB_ORDER = [
+      "overview", "rank", "top10", "vas", "bolttech", "operator", "medpoin",
+      "skustaff", "acc", "dos", "racing", "reg4hist", "competitor", "promoibox",
+      "livereport", "rankacc", "ranktec", "rankop", "erofeed", "learning", "activity"
+    ];
+    const getAllowedTabs = () => {
+      const role = AUTH_SESSION && AUTH_SESSION.role;
+      if (role === "ERO") return ALL_TAB_ORDER.filter((t) => ERO_ALLOWED_TABS.has(t));
+      if (role === "BOLTTECH_PIC") return ALL_TAB_ORDER.filter((t) => BOLT_PIC_ALLOWED_TABS.has(t));
+      if (role === "SOSMED") return ["competitor", "promoibox"];
+      if (role !== "ADMIN") return ALL_TAB_ORDER.filter((t) => t !== "activity");
+      return ALL_TAB_ORDER;
+    };
+    const isBlockedOverlayOpen = () => Boolean(
+      document.querySelector(".modal-backdrop.open, #mobMenuSheet.open, .is-fullscreen, #iboxAiPanel:not(.ai-closed)")
+    );
+    const findHorizScrollParent = (el) => {
+      let cur = el;
+      while (cur && cur !== document.body) {
+        if (cur.scrollWidth > cur.clientWidth + 6) {
+          const ov = window.getComputedStyle(cur).overflowX;
+          if (ov === "auto" || ov === "scroll") return cur;
+        }
+        cur = cur.parentElement;
+      }
+      return null;
+    };
+
+    let sx = 0, sy = 0, st = 0, active = false, startEl = null;
+    document.addEventListener("touchstart", (e) => {
+      active = false;
+      if (!e.touches || e.touches.length !== 1) return;
+      if (isBlockedOverlayOpen()) return;
+      const t = e.target;
+      if (!t || (t.closest && t.closest("input, textarea, select, canvas, #iboxAiPanel, #mobileBottomDock, #periodSwitch, #taxSwitch, .seg-wrap"))) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      st = Date.now();
+      startEl = t;
+      active = true;
+    }, { passive: true });
+
+    document.addEventListener("touchend", (e) => {
+      if (!active || !e.changedTouches || !e.changedTouches.length) return;
+      active = false;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      const dt = Date.now() - st;
+      if (dt > 700 || Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+      if (isBlockedOverlayOpen()) return;
+
+      // Respect horizontal table/container scrolling if container can still scroll in swipe direction
+      const hScroll = findHorizScrollParent(startEl);
+      if (hScroll) {
+        const swipingLeft = dx < 0;
+        const canScrollRight = hScroll.scrollLeft + hScroll.clientWidth < hScroll.scrollWidth - 4;
+        const canScrollLeft = hScroll.scrollLeft > 4;
+        if ((swipingLeft && canScrollRight) || (!swipingLeft && canScrollLeft)) return;
+      }
+
+      const tabs = getAllowedTabs();
+      const idx = tabs.indexOf(STATE.tab);
+      if (idx < 0) return;
+      const nextIdx = dx < 0 ? idx + 1 : idx - 1;
+      if (nextIdx < 0 || nextIdx >= tabs.length) return;
+
+      const nextTab = tabs[nextIdx];
+      switchTab(nextTab);
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (_) {}
+      const lbl = (typeof TAB_NAMES !== "undefined" && TAB_NAMES[nextTab]) ? TAB_NAMES[nextTab] : nextTab;
+      if (typeof window.showToast === "function") {
+        window.showToast(dx < 0 ? `${lbl} →` : `← ${lbl}`);
+      }
+    }, { passive: true });
+  })();
+
   // Indonesia Coverage Map (geographic projection: lon 94.5..141.5 -> 0..560, lat 6.5..-11.2 -> 0..205)
   const IDN_CITY_COORDS = {
     "Banda Aceh": [5.55, 95.32], "Medan": [3.59, 98.67], "Pematang Siantar": [2.96, 99.06], "Kisaran": [2.98, 99.62],
