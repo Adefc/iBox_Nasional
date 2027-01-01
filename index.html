@@ -16226,7 +16226,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
 
   const ERO_ALLOWED_TABS = new Set(["skustaff", "promoibox", "rankacc", "ranktec", "rankop", "erofeed", "learning"]);
   const BOLT_PIC_ALLOWED_TABS = new Set(["bolttech", "ranktec"]);
-  function switchTab(tabId) {
+  function switchTab(tabId, swipeDir = 0) {
     if (typeof window.closeAllFullscreen === "function") window.closeAllFullscreen();
     if (tabId === "activity" && (!AUTH_SESSION || AUTH_SESSION.role !== "ADMIN")) {
       tabId = "overview";
@@ -16286,14 +16286,31 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
     $("headerTabChip").textContent = (AUTH_SESSION && AUTH_SESSION.role === "ERO")
       ? (eroMap[tabId] || TAB_NAMES[tabId] || tabId)
       : (TAB_NAMES[tabId] || tabId);
-    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+    document.querySelectorAll(".tab-panel").forEach((p) => {
+      p.classList.add("hidden");
+      p.style.transform = "";
+      p.style.opacity = "";
+      p.style.transition = "";
+    });
     const targetPanel = $("tab-" + tabId);
     targetPanel.classList.remove("hidden");
+    if (typeof window._syncDockAndTabs === "function") window._syncDockAndTabs();
     renderAll();
-    sorvoAnimateTab(targetPanel);
+    if (swipeDir && !ANIM.reduced && typeof targetPanel.animate === "function") {
+      const fromX = swipeDir > 0 ? 34 : -34;
+      targetPanel.animate(
+        [
+          { opacity: 0.25, transform: `translate3d(${fromX}px, 0, 0)` },
+          { opacity: 1, transform: "translate3d(0, 0, 0)" }
+        ],
+        { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+      );
+    } else {
+      sorvoAnimateTab(targetPanel);
+    }
   }
 
-  // Horizontal Swipe Navigation between Menus (Role-aware & Scroll-safe)
+  // Smooth Horizontal Swipe Navigation between Menus (Finger-Follow + Role-aware + Scroll-safe)
   (function initSwipeTabNav() {
     const ALL_TAB_ORDER = [
       "overview", "rank", "top10", "vas", "bolttech", "operator", "medpoin",
@@ -16323,9 +16340,32 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
       return null;
     };
 
-    let sx = 0, sy = 0, st = 0, active = false, startEl = null;
+    let sx = 0, sy = 0, st = 0, active = false, locked = null, startEl = null, activePanel = null, hScrollEl = null;
+    const resetDrag = (animateBack) => {
+      if (!activePanel) return;
+      const pnl = activePanel;
+      if (animateBack) {
+        pnl.style.transition = "transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease";
+        pnl.style.transform = "translate3d(0, 0, 0)";
+        pnl.style.opacity = "1";
+        setTimeout(() => {
+          pnl.style.transition = "";
+          pnl.style.transform = "";
+          pnl.style.opacity = "";
+        }, 190);
+      } else {
+        pnl.style.transition = "";
+        pnl.style.transform = "";
+        pnl.style.opacity = "";
+      }
+      activePanel = null;
+    };
+
     document.addEventListener("touchstart", (e) => {
       active = false;
+      locked = null;
+      activePanel = null;
+      hScrollEl = null;
       if (!e.touches || e.touches.length !== 1) return;
       if (isBlockedOverlayOpen()) return;
       const t = e.target;
@@ -16334,35 +16374,75 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
       sy = e.touches[0].clientY;
       st = Date.now();
       startEl = t;
+      hScrollEl = findHorizScrollParent(t);
+      activePanel = $("tab-" + STATE.tab);
       active = true;
     }, { passive: true });
 
+    document.addEventListener("touchmove", (e) => {
+      if (!active || !e.touches || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - sx;
+      const dy = e.touches[0].clientY - sy;
+      if (!locked) {
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        if (Math.abs(dy) * 1.35 > Math.abs(dx)) {
+          locked = "v";
+          active = false;
+          return;
+        }
+        // Respect horizontal table/container scrolling if container can still scroll in swipe direction
+        if (hScrollEl) {
+          const swipingLeft = dx < 0;
+          const canScrollRight = hScrollEl.scrollLeft + hScrollEl.clientWidth < hScrollEl.scrollWidth - 4;
+          const canScrollLeft = hScrollEl.scrollLeft > 4;
+          if ((swipingLeft && canScrollRight) || (!swipingLeft && canScrollLeft)) {
+            locked = "v";
+            active = false;
+            return;
+          }
+        }
+        locked = "h";
+      }
+      if (locked === "h" && activePanel) {
+        const tabs = getAllowedTabs();
+        const idx = tabs.indexOf(STATE.tab);
+        const atEdge = (dx < 0 && idx >= tabs.length - 1) || (dx > 0 && idx <= 0);
+        const damp = atEdge ? 0.12 : 0.28;
+        const shift = Math.max(-72, Math.min(72, dx * damp));
+        activePanel.style.transition = "none";
+        activePanel.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
+        activePanel.style.opacity = String(Math.max(0.82, 1 - Math.abs(shift) / 360));
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchcancel", () => {
+      active = false;
+      resetDrag(true);
+    }, { passive: true });
+
     document.addEventListener("touchend", (e) => {
-      if (!active || !e.changedTouches || !e.changedTouches.length) return;
+      if (!active || !e.changedTouches || !e.changedTouches.length) {
+        resetDrag(true);
+        return;
+      }
       active = false;
       const dx = e.changedTouches[0].clientX - sx;
       const dy = e.changedTouches[0].clientY - sy;
       const dt = Date.now() - st;
-      if (dt > 700 || Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-      if (isBlockedOverlayOpen()) return;
-
-      // Respect horizontal table/container scrolling if container can still scroll in swipe direction
-      const hScroll = findHorizScrollParent(startEl);
-      if (hScroll) {
-        const swipingLeft = dx < 0;
-        const canScrollRight = hScroll.scrollLeft + hScroll.clientWidth < hScroll.scrollWidth - 4;
-        const canScrollLeft = hScroll.scrollLeft > 4;
-        if ((swipingLeft && canScrollRight) || (!swipingLeft && canScrollLeft)) return;
+      if (locked !== "h" || dt > 750 || Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4 || isBlockedOverlayOpen()) {
+        resetDrag(true);
+        return;
       }
 
       const tabs = getAllowedTabs();
       const idx = tabs.indexOf(STATE.tab);
-      if (idx < 0) return;
+      if (idx < 0) { resetDrag(true); return; }
       const nextIdx = dx < 0 ? idx + 1 : idx - 1;
-      if (nextIdx < 0 || nextIdx >= tabs.length) return;
+      if (nextIdx < 0 || nextIdx >= tabs.length) { resetDrag(true); return; }
 
+      resetDrag(false);
       const nextTab = tabs[nextIdx];
-      switchTab(nextTab);
+      switchTab(nextTab, dx < 0 ? 1 : -1);
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (_) {}
       const lbl = (typeof TAB_NAMES !== "undefined" && TAB_NAMES[nextTab]) ? TAB_NAMES[nextTab] : nextTab;
       if (typeof window.showToast === "function") {
@@ -23904,6 +23984,10 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
     const scheduleSync = (delay = 60) => {
       if (_syncTimer) clearTimeout(_syncTimer);
       _syncTimer = setTimeout(() => requestAnimationFrame(syncAllSegs), delay);
+    };
+    window._syncDockAndTabs = () => {
+      requestAnimationFrame(syncAllSegs);
+      scheduleSync(90);
     };
     document.addEventListener("click", (e) => {
       const seg = e.target.closest(".seg-btn");
