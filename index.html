@@ -15922,7 +15922,7 @@ const RAW_DATA = {"meta":{"period":"1 Oct – 1–31 Des 2026","novLabel":"1–3
             curTec, curTel, curAq, curDev3, curAv, accAr, accSob,
             lastTec: r[27] || "", lastOp: r[28] || ""
           };
-        }).filter((e) => e.curSales > 0 || e.prevSales > 0 || e.w48S > 0 || e.w49S > 0)
+        }).filter((e) => e.curSales > 0 || e.curDev3 > 0 || e.curAq > 0 || e.curTec > 0 || e.curTel > 0)
           .sort((a, b) => b.curSales - a.curSales || b.prevSales - a.prevSales);
 
         if (!eroList.length) return "";
