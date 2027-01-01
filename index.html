@@ -57,36 +57,34 @@
       --sorvo-ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
     [data-theme="light"] {
-      --background: #e9e6e2;
-      --foreground: #1d1a1e;
-      --card: rgba(255, 255, 255, 0.72);
-      --card-solid: #faf8f6;
-      --secondary: rgba(255, 255, 255, 0.56);
-      --border: rgba(30, 24, 28, 0.10);
-      --muted-foreground: #5b5459;
-      --primary: #f07a2e;
-      --primary-hi: #f58d47;
+      --background: #f3f1ed;
+      --foreground: #18161a;
+      --card: rgba(255, 255, 255, 0.92);
+      --card-solid: #ffffff;
+      --secondary: #f6f4f0;
+      --border: rgba(24, 22, 26, 0.09);
+      --muted-foreground: #5c575e;
+      --primary: #ea580c;
+      --primary-hi: #f97316;
       --primary-foreground: #ffffff;
       --success: #059669;
       --warning: #d97706;
       --error: #e11d48;
-      --rim: rgba(255, 255, 255, 0.90);
-      --rim-low: rgba(30, 24, 28, 0.08);
-      --shadow-glass: 0 1px 1px rgba(40,20,30,0.05), 0 18px 40px -24px rgba(60,30,40,0.28);
-      --chart-1: #f07a2e;
+      --rim: rgba(255, 255, 255, 0.95);
+      --rim-low: rgba(24, 22, 26, 0.09);
+      --shadow-glass: 0 1px 2px rgba(24,22,26,0.04), 0 8px 24px -16px rgba(24,22,26,0.12);
+      --chart-1: #ea580c;
       --chart-2: #0d9488;
       --chart-3: #d97706;
       --chart-4: #2563eb;
-      --rail-bg: rgba(255, 255, 255, 0.78);
-      --monitor-bg: linear-gradient(145deg, #161824 0%, #1f2438 58%, #2a1d18 100%);
+      --rail-bg: rgba(255, 255, 255, 0.92);
+      --monitor-bg: linear-gradient(155deg, #141722 0%, #1b2030 62%, #231a17 100%);
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       font-family: "Urbanist", "Plus Jakarta Sans", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background:
-        radial-gradient(960px 580px at 88% 6%, rgba(255, 140, 66, 0.16), transparent 62%),
-        radial-gradient(780px 540px at 14% 88%, rgba(95, 224, 184, 0.10), transparent 60%),
-        radial-gradient(700px 460px at 50% 40%, rgba(121, 184, 255, 0.08), transparent 65%),
+        radial-gradient(900px 460px at 90% 0%, rgba(234, 88, 12, 0.08), transparent 60%),
         var(--background);
       background-attachment: fixed;
       color: var(--foreground);
@@ -100,8 +98,7 @@
     }
     [data-theme="light"] body, [data-theme="light"] {
       background:
-        radial-gradient(960px 580px at 88% 6%, rgba(240, 122, 46, 0.14), transparent 62%),
-        radial-gradient(780px 540px at 14% 88%, rgba(99, 102, 241, 0.12), transparent 60%),
+        radial-gradient(880px 420px at 92% 0%, rgba(234, 88, 12, 0.06), transparent 58%),
         var(--background);
       background-attachment: fixed;
     }
@@ -115,33 +112,32 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .card {
       background-color: var(--card);
-      backdrop-filter: blur(26px) saturate(170%);
-      -webkit-backdrop-filter: blur(26px) saturate(170%);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
       border: 1px solid var(--rim-low);
-      box-shadow: var(--shadow-glass), inset 0 1px 0 var(--rim);
-      border-radius: 22px;
-      transition: transform 0.42s var(--sorvo-ease), box-shadow 0.42s var(--sorvo-ease), border-color 0.28s ease;
+      box-shadow: var(--shadow-glass);
+      border-radius: 16px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
     .card-hover:hover, #kpiCards > .card:hover, #r4hKpis > .card:hover {
-      transform: translateY(-4px);
-      border-color: var(--rim);
-      box-shadow: var(--shadow-glass), inset 0 1px 0 var(--rim), 0 14px 32px -16px rgba(255, 140, 66, 0.22);
+      border-color: rgba(234, 88, 12, 0.30);
+      box-shadow: 0 2px 6px rgba(24, 22, 26, 0.06), 0 10px 24px -14px rgba(24, 22, 26, 0.16);
     }
-    /* Sorvo 4-color KPI surface tints */
-    #kpiCards > .card:nth-child(1), #r4hKpis > .card:nth-child(1) { background-color: rgba(255, 140, 66, 0.14); }
-    #kpiCards > .card:nth-child(2), #r4hKpis > .card:nth-child(2) { background-color: rgba(95, 224, 184, 0.11); }
-    #kpiCards > .card:nth-child(3), #r4hKpis > .card:nth-child(3) { background-color: rgba(242, 194, 107, 0.12); }
-    #kpiCards > .card:nth-child(4), #r4hKpis > .card:nth-child(4) { background-color: rgba(140, 199, 255, 0.12); }
-    [data-theme="light"] #kpiCards > .card:nth-child(1), [data-theme="light"] #r4hKpis > .card:nth-child(1) { background-color: rgba(255, 224, 204, 0.72); }
-    [data-theme="light"] #kpiCards > .card:nth-child(2), [data-theme="light"] #r4hKpis > .card:nth-child(2) { background-color: rgba(214, 245, 234, 0.68); }
-    [data-theme="light"] #kpiCards > .card:nth-child(3), [data-theme="light"] #r4hKpis > .card:nth-child(3) { background-color: rgba(255, 238, 206, 0.70); }
-    [data-theme="light"] #kpiCards > .card:nth-child(4), [data-theme="light"] #r4hKpis > .card:nth-child(4) { background-color: rgba(220, 236, 252, 0.70); }
+    /* Quiet Chrome KPI Surfaces: neutral cards + single accent hairline on hero KPI #1 */
+    #kpiCards > .card, #r4hKpis > .card {
+      background-color: var(--card-solid);
+      position: relative;
+    }
+    #kpiCards > .card:nth-child(1), #r4hKpis > .card:nth-child(1) {
+      border-top: 2px solid var(--primary);
+    }
+    [data-theme="dark"] #kpiCards > .card, [data-theme="dark"] #r4hKpis > .card {
+      background-color: rgba(22, 26, 36, 0.88);
+    }
     .card-soft {
       background-color: var(--secondary);
-      backdrop-filter: blur(18px) saturate(150%);
-      -webkit-backdrop-filter: blur(18px) saturate(150%);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 12px;
     }
     .navy-rail {
       width: 68px;
@@ -347,8 +343,8 @@
     .seg-wrap {
       display: inline-flex;
       align-items: center;
-      padding: 3px;
-      border-radius: 999px;
+      padding: 2px;
+      border-radius: 10px;
       background-color: var(--secondary);
       border: 1px solid var(--border);
       gap: 2px;
@@ -359,55 +355,76 @@
     }
     .seg-wrap::-webkit-scrollbar { display: none; }
     .seg-btn {
-      padding: 4px 11px;
-      border-radius: 999px;
+      padding: 4px 10px;
+      border-radius: 8px;
       font-size: 11.5px;
       font-weight: 600;
       line-height: 1.3;
       color: var(--muted-foreground);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       white-space: nowrap;
     }
     .seg-btn:hover { color: var(--foreground); }
     .seg-btn.active {
       background-color: var(--card-solid);
       color: var(--foreground);
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
     }
     .nav-pill {
-      padding: 4px 8px;
-      border-radius: 999px;
-      font-size: 10.5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 11px;
       font-weight: 600;
       letter-spacing: -0.005em;
       color: var(--muted-foreground);
       border: 1px solid transparent;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-start;
     }
-    .nav-pill:hover { color: var(--foreground); background-color: var(--secondary); }
+    .nav-pill:hover { color: var(--foreground); background-color: var(--secondary); border-color: var(--border); }
     .nav-pill.active {
-      background: linear-gradient(150deg, #ffa264, #ff8c42 60%, #e0651a);
-      color: #220e02;
-      box-shadow: 0 6px 18px -6px rgba(255, 140, 66, 0.55);
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px -2px rgba(234, 88, 12, 0.45);
+    }
+    .nav-grp-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-grp-lbl {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted-foreground);
+      min-width: 84px;
+      flex-shrink: 0;
     }
     .ctrl {
-      height: 34px;
+      height: 32px;
       min-width: 0;
       max-width: 100%;
-      background-color: var(--secondary);
+      background-color: var(--card-solid);
       color: var(--foreground);
       border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 0 12px;
+      border-radius: 10px;
+      padding: 0 10px;
       font-size: 12px;
       font-weight: 500;
       line-height: 1.2;
       outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
+    [data-theme="dark"] .ctrl { background-color: rgba(255, 255, 255, 0.05); }
     select.ctrl {
       padding: 0 10px;
       text-overflow: ellipsis;
@@ -417,24 +434,38 @@
     }
     .ctrl-sm {
       height: 28px;
+      border-radius: 8px;
       font-size: 11px;
       padding: 0 8px;
     }
     select.ctrl.ctrl-sm {
       padding: 0 8px;
     }
-    .ctrl:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12); }
+    .ctrl:focus, .ctrl:focus-visible { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.18); }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 9px;
+      gap: 4px;
+      padding: 2px 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 600;
       line-height: 1.3;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+    table thead th {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted-foreground);
+      letter-spacing: 0.01em;
+    }
+    table tbody tr:not(.row-total):hover td {
+      background-color: rgba(234, 88, 12, 0.04);
+    }
+    [data-theme="dark"] table tbody tr:not(.row-total):hover td {
+      background-color: rgba(255, 140, 66, 0.06);
     }
     .mob-dock {
       background: var(--rail-bg);
@@ -1918,8 +1949,8 @@
     #iboxAiFab {
       right: 16px !important;
       bottom: 68px !important;
-      background: linear-gradient(135deg, #f97316 0%, #ea580c 52%, #4f46e5 100%);
-      box-shadow: 0 10px 26px -6px rgba(234, 88, 12, 0.55), 0 4px 12px -2px rgba(79, 70, 229, 0.35);
+      background: linear-gradient(135deg, #181a24 0%, #c2410c 100%);
+      box-shadow: 0 10px 24px -6px rgba(24, 22, 26, 0.45), 0 4px 12px -2px rgba(234, 88, 12, 0.30);
       transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.2s ease;
     }
     html[data-view="mobile"] #iboxAiFab {
@@ -2531,78 +2562,50 @@
         </div>
       </div>
 
-      <!-- Horizontal Pill Tabs (Below Header/Recon/Map on Desktop/Tablet; Mobile uses Floating Bottom App Dock) -->
-      <div id="tabBarCard" class="card !rounded-[18px] px-3 py-2.5 hidden md:flex flex-col gap-2">
+      <!-- Grouped Horizontal Navigation Bar (Desktop/Tablet; Mobile uses Floating Bottom App Dock) -->
+      <div id="tabBarCard" class="card !rounded-2xl px-3.5 py-2.5 hidden md:flex flex-col gap-1.5">
         <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border)]">
-          <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Menu Dashboard</div>
-          <div id="tabHint" class="text-[10.5px] text-[var(--muted-foreground)] px-2.5 py-0.5 rounded-full bg-[var(--secondary)] tabular-nums font-semibold whitespace-nowrap shrink-0"></div>
+          <div class="text-[11px] font-bold tracking-wide text-[var(--muted-foreground)]">Menu Dashboard · 21 Modul</div>
+          <div id="tabHint" class="text-[11px] text-[var(--muted-foreground)] px-2.5 py-0.5 rounded-md bg-[var(--secondary)] tabular-nums font-semibold whitespace-nowrap shrink-0"></div>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 w-full min-w-0" role="tablist">
-          <button class="nav-pill active" data-tab="overview">1. Overview</button>
-          <button class="nav-pill" data-tab="rank">2. Rank 230</button>
-          <button class="nav-pill" data-tab="top10">3. Top 10</button>
-          <button class="nav-pill" data-tab="vas">4. VAS &amp; Acc</button>
-          <button class="nav-pill" data-tab="bolttech">5. Bolttech</button>
-          <button class="nav-pill" data-tab="operator">6. Operator</button>
-          <button class="nav-pill" data-tab="medpoin">7. Medpoin</button>
-          <button class="nav-pill" data-tab="skustaff">8. Penetrasi Acc</button>
-          <button class="nav-pill" data-tab="acc">9. ACC Weekly</button>
-          <button class="nav-pill" data-tab="dos">10. Stock &amp; DOS</button>
-          <button class="nav-pill" data-tab="racing">11. Racing &apos;27</button>
-          <button class="nav-pill" data-tab="reg4hist">12. Reg 4 Hist</button>
-          <button class="nav-pill" data-tab="competitor">13. Kompetitor</button>
-          <button class="nav-pill" data-tab="promoibox">14. Promo iBox</button>
-          <button class="nav-pill" data-tab="livereport">15. Live 2 Jam</button>
-          <button class="nav-pill" data-tab="rankacc">16. Ranking Acc</button>
-          <button class="nav-pill" data-tab="ranktec">17. Ranking Bolttech</button>
-          <button class="nav-pill" data-tab="rankop">18. Ranking Operator</button>
-          <button class="nav-pill" data-tab="erofeed">19. Komunitas ERO</button>
-          <button class="nav-pill" data-tab="learning">20. Learning &amp; Kuis</button>
-          <button class="nav-pill" data-tab="activity">21. Aktivitas Akses</button>
+        <div class="flex flex-col gap-1.5 w-full min-w-0" role="tablist">
+          <div class="nav-grp-row">
+            <span class="nav-grp-lbl">Core Sales</span>
+            <button class="nav-pill active" data-tab="overview">1. Overview</button>
+            <button class="nav-pill" data-tab="rank">2. Rank 230</button>
+            <button class="nav-pill" data-tab="top10">3. Top 10</button>
+            <button class="nav-pill" data-tab="racing">11. Racing &apos;27</button>
+            <button class="nav-pill" data-tab="reg4hist">12. Reg 4 Hist</button>
+            <button class="nav-pill" data-tab="livereport">15. Live 2 Jam</button>
+          </div>
+          <div class="nav-grp-row">
+            <span class="nav-grp-lbl">VAS &amp; ACC</span>
+            <button class="nav-pill" data-tab="vas">4. VAS &amp; Acc</button>
+            <button class="nav-pill" data-tab="bolttech">5. Bolttech</button>
+            <button class="nav-pill" data-tab="operator">6. Operator</button>
+            <button class="nav-pill" data-tab="medpoin">7. Medpoin</button>
+            <button class="nav-pill" data-tab="skustaff">8. Penetrasi Acc</button>
+            <button class="nav-pill" data-tab="acc">9. ACC Weekly</button>
+          </div>
+          <div class="nav-grp-row">
+            <span class="nav-grp-lbl">Stock &amp; Market</span>
+            <button class="nav-pill" data-tab="dos">10. Stock &amp; DOS</button>
+            <button class="nav-pill" data-tab="competitor">13. Kompetitor</button>
+            <button class="nav-pill" data-tab="promoibox">14. Promo iBox</button>
+            <span class="nav-grp-lbl ml-2">Tim &amp; ERO</span>
+            <button class="nav-pill" data-tab="rankacc">16. Ranking Acc</button>
+            <button class="nav-pill" data-tab="ranktec">17. Ranking Bolttech</button>
+            <button class="nav-pill" data-tab="rankop">18. Ranking Operator</button>
+            <button class="nav-pill" data-tab="erofeed">19. Komunitas ERO</button>
+            <button class="nav-pill" data-tab="learning">20. Learning &amp; Kuis</button>
+            <button class="nav-pill" data-tab="activity">21. Aktivitas Akses</button>
+          </div>
         </div>
       </div>
 
-      <!-- TAB 1: V35 Asymmetric 2/3 Left Workspace + 1/3 Dark Monitor Right Rail -->
+      <!-- TAB 1: Primary 5-Second Answer First (Hero KPIs + Velocity + Monitor), then Action Suite -->
       <section id="tab-overview" class="tab-panel space-y-4">
-        <div id="execSuiteGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-3">
-          <div class="card p-3.5 xl:col-span-7 flex flex-col justify-between gap-2.5 border-l-4 border-l-emerald-500">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-7 h-7 rounded-xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center text-sm shrink-0">📋</span>
-                <div class="min-w-0">
-                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Briefing Pagi WA — Executive Daily Digest</h3>
-                  <p class="text-[10.5px] text-[var(--muted-foreground)] truncate">Ringkasan otomatis pacing, STO nyangkut, stok kosong urgent &amp; coaching store</p>
-                </div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button id="btnToggleWaPreview" type="button" class="h-[28px] px-2.5 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--secondary)] hover:bg-slate-200/70 cursor-pointer">Preview</button>
-                <button id="btnCopyWaBriefing" type="button" class="h-[28px] px-3 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm cursor-pointer">📋 Copy Briefing WA</button>
-              </div>
-            </div>
-            <div id="waDigestHighlights" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
-            <pre id="waBriefingPreview" class="hidden text-[11px] leading-relaxed bg-[var(--secondary)]/80 border border-[var(--border)] rounded-xl p-2.5 max-h-56 overflow-y-auto whitespace-pre-wrap font-sans"></pre>
-          </div>
-          <div class="card p-3.5 xl:col-span-5 flex flex-col justify-between gap-2.5 border-l-4 border-l-orange-500">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-7 h-7 rounded-xl bg-orange-500/15 text-orange-600 flex items-center justify-center text-sm shrink-0">🎯</span>
-                <div class="min-w-0">
-                  <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 leading-tight">Simulator Run-Rate Akhir Bulan</h3>
-                  <p id="rrDaysLeftMeta" class="text-[10.5px] text-[var(--muted-foreground)]">Kebutuhan harian sisa Desember untuk tembus estimasi 100%–120% Target</p>
-                </div>
-              </div>
-              <div id="rrTargetBtns" class="flex items-center gap-1 shrink-0">
-                <button id="rrBtnEst" type="button" data-rr="est" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Est%</button>
-                <button type="button" data-rr="100" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-orange-400 bg-orange-500 text-white cursor-pointer">100%</button>
-                <button type="button" data-rr="110" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">110%</button>
-                <button type="button" data-rr="120" class="rr-btn h-[24px] px-2 rounded-md text-[10px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">120%</button>
-              </div>
-            </div>
-            <div id="rrSimBody" class="grid grid-cols-3 gap-2 text-[11px]"></div>
-          </div>
-        </div>
         <div id="execPriorityCard" class="card p-4 space-y-3 hidden"></div>
-        <div id="menu1FeedOverview"></div>
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
 
           <!-- Left ~2/3 (8 cols): 3 Sparkline KPI Cards + Dual Chart Row -->
@@ -2614,8 +2617,8 @@
               <div class="card p-4 lg:col-span-8 flex flex-col justify-between space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 id="velTitle" class="text-sm font-bold text-slate-900">Operational Velocity (1 Okt – 23 Des)</h2>
-                    <p id="velSub" class="text-[11px] text-[var(--muted-foreground)]">Highlight W51 vs W52 + 7d Moving Avg · Hover untuk breakdown Region 1–6</p>
+                    <h2 id="velTitle" class="text-sm font-bold text-slate-900">Operational Velocity (1 Okt – 31 Des)</h2>
+                    <p id="velSub" class="text-[11px] text-[var(--muted-foreground)]">Highlight W52 vs W53 + 7d Moving Avg · Hover untuk breakdown Region 1–6</p>
                   </div>
                   <div class="flex flex-wrap items-center gap-1.5">
                     <select id="cMetric" class="ctrl ctrl-sm">
@@ -2644,7 +2647,7 @@
                     <h2 class="text-sm font-bold text-slate-900">VAS Attachment</h2>
                     <p class="text-[11px] text-[var(--muted-foreground)]">Bolttech + Operator Attachment</p>
                   </div>
-                  <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200/70">Live Gauge</span>
+                  <span class="pill bg-orange-50 text-orange-700 border border-orange-200/70">Live Gauge</span>
                 </div>
                 <div class="relative w-[178px] h-[178px] mx-auto my-0.5">
                   <canvas id="radialGauge" class="w-full h-full block"></canvas>
@@ -2660,15 +2663,15 @@
             <div class="navy-monitor p-4 flex flex-col justify-between space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <p class="text-[10px] uppercase tracking-[0.08em] text-indigo-300 font-semibold">Weekly Velocity Monitor</p>
-                  <h2 id="monTitle" class="text-[15px] font-bold text-white mt-0.5 truncate">All National · W48 Pace</h2>
+                  <p class="text-[10px] uppercase tracking-[0.08em] text-orange-300 font-semibold">Weekly Velocity Monitor</p>
+                  <h2 id="monTitle" class="text-[15px] font-bold text-white mt-0.5 truncate">All National · W53 Pace</h2>
                 </div>
                 <span class="pill bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 shrink-0">
                   <span class="status-dot bg-emerald-400"></span> Active
                 </span>
               </div>
 
-              <!-- Glowing Cyan/Teal Waveform on Dark Grid -->
+              <!-- Waveform on Dark Grid -->
               <div class="relative w-full h-[108px] rounded-xl bg-slate-950/50 border border-white/10 p-1.5">
                 <canvas id="monitorWave" class="w-full h-full block"></canvas>
               </div>
@@ -2676,12 +2679,12 @@
               <!-- 2x2 Dark Translucent Metric Tiles -->
               <div id="monTiles" class="grid grid-cols-2 gap-2 text-xs"></div>
 
-              <button id="btnGoRank" class="w-full py-2.5 rounded-xl bg-white/[0.12] hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer">
+              <button id="btnGoRank" class="w-full py-2 rounded-lg bg-white/[0.12] hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer">
                 Buka Tabel Lengkap RANK NASIONAL →
               </button>
             </div>
 
-            <!-- Regional Share Donut + Clickable Highlights (Counterpart to V35 Care Team Card) -->
+            <!-- Regional Share Donut + Clickable Highlights -->
             <div class="card p-4 space-y-2.5 flex-1 flex flex-col justify-between">
               <div class="flex items-center justify-between">
                 <div>
@@ -2703,6 +2706,50 @@
           </div>
 
         </div>
+
+        <!-- Executive Action Suite: Briefing Pagi WA & Simulator Run-Rate -->
+        <div id="execSuiteGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-3">
+          <div class="card p-3.5 xl:col-span-7 flex flex-col justify-between gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-emerald-700 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-bold text-slate-900 leading-tight">Briefing Pagi WA — Executive Daily Digest</h3>
+                  <p class="text-[11px] text-[var(--muted-foreground)] truncate">Ringkasan otomatis pacing, STO nyangkut, stok kosong urgent &amp; coaching store</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnToggleWaPreview" type="button" class="h-[28px] px-2.5 rounded-lg text-[11px] font-semibold border border-[var(--border)] bg-[var(--secondary)] hover:bg-slate-200/70 cursor-pointer">Preview</button>
+                <button id="btnCopyWaBriefing" type="button" class="h-[28px] px-3 rounded-lg text-[11px] font-bold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm cursor-pointer inline-flex items-center gap-1.5"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy Briefing WA</button>
+              </div>
+            </div>
+            <div id="waDigestHighlights" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]"></div>
+            <pre id="waBriefingPreview" class="hidden text-[11px] leading-relaxed bg-[var(--secondary)]/80 border border-[var(--border)] rounded-xl p-2.5 max-h-56 overflow-y-auto whitespace-pre-wrap font-sans"></pre>
+          </div>
+          <div class="card p-3.5 xl:col-span-5 flex flex-col justify-between gap-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-[var(--secondary)] border border-[var(--border)] text-orange-600 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+                </span>
+                <div class="min-w-0">
+                  <h3 class="text-xs sm:text-sm font-bold text-slate-900 leading-tight">Simulator Run-Rate Akhir Bulan</h3>
+                  <p id="rrDaysLeftMeta" class="text-[11px] text-[var(--muted-foreground)]">Kebutuhan harian sisa Desember untuk tembus estimasi 100%–120% Target</p>
+                </div>
+              </div>
+              <div id="rrTargetBtns" class="flex items-center gap-1 shrink-0">
+                <button id="rrBtnEst" type="button" data-rr="est" class="rr-btn h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">Est%</button>
+                <button type="button" data-rr="100" class="rr-btn h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-orange-500 bg-orange-600 text-white cursor-pointer">100%</button>
+                <button type="button" data-rr="110" class="rr-btn h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">110%</button>
+                <button type="button" data-rr="120" class="rr-btn h-[26px] px-2 rounded-lg text-[10.5px] font-bold border border-[var(--border)] bg-[var(--secondary)] cursor-pointer">120%</button>
+              </div>
+            </div>
+            <div id="rrSimBody" class="grid grid-cols-3 gap-2 text-[11px]"></div>
+          </div>
+        </div>
+        <div id="menu1FeedOverview"></div>
 
         <!-- Region Cards at a Glance (Dashboard V35 Departments Ring Cards) -->
         <div class="space-y-2">
@@ -4993,36 +5040,40 @@
   <div id="appToast" role="status" aria-live="polite" class="pointer-events-none fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[99] opacity-0 translate-y-2 transition-all duration-200 px-3.5 py-2 rounded-full bg-slate-900/95 text-white text-xs font-semibold shadow-2xl border border-white/15 whitespace-nowrap"></div>
 
   <!-- Floating iBox AI Smart Assistant (Opsi 1: Local RAW_DATA Engine) -->
-  <button id="iboxAiFab" type="button" title="Tanya iBox AI Assistant" aria-label="Buka iBox AI Assistant" class="hidden fixed right-3 bottom-[124px] md:bottom-[68px] z-[70] flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 rounded-full text-white text-[11px] sm:text-xs font-extrabold border border-white/25 cursor-pointer select-none">
-    <span class="relative flex h-2.5 w-2.5 shrink-0">
-      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-      <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-    </span>
-    <span>🤖 iBox AI</span>
+  <button id="iboxAiFab" type="button" title="Tanya iBox AI Assistant" aria-label="Buka iBox AI Assistant" class="hidden fixed right-3 bottom-[124px] md:bottom-[68px] z-[70] flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-full text-white text-[11px] sm:text-xs font-bold border border-white/20 cursor-pointer select-none">
+    <span class="inline-flex rounded-full h-2 w-2 bg-emerald-400 shrink-0"></span>
+    <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>iBox AI</span>
   </button>
 
   <aside id="iboxAiPanel" aria-label="iBox AI Assistant" class="ai-closed fixed right-3 sm:right-5 bottom-[78px] md:bottom-6 z-[95] w-[calc(100vw-24px)] sm:w-[400px] h-[min(580px,76vh)] rounded-2xl flex flex-col overflow-hidden">
-    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-white shrink-0" style="background:linear-gradient(135deg,#0f172a 0%,#1e293b 48%,#c2410c 100%);">
+    <div class="px-3.5 py-2.5 flex items-center justify-between gap-2 text-white shrink-0" style="background:linear-gradient(135deg,#141722 0%,#1c2130 68%,#7c2d12 100%);">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-base shrink-0">🤖</div>
+        <div class="w-8 h-8 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4 text-orange-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8"/><path d="M8 14h5"/></svg>
+        </div>
         <div class="min-w-0">
-          <div class="text-xs font-extrabold tracking-tight flex items-center gap-1.5">
+          <div class="text-xs font-bold tracking-tight flex items-center gap-1.5">
             <span>iBox AI Assistant</span>
-            <span class="px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 text-[9px] font-bold">LIVE DATA</span>
+            <span class="px-1.5 py-0.5 rounded-md bg-emerald-400/15 text-emerald-200 border border-emerald-300/25 text-[9px] font-bold">LIVE DATA</span>
           </div>
-          <div id="iboxAiSub" class="text-[10px] text-slate-200/90 truncate">Terhubung langsung ke data live dashboard</div>
+          <div id="iboxAiSub" class="text-[10px] text-slate-300 truncate">Terhubung langsung ke data live dashboard</div>
         </div>
       </div>
       <div class="flex items-center gap-1 shrink-0">
-        <button id="iboxAiClear" type="button" title="Bersihkan chat" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 text-xs flex items-center justify-center cursor-pointer transition-colors">🗑</button>
-        <button id="iboxAiClose" type="button" title="Tutup" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-rose-500/80 text-white text-xs font-bold flex items-center justify-center cursor-pointer transition-colors">✕</button>
+        <button id="iboxAiClear" type="button" title="Bersihkan chat" aria-label="Bersihkan chat" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/90 flex items-center justify-center cursor-pointer transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+        <button id="iboxAiClose" type="button" title="Tutup" aria-label="Tutup" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-rose-500/80 text-white flex items-center justify-center cursor-pointer transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
     </div>
     <div id="iboxAiChips" class="px-3 py-2 border-b border-[var(--border)] flex flex-wrap gap-1.5 shrink-0 bg-slate-50/70 dark:bg-slate-900/60"></div>
     <div id="iboxAiMsgs" class="flex-1 overflow-y-auto px-3 py-3 space-y-2.5 text-xs leading-relaxed"></div>
     <form id="iboxAiForm" class="p-2.5 border-t border-[var(--border)] bg-[var(--card)] flex items-center gap-2 shrink-0">
-      <input id="iboxAiInput" type="text" autocomplete="off" placeholder="Tanya omzet, stok, ERO, insentif, STO IN, promo..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-[var(--border)] bg-slate-50 dark:bg-slate-800/80 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-orange-400/60" />
-      <button type="submit" class="px-3.5 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer transition-colors shrink-0">Kirim</button>
+      <input id="iboxAiInput" type="text" autocomplete="off" placeholder="Tanya omzet, stok, ERO, insentif, STO IN, promo..." class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-[var(--border)] bg-slate-50 dark:bg-slate-800/80 text-xs text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-orange-400/60" />
+      <button type="submit" class="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-bold cursor-pointer transition-colors shrink-0">Kirim</button>
     </form>
   </aside>
 
