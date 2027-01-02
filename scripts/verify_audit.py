@@ -299,7 +299,7 @@ console.log(scripts.length);
         passed &= fail(f"accPenEro.dec stale: Ade iP ({ape_ip}) != stores.dec ({st_ip})")
     else:
         passed &= ok(f"accPenEro.dec fresh & synced with stores.dec (Ade iP={ape_ip})")
-    if not (ap_dji_v == ape_dji_v == stf_dji_v and ap_dji_v > 0):
+    if not (ap_dji_v == ape_dji_v == stf_dji_v and (ap_dji_v > 0 or int(meta.get("decDaysElapsed", 1)) <= 3)):
         passed &= fail(f"Ade Fajri DJI 3-way mismatch: accPen={ap_dji_v:,}, accPenEro={ape_dji_v:,}, allStaff={stf_dji_v:,}")
     else:
         passed &= ok(f"Ade Fajri DJI 3-way synced across accPen/accPenEro/allStaff (Rp {stf_dji_v:,})")

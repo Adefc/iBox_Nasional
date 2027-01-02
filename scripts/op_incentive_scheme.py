@@ -153,25 +153,34 @@ def get_official_op_rate(ig, art, artd):
             if re.search(rf"(?:PLATINUM|PLAT|PLT|IM3)[\s\-_]*{tier}(?:$|[\s\-_K/])", s) or re.search(rf"\b{tier}\s*K?\b", s):
                 if (tier, months) in ISAT_RATES:
                     return ISAT_RATES[(tier, months)]
+        # New Year / GB-named Indosat Platinum SKUs (35GB->50, 90GB->100, 175GB->200)
+        for gb, tier in (("175GB", "200"), ("90GB", "100"), ("35GB", "50")):
+            if gb in s and (tier, months) in ISAT_RATES:
+                return ISAT_RATES[(tier, months)]
         return None
 
     # 3. TELKOMSEL
     if ig in ("ET1801TKS", "ET1802TKS"):
         is_old = any(w in s for w in ("EXISTING", "EXST", "LAMA", "PERPANJANG", "RENEW", "MIGRASI", "UPGRADE"))
-        # Device Plan (Bold / Supreme / SupremeMAX)
+        t_months = months
+        if t_months is None:
+            m_tr = re.search(r"-\s*(24|12|6|3)\s*$", s)
+            if m_tr:
+                t_months = int(m_tr.group(1))
+        # Device Plan (Bold / Supreme / SupremeMAX / Optima)
         for tier in (1500, 1000, 800, 650, 400, 180, 120):
-            if re.search(rf"(?:BOLD|SUPREME\s*MAX|SUPREME|HDP|DEVICE\s*PLAN)[\s\-_]*{tier}(?:$|[\s\-_K/])", s) or (
-                any(k in s for k in ("BOLD", "SUPREME", "DEVICE PLAN")) and re.search(rf"\b{tier}K?\b", s)
+            if re.search(rf"(?:BOLD|SUPREME\s*MAX|SUPREME|HDP|DEVICE\s*PLAN|OPTIMA|OPT)[\s\-_]*{tier}(?:$|[\s\-_K/])", s) or (
+                any(k in s for k in ("BOLD", "SUPREME", "DEVICE PLAN", "OPTIMA", "OPT IP")) and re.search(rf"\b{tier}K?\b", s)
             ):
                 tbl = TSEL_DEVICE_PLAN_OLD if is_old else TSEL_DEVICE_PLAN_NEW
-                if (tier, months) in tbl:
-                    return tbl[(tier, months)]
+                if (tier, t_months) in tbl:
+                    return tbl[(tier, t_months)]
         # Halo Plus (100, 150, 200, 250, 300, 550)
         for tier in (550, 300, 250, 200, 150, 100):
             if re.search(rf"\b{tier}K?\b", s):
                 tbl = TSEL_HALO_PLUS_OLD if is_old else TSEL_HALO_PLUS_NEW
-                if (tier, months) in tbl:
-                    return tbl[(tier, months)]
+                if (tier, t_months) in tbl:
+                    return tbl[(tier, t_months)]
         return None
 
     return None
