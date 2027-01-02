@@ -758,20 +758,23 @@
       .table-card:not(.is-fullscreen) .desktop-tbl-wrap { display: none !important; }
       .table-card.is-fullscreen .mobile-cards-wrap { display: none !important; }
       .scroll-x { max-height: 62dvh !important; }
-      .sticky-col-idx { position: static !important; width: auto !important; min-width: 26px !important; }
+      .sticky-col-idx { position: static !important; left: auto !important; width: 24px !important; min-width: 24px !important; max-width: 28px !important; padding: 5px 4px !important; text-align: center !important; }
       .sticky-col, .sticky-col-2 {
         left: 0 !important;
-        min-width: 128px !important;
-        max-width: 148px !important;
+        width: 126px !important;
+        min-width: 118px !important;
+        max-width: 130px !important;
+        padding: 5px 6px !important;
         white-space: normal !important;
-        font-size: 11px !important;
-        line-height: 1.25 !important;
+        font-size: 10.5px !important;
+        line-height: 1.2 !important;
       }
-      .table-card.is-fullscreen { inset: 6px !important; padding: 10px !important; border-radius: 16px !important; }
+      .table-card.is-fullscreen { inset: 0 !important; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px !important; border-radius: 0 !important; border: none !important; gap: 6px !important; overflow: hidden !important; }
       .table-card.is-fullscreen > div:not(.scroll-x) {
-      flex-shrink: 0 !important;
-    }
-    .table-card.is-fullscreen .scroll-x { max-height: calc(100dvh - 140px) !important; }
+        flex-shrink: 0 !important;
+      }
+      .table-card.is-fullscreen > div:first-child p { display: none !important; }
+      .table-card.is-fullscreen .scroll-x { flex: 1 1 0% !important; min-height: 0 !important; max-height: none !important; }
     }
     .btn-fs {
       height: 28px;
@@ -1216,28 +1219,112 @@
     html[data-view="mobile"] .tab-panel .card {
       overflow-x: hidden !important;
     }
-    html[data-view="mobile"] .tab-panel .scroll-x {
-      overflow-x: auto !important;
+    html[data-view="mobile"] .tab-panel .scroll-x,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x {
+      overflow: auto !important;
       -webkit-overflow-scrolling: touch;
       max-width: 100% !important;
     }
     html[data-view="mobile"] .tab-panel .scroll-x table th,
-    html[data-view="mobile"] .tab-panel .scroll-x table td {
+    html[data-view="mobile"] .tab-panel .scroll-x table td,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table th,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table td {
       white-space: nowrap !important;
       font-size: 11px !important;
-      padding: 6px 7px !important;
+      padding: 5px 7px !important;
+    }
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-idx,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table .sticky-col-idx {
+      position: static !important;
+      left: auto !important;
+      width: 24px !important;
+      min-width: 24px !important;
+      max-width: 28px !important;
+      padding: 5px 4px !important;
+      text-align: center !important;
     }
     html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col,
-    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-2 {
-      min-width: 135px !important;
-      max-width: 165px !important;
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-2,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table .sticky-col,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table .sticky-col-2 {
+      position: sticky !important;
+      left: 0 !important;
+      width: 126px !important;
+      min-width: 118px !important;
+      max-width: 130px !important;
+      padding: 5px 6px !important;
       white-space: normal !important;
+      font-size: 10.5px !important;
+      line-height: 1.2 !important;
+    }
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-2 button,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table .sticky-col-2 button {
+      gap: 5px !important;
+      max-width: 118px !important;
+    }
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-2 span.rounded-full.w-7.h-7,
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table .sticky-col-2 span.rounded-full.w-7.h-7 {
+      width: 20px !important;
+      height: 20px !important;
+      font-size: 8.5px !important;
+    }
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-2 .text-\[10px\],
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table .sticky-col-2 .text-\[10px\] {
+      font-size: 9px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      max-width: 92px !important;
+    }
+    html[data-view="mobile"] .tab-panel .scroll-x table .sticky-col-2 .text-\[9px\],
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x table .sticky-col-2 .text-\[9px\] {
+      font-size: 8px !important;
+      padding: 0.5px 4px !important;
+    }
+    html[data-view="mobile"] .table-card.is-fullscreen {
+      inset: 0 !important;
+      border-radius: 0 !important;
+      border: none !important;
+      padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) 8px !important;
+      gap: 6px !important;
+      overflow: hidden !important;
+    }
+    html[data-view="mobile"] .table-card.is-fullscreen > div:first-child {
+      gap: 6px !important;
+    }
+    html[data-view="mobile"] .table-card.is-fullscreen > div:first-child h2 {
+      font-size: 13px !important;
+      line-height: 1.25 !important;
+    }
+    html[data-view="mobile"] .table-card.is-fullscreen > div:first-child p {
+      display: none !important;
+    }
+    html[data-view="mobile"] .table-card.is-fullscreen .ctrl {
+      height: 28px !important;
+      font-size: 11px !important;
+      padding: 0 8px !important;
+      flex: 1 1 120px !important;
+      width: auto !important;
+      min-width: 0 !important;
+    }
+    html[data-view="mobile"] .table-card.is-fullscreen .btn-fs,
+    html[data-view="mobile"] .table-card.is-fullscreen .btn-cap-hd {
+      height: 28px !important;
+      padding: 0 9px !important;
+      font-size: 11px !important;
+    }
+    html[data-view="mobile"] .table-card.is-fullscreen .scroll-x {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      margin-top: 0 !important;
+      border-top: 1px solid var(--border);
     }
     html[data-view="mobile"] .tab-panel .tabular-nums {
       overflow-wrap: break-word;
     }
     html[data-view="mobile"] #filterStrip { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-    html[data-view="mobile"] .card { border-radius: 16px !important; padding: 13px !important; }
+    html[data-view="mobile"] .card:not(.is-fullscreen) { border-radius: 16px !important; padding: 13px !important; }
     html[data-view="mobile"] header { flex-direction: column !important; padding: 10px 11px !important; gap: 8px !important; }
     html[data-view="mobile"] #hdrLivePill { display: none !important; }
     html[data-view="mobile"] #hdrTopBar {
