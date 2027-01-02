@@ -3996,8 +3996,8 @@
       <div class="card table-card p-4 space-y-3" id="r4hQuartalCard">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-900">Analisis By Quartal (Q1–Q4 · 2025 vs 2026)</h2>
-            <p class="text-[11px] text-[var(--muted-foreground)]">Q1 (Jan–Mar) · Q2 (Apr–Jun) · Q3 (Jul–Sep) · Q4 (Okt–Nov &apos;26 MTD vs Okt–Des &apos;25) · Klik baris kategori untuk detail by store</p>
+            <h2 class="text-sm font-bold text-slate-900">Analisis By Quartal (Q1–Q4 · 2026 vs 2027)</h2>
+            <p class="text-[11px] text-[var(--muted-foreground)]">Q1 (Jan &apos;27 EST vs Jan &apos;26 / Q1 &apos;26) · Q2 (Apr–Jun) · Q3 (Jul–Sep) · Q4 (Okt–Des &apos;26) · Klik baris kategori untuk detail by store</p>
           </div>
           <button type="button" class="btn-fs">⛶ Fullscreen</button>
         </div>
@@ -7687,76 +7687,131 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     const el = $("overviewQuartalCard");
     if (!el) return;
     const isWt = STATE.tax === "wt";
+    const M = RAW_DATA.meta || {};
+    const is27 = String(M.maxDate || M.latestDate || "").startsWith("2027");
+    const decScale = (M.decDaysMonth || 31) / Math.max(1, M.decDaysElapsed || 1);
     const q3Nat = filtered.reduce((a, m) => a + (m.sepNet || 0), 0);
-    const q4Nat = filtered.reduce((a, m) => a + (m.octNet || 0) + (m.novNet || 0) + (m.decNet || 0), 0);
+    const q4Nat = is27
+      ? filtered.reduce((a, m) => a + (m.octNet || 0) + (m.novNet || 0), 0)
+      : filtered.reduce((a, m) => a + (m.octNet || 0) + (m.novNet || 0) + (m.decNet || 0), 0);
     const q4Avg = q4Nat / 2;
-    const q4VsQ3 = q3Nat > 0 ? (q4Avg / q3Nat) - 1 : null;
-    // uses global pctTag
+    const q1Mtd27 = filtered.reduce((a, m) => a + (m.decNet || 0), 0);
+    const q1Est27 = q1Mtd27 * decScale;
+    const q4VsQ3 = is27
+      ? (q4Avg > 0 ? (q1Est27 / q4Avg) - 1 : null)
+      : (q3Nat > 0 ? (q4Avg / q3Nat) - 1 : null);
 
     const H = RAW_DATA.reg4Hist;
     let r4Html = "";
     if (H && H.stores) {
+      const stBySap = new Map((RAW_DATA.stores || []).map((s) => [s.sap, s]));
       const filtSaps = new Set(filtered.map((m) => m.raw.sap));
       const r4Saps = Object.keys(H.stores).filter((s) => filtSaps.has(s));
       const useSaps = r4Saps.length ? r4Saps : Object.keys(H.stores);
-      const q25 = [0, 0, 0, 0], q26 = [0, 0, 0, 0];
-      for (const sap of useSaps) {
-        const hs = H.stores[sap];
-        const mArr = isWt ? hs.mWt : hs.mEx;
-        for (let q = 0; q < 4; q++) {
-          q25[q] += (mArr[q * 3] || 0) + (mArr[q * 3 + 1] || 0) + (mArr[q * 3 + 2] || 0);
-          q26[q] += (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : 0);
+      if (is27) {
+        const q26 = [0, 0, 0, 0];
+        let jan26Sum = 0, jan27EstSum = 0;
+        for (const sap of useSaps) {
+          const hs = H.stores[sap];
+          const st = stBySap.get(sap);
+          const mArr = isWt ? hs.mWt : hs.mEx;
+          const des26 = st && st.nov ? (isWt ? (st.nov[1] || 0) : (st.nov[0] || 0)) : 0;
+          const jan27Mtd = st && st.dec ? (isWt ? (st.dec[1] || 0) : (st.dec[0] || 0)) : 0;
+          jan26Sum += (mArr[12] || 0);
+          jan27EstSum += jan27Mtd * decScale;
+          q26[0] += (mArr[12] || 0) + (mArr[13] || 0) + (mArr[14] || 0);
+          q26[1] += (mArr[15] || 0) + (mArr[16] || 0) + (mArr[17] || 0);
+          q26[2] += (mArr[18] || 0) + (mArr[19] || 0) + (mArr[20] || 0);
+          q26[3] += (mArr[21] || 0) + (mArr[22] || 0) + des26;
         }
-      }
-      const qLbls = [["Q1 (Jan–Mar)", 3], ["Q2 (Apr–Jun)", 3], ["Q3 (Jul–Sep)", 3], ["Q4 (Okt–Nov '26 MTD)", 2]];
-      r4Html = `
-        <div class="pt-2 border-t border-[var(--border)] space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold text-slate-900">Historical By Quartal Q1–Q4 (${r4Saps.length ? `Scope Reg 4 · ${r4Saps.length} toko` : `All Region 4 · ${useSaps.length} toko`})</span>
-            <span class="text-[10.5px] text-[var(--muted-foreground)]">YoY = '26 vs '25 · QoQ = Q vs Q sebelumnya</span>
-          </div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 tabular-nums">
-            ${qLbls.map(([lbl, mCnt], qi) => {
-              const yoy = q25[qi] > 0 ? (q26[qi] / q25[qi]) - 1 : null;
-              const prevAvg = qi > 0 ? q26[qi - 1] / 3 : 0;
-              const qoq = qi > 0 && prevAvg > 0 ? ((q26[qi] / mCnt) / prevAvg) - 1 : null;
-              return `
+        const q4_26Avg = q26[3] / 3;
+        const q1Yoy = jan26Sum > 0 ? (jan27EstSum / jan26Sum) - 1 : null;
+        const q1Qoq = q4_26Avg > 0 ? (jan27EstSum / q4_26Avg) - 1 : null;
+        const qCards27 = [
+          { lbl: "Q1 (Jan '27 EST)", val: jan27EstSum, yoy: q1Yoy, baseLbl: `Jan '26: ${fCur(jan26Sum)}`, extra: `Q1 '26: ${fCur(q26[0])}`, qoq: q1Qoq },
+          { lbl: "Q2 (Apr–Jun '27)", val: 0, yoy: null, baseLbl: `'26: ${fCur(q26[1])}`, extra: "", qoq: null },
+          { lbl: "Q3 (Jul–Sep '27)", val: 0, yoy: null, baseLbl: `'26: ${fCur(q26[2])}`, extra: "", qoq: null },
+          { lbl: "Q4 (Okt–Des '27)", val: 0, yoy: null, baseLbl: `'26: ${fCur(q26[3])}`, extra: "", qoq: null }
+        ];
+        r4Html = `
+          <div class="pt-2 border-t border-[var(--border)] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">Historical By Quartal Q1–Q4 (${r4Saps.length ? `Scope Reg 4 · ${r4Saps.length} toko` : `All Region 4 · ${useSaps.length} toko`})</span>
+              <span class="text-[10.5px] text-[var(--muted-foreground)]">YoY = '27 vs '26 · QoQ = Q vs Q sebelumnya</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 tabular-nums">
+              ${qCards27.map((c) => `
                 <div class="card-soft p-2.5 sm:p-3">
-                  <div class="text-[10.5px] text-[var(--muted-foreground)]">${lbl}</div>
-                  <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${fCur(q26[qi])}</div>
-                  <div class="text-[10.5px] mt-0.5">${pctTag(yoy)} <span class="text-[var(--muted-foreground)]">YoY · '25: ${fCur(q25[qi])}</span></div>
-                  ${qoq != null ? `<div class="text-[10px] text-[var(--muted-foreground)]">QoQ (avg/bln): ${pctTag(qoq)}</div>` : ""}
+                  <div class="text-[10.5px] text-[var(--muted-foreground)]">${c.lbl}</div>
+                  <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${c.val > 0 ? fCur(c.val) : `<span class="text-xs font-semibold text-[var(--muted-foreground)]">Belum berjalan</span>`}</div>
+                  <div class="text-[10.5px] mt-0.5">${c.yoy != null ? `${pctTag(c.yoy)} <span class="text-[var(--muted-foreground)]">YoY · ${c.baseLbl}</span>` : `<span class="text-[var(--muted-foreground)]">${c.baseLbl}</span>`}</div>
+                  ${c.extra ? `<div class="text-[10px] text-[var(--muted-foreground)]">${c.extra}</div>` : ""}
+                  ${c.qoq != null ? `<div class="text-[10px] text-[var(--muted-foreground)]">QoQ vs Q4 '26 avg: ${pctTag(c.qoq)}</div>` : ""}
                 </div>
-              `;
-            }).join("")}
+              `).join("")}
+            </div>
           </div>
-        </div>
-      `;
+        `;
+      } else {
+        const q25 = [0, 0, 0, 0], q26 = [0, 0, 0, 0];
+        for (const sap of useSaps) {
+          const hs = H.stores[sap];
+          const mArr = isWt ? hs.mWt : hs.mEx;
+          for (let q = 0; q < 4; q++) {
+            q25[q] += (mArr[q * 3] || 0) + (mArr[q * 3 + 1] || 0) + (mArr[q * 3 + 2] || 0);
+            q26[q] += (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : 0);
+          }
+        }
+        const qLbls = [["Q1 (Jan–Mar)", 3], ["Q2 (Apr–Jun)", 3], ["Q3 (Jul–Sep)", 3], ["Q4 (Okt–Nov '26 MTD)", 2]];
+        r4Html = `
+          <div class="pt-2 border-t border-[var(--border)] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900">Historical By Quartal Q1–Q4 (${r4Saps.length ? `Scope Reg 4 · ${r4Saps.length} toko` : `All Region 4 · ${useSaps.length} toko`})</span>
+              <span class="text-[10.5px] text-[var(--muted-foreground)]">YoY = '26 vs '25 · QoQ = Q vs Q sebelumnya</span>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 tabular-nums">
+              ${qLbls.map(([lbl, mCnt], qi) => {
+                const yoy = q25[qi] > 0 ? (q26[qi] / q25[qi]) - 1 : null;
+                const prevAvg = qi > 0 ? q26[qi - 1] / 3 : 0;
+                const qoq = qi > 0 && prevAvg > 0 ? ((q26[qi] / mCnt) / prevAvg) - 1 : null;
+                return `
+                  <div class="card-soft p-2.5 sm:p-3">
+                    <div class="text-[10.5px] text-[var(--muted-foreground)]">${lbl}</div>
+                    <div class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">${fCur(q26[qi])}</div>
+                    <div class="text-[10.5px] mt-0.5">${pctTag(yoy)} <span class="text-[var(--muted-foreground)]">YoY · '25: ${fCur(q25[qi])}</span></div>
+                    ${qoq != null ? `<div class="text-[10px] text-[var(--muted-foreground)]">QoQ (avg/bln): ${pctTag(qoq)}</div>` : ""}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }
     }
 
     el.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-sm font-bold text-slate-900">Analisis By Quartal (Q1–Q4)</h2>
-          <p class="text-[11px] text-[var(--muted-foreground)]">Nasional (Q3 Sep vs Q4 MTD Okt–Nov '26) &amp; Historical Region 4 (Q1–Q4 '25 vs '26)</p>
+          <p class="text-[11px] text-[var(--muted-foreground)]">${is27 ? "Nasional (Q4 '26 Nov–Des vs Q1 '27 EST) &amp; Historical Region 4 (Q1–Q4 '27 vs '26)" : "Nasional (Q3 Sep vs Q4 MTD Okt–Nov '26) &amp; Historical Region 4 (Q1–Q4 '25 vs '26)"}</p>
         </div>
         <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200/70">${filtered.length} toko · ${isWt ? "Inc VAT" : "Exc VAT"}</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 tabular-nums">
         <div class="card-soft p-3">
-          <div class="text-[10.5px] text-[var(--muted-foreground)]">Nasional Q3 (Sep '26)</div>
-          <div class="text-base font-extrabold text-slate-900 mt-0.5">${fCur(q3Nat)}</div>
-          <div class="text-[10px] text-[var(--muted-foreground)]">Baseline akhir Q3 (1 bulan penuh)</div>
+          <div class="text-[10.5px] text-[var(--muted-foreground)]">${is27 ? "Nasional Q4 '26 (Nov–Des '26)" : "Nasional Q3 (Sep '26)"}</div>
+          <div class="text-base font-extrabold text-slate-900 mt-0.5">${fCur(is27 ? q4Nat : q3Nat)}</div>
+          <div class="text-[10px] text-[var(--muted-foreground)]">${is27 ? `Avg/bulan: ${fCur(q4Avg)}` : "Baseline akhir Q3 (1 bulan penuh)"}</div>
         </div>
         <div class="card-soft p-3">
-          <div class="text-[10.5px] text-[var(--muted-foreground)]">Nasional Q4 MTD (Okt–Nov '26)</div>
-          <div class="text-base font-extrabold text-slate-900 mt-0.5">${fCur(q4Nat)}</div>
-          <div class="text-[10px] text-[var(--muted-foreground)]">Avg/bulan: ${fCur(q4Avg)}</div>
+          <div class="text-[10.5px] text-[var(--muted-foreground)]">${is27 ? "Nasional Q1 '27 (Jan '27 EST)" : "Nasional Q4 MTD (Okt–Nov '26)"}</div>
+          <div class="text-base font-extrabold text-slate-900 mt-0.5">${fCur(is27 ? q1Est27 : q4Nat)}</div>
+          <div class="text-[10px] text-[var(--muted-foreground)]">${is27 ? `MTD (${M.decLabel || "1 Jan"}): ${fCur(q1Mtd27)}` : `Avg/bulan: ${fCur(q4Avg)}`}</div>
         </div>
         <div class="card-soft p-3">
-          <div class="text-[10.5px] text-[var(--muted-foreground)]">Pace Q4 Avg/Bln vs Q3 Sep</div>
+          <div class="text-[10.5px] text-[var(--muted-foreground)]">${is27 ? "Pace Q1 '27 EST vs Q4 '26 Avg/Bln" : "Pace Q4 Avg/Bln vs Q3 Sep"}</div>
           <div class="text-base font-extrabold mt-0.5">${pctTag(q4VsQ3)}</div>
-          <div class="text-[10px] text-[var(--muted-foreground)]">${fCur(q4Avg)} vs ${fCur(q3Nat)}</div>
+          <div class="text-[10px] text-[var(--muted-foreground)]">${is27 ? `${fCur(q1Est27)} vs ${fCur(q4Avg)}` : `${fCur(q4Avg)} vs ${fCur(q3Nat)}`}</div>
         </div>
       </div>
       ${r4Html}
