@@ -7080,7 +7080,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
   }
 
 
-  function mCardRow(idxStr, title, sub, rightHtml, stats, extraAttr = "", muted = false) {
+  function mCardRow(idxStr, title, sub, rightHtml, stats, extraAttr = "", muted = false, badgesHtml = "") {
     const gridCls = stats.length === 3 ? "grid-cols-3" : "grid-cols-2";
     return `
       <div ${extraAttr} class="rounded-xl bg-[var(--secondary)] border border-slate-200/60 p-2.5 space-y-1.5 tabular-nums ${extraAttr ? "cursor-pointer hover:opacity-90" : ""} ${muted ? "opacity-60" : ""}">
@@ -7088,6 +7088,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           <div class="min-w-0 flex-1">
             <div class="font-semibold text-xs text-slate-900 leading-snug"><span class="text-[var(--muted-foreground)] mr-1">${idxStr}</span>${esc(title)}</div>
             ${sub ? `<div class="text-[10.5px] text-[var(--muted-foreground)] truncate mt-0.5">${esc(sub)}</div>` : ""}
+            ${badgesHtml ? `<div class="flex flex-wrap gap-1 mt-1">${badgesHtml}</div>` : ""}
           </div>
           <div class="text-right shrink-0">${rightHtml}</div>
         </div>
@@ -9235,17 +9236,20 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       }
     }
 
-    $("staffBody").innerHTML = staff.map((x, i) => `
+    $("staffBody").innerHTML = staff.map((x, i) => {
+      const natB = typeof renderEroRankBadgesHtml === "function" ? renderEroRankBadgesHtml(x.code, x.sap, x.name, "all") : "";
+      return `
       <tr ${(!isEro && x.sap && x.sap !== "__NON_STO__") ? `data-sap="${esc(x.sap)}" class="hover:bg-[var(--secondary)] cursor-pointer"` : `class="hover:bg-[var(--secondary)]"`}>
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
         <td class="py-1.5 px-2 sticky-col-2 whitespace-nowrap">
-          <div class="flex items-center gap-2">
+          <button type="button" data-open-ero-code="${esc(x.code)}" data-open-ero-sap="${esc(x.sap)}" data-open-ero-name="${esc(x.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">
             ${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", x.code, x.name, i) : ""}
             <div class="min-w-0">
-              <div class="font-semibold leading-tight">${esc(x.name)}</div>
+              <div class="font-semibold leading-tight group-hover:text-orange-600 group-hover:underline transition-colors">${esc(x.name)}</div>
               <div class="text-[10px] text-[var(--muted-foreground)]">NIK ${esc(x.code)} · SL ${esc(x.sl)}</div>
+              ${natB ? `<div class="flex flex-wrap gap-1 mt-0.5">${natB}</div>` : ""}
             </div>
-          </div>
+          </button>
         </td>
         <td class="py-1.5 px-2">
           <div class="font-medium">${esc(x.store)}</div>
@@ -9257,7 +9261,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         <td class="py-1.5 px-2 text-right">${fNum(x.tel)}</td>
         <td class="py-1.5 px-2 text-right font-semibold">${fCur(isWt ? x.wt : x.ex)}</td>
       </tr>
-    `).join("") || `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data pencapaian pribadi pada periode aktif.</td></tr>`;
+    `; }).join("") || `<tr><td colspan="8" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data pencapaian pribadi pada periode aktif.</td></tr>`;
     if (!isEro) bindTableModalClicks("staffBody");
 
     renderMobilePaged("skuMobileWrap", (typeof skus !== "undefined" ? skus : []), (x, i) => mCardRow(
@@ -9275,7 +9279,8 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       `${x.store} (${x.reg}) · TSH: ${x.tsh}`,
       `<div class="font-bold text-xs text-slate-900">${fCur(isWt ? x.wt : x.ex)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${fNum(x.ip)} iP · ${fNum(x.acc)} ACC</div>`,
       [["Bolttech", `${fNum(x.tec)} pcs`], ["Operator", `${fNum(x.tel)} pcs`]],
-      (x.sap && x.sap !== "__NON_STO__") ? `data-sap="${esc(x.sap)}"` : "", false
+      (x.sap && x.sap !== "__NON_STO__") ? `data-sap="${esc(x.sap)}"` : "", false,
+      typeof renderEroRankBadgesHtml === "function" ? renderEroRankBadgesHtml(x.code, x.sap, x.name, "all") : ""
     ), { limit: 25 });
   }
 
@@ -19236,6 +19241,13 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
             const rk = idx + 1;
             if (rk === 1) out.push({ t: "🏆 Top 1", tip: "Top 1 Sales Store", c: "bg-amber-100 text-amber-800 border-amber-300" });
             else if (rk <= 3) out.push({ t: `🏅 Top ${rk}`, tip: `Top ${rk} Sales Store`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+            if (typeof getEroNatBadgeItems === "function") {
+              const natItems = getEroNatBadgeItems(me.code, me.sap, me.name, "all");
+              if (natItems.length) {
+                const topN = natItems[0];
+                out.push({ t: topN.shortT, tip: topN.tip, c: topN.c });
+              }
+            }
             if (me.tecAr >= 0.40) out.push({ t: "⚡ Tec", tip: `Bolttech Star (${fPct(me.tecAr)})`, c: "bg-orange-100 text-orange-800 border-orange-300" });
             if (me.telAr >= 0.35) out.push({ t: "📶 Op", tip: `Operator Star (${fPct(me.telAr)})`, c: "bg-sky-100 text-sky-800 border-sky-300" });
             if (me.accAr >= 1.80) out.push({ t: "🎧 Acc", tip: `Acc Pro (${fPct(me.accAr, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
@@ -19490,6 +19502,118 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     return `<div class="inline-flex items-center gap-1.5" title="${esc(tips.join(" · "))}"><span class="inline-flex items-center gap-[2px]">${bars}</span><span class="text-[10px] font-bold tabular-nums ${scoreCls}">${act}/7</span></div>`;
   }
 
+  let _eroNatRankCacheKey = null;
+  let _eroNatRankCache = null;
+  function getEroNatRankMap() {
+    const ck = `${STATE.period}|${STATE.tax}`;
+    if (_eroNatRankCacheKey === ck && _eroNatRankCache) return _eroNatRankCache;
+    const allRows = getEroRankingRows(ALL_COMPUTED());
+    const byKey = new Map();
+    const byCode = new Map();
+    const byName = new Map();
+    const getOrCreate = (r) => {
+      const k = `${r.code || ""}|${r.sap || ""}`;
+      let rec = byKey.get(k);
+      if (!rec) {
+        rec = { salesRank: 0, accRank: 0, tecRank: 0, opRank: 0 };
+        byKey.set(k, rec);
+        if (r.code && !byCode.has(String(r.code))) byCode.set(String(r.code), rec);
+        const nm = String(r.name || "").trim().toLowerCase();
+        if (nm && !byName.has(nm)) byName.set(nm, rec);
+      }
+      return rec;
+    };
+    const assignRanks = (field, prop) => {
+      const ranked = allRows.filter((r) => (Number(r[field]) || 0) > 0).sort((a, b) => (Number(b[field]) || 0) - (Number(a[field]) || 0));
+      for (let i = 0; i < ranked.length; i++) {
+        getOrCreate(ranked[i])[prop] = i + 1;
+      }
+    };
+    assignRanks("salesAll", "salesRank");
+    assignRanks("av", "accRank");
+    assignRanks("tv", "tecRank");
+    assignRanks("telV", "opRank");
+    _eroNatRankCacheKey = ck;
+    _eroNatRankCache = { byKey, byCode, byName };
+    return _eroNatRankCache;
+  }
+
+  function lookupEroNatRank(code, sap, name) {
+    const m = getEroNatRankMap();
+    const k = `${code || ""}|${sap || ""}`;
+    if (m.byKey.has(k)) return m.byKey.get(k);
+    if (code && m.byCode.has(String(code))) return m.byCode.get(String(code));
+    const nm = String(name || "").trim().toLowerCase();
+    if (nm && m.byName.has(nm)) return m.byName.get(nm);
+    return null;
+  }
+
+  function getEroNatBadgeItems(code, sap, name, primaryCat = "all") {
+    const rk = lookupEroNatRank(code, sap, name);
+    if (!rk) return [];
+    const tierCls = (rank, palette) => {
+      if (palette === "sales") {
+        return rank <= 10
+          ? "bg-violet-100 text-violet-800 border-violet-300"
+          : (rank <= 50 ? "bg-purple-100 text-purple-800 border-purple-300" : "bg-violet-50 text-violet-700 border-violet-200");
+      }
+      if (palette === "acc") {
+        return rank <= 50 ? "bg-emerald-100 text-emerald-800 border-emerald-300" : "bg-emerald-50 text-emerald-700 border-emerald-200";
+      }
+      if (palette === "tec") {
+        return rank <= 50 ? "bg-orange-100 text-orange-800 border-orange-300" : "bg-orange-50 text-orange-700 border-orange-200";
+      }
+      return rank <= 50 ? "bg-sky-100 text-sky-800 border-sky-300" : "bg-sky-50 text-sky-700 border-sky-200";
+    };
+    const makeSales = () => (rk.salesRank > 0 && rk.salesRank <= 100) ? {
+      t: `${rk.salesRank <= 50 ? "🌟" : "⭐"} Top #${rk.salesRank} Sales Nas`,
+      shortT: `${rk.salesRank <= 50 ? "🌟" : "⭐"} #${rk.salesRank} Sales Nas`,
+      tip: `Top #${rk.salesRank} Sales ERO Nasional (by Value)`,
+      c: tierCls(rk.salesRank, "sales")
+    } : null;
+    const makeAcc = () => (rk.accRank > 0 && rk.accRank <= 100) ? {
+      t: `🎧 Top #${rk.accRank} Acc Nas`,
+      shortT: `🎧 #${rk.accRank} Acc Nas`,
+      tip: `Top #${rk.accRank} Aksesoris ERO Nasional (by Value)`,
+      c: tierCls(rk.accRank, "acc")
+    } : null;
+    const makeTec = () => (rk.tecRank > 0 && rk.tecRank <= 100) ? {
+      t: `⚡ Top #${rk.tecRank} Bolttech Nas`,
+      shortT: `⚡ #${rk.tecRank} Tec Nas`,
+      tip: `Top #${rk.tecRank} Bolttech ERO Nasional (by Value)`,
+      c: tierCls(rk.tecRank, "tec")
+    } : null;
+    const makeOp = () => (rk.opRank > 0 && rk.opRank <= 100) ? {
+      t: `📶 Top #${rk.opRank} Operator Nas`,
+      shortT: `📶 #${rk.opRank} Op Nas`,
+      tip: `Top #${rk.opRank} Operator ERO Nasional (by Value)`,
+      c: tierCls(rk.opRank, "op")
+    } : null;
+    const list = [];
+    if (primaryCat === "acc") {
+      if (makeAcc()) list.push(makeAcc());
+      if (makeSales()) list.push(makeSales());
+    } else if (primaryCat === "tec") {
+      if (makeTec()) list.push(makeTec());
+      if (makeSales()) list.push(makeSales());
+    } else if (primaryCat === "op") {
+      if (makeOp()) list.push(makeOp());
+      if (makeSales()) list.push(makeSales());
+    } else {
+      if (makeSales()) list.push(makeSales());
+      if (makeAcc()) list.push(makeAcc());
+      if (makeTec()) list.push(makeTec());
+      if (makeOp()) list.push(makeOp());
+    }
+    return list;
+  }
+
+  function renderEroRankBadgesHtml(code, sap, name, primaryCat = "all") {
+    const items = getEroNatBadgeItems(code, sap, name, primaryCat);
+    if (!items.length) return "";
+    return items.map((b) => `<span title="${esc(b.tip)}" class="inline-flex items-center rounded-full border text-[9px] font-bold px-1.5 py-[1px] whitespace-nowrap leading-tight ${b.c}">${esc(b.shortT)}</span>`).join("");
+  }
+
   function renderRankAcc(filtered) {
     if (!$("rankAccBody")) return;
     if (!STATE.rankAccSort) STATE.rankAccSort = { key: "av", dir: -1 };
@@ -19539,10 +19663,12 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       { label: "3rd Party · Lifestyle · PL", val: fCur(tot.p3 + tot.life + tot.pl), pill: "DJI & Audio", pillClass: "bg-orange-50 text-orange-700 border border-orange-200/70", sub: `3P ${fCur(tot.p3)} · Life ${fCur(tot.life)} · PL ${fCur(tot.pl)} · DJI ${fCur(tot.dji)}` }
     ]);
     const isMe = (r) => AUTH_SESSION && AUTH_SESSION.role === "ERO" && r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase();
-    $("rankAccBody").innerHTML = rows.map((r, i) => `
+    $("rankAccBody").innerHTML = rows.map((r, i) => {
+      const natB = renderEroRankBadgesHtml(r.code, r.sap, r.name, "acc");
+      return `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></button></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div>${natB ? `<div class="flex flex-wrap gap-1 mt-0.5">${natB}</div>` : ""}</div></button></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.lastSale) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.lastSale); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 0, "pcs")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
@@ -19558,7 +19684,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap" title="MTD: ${fCur(r.accIncMtd)} · Kalibrasi aktual Nov">${fCur(r.accIncEst)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap" title="MTD: ${fCur(r.devIncMtd)} · ~0,03% Device Exc VAT">${fCur(r.devIncEst)}</td>
       </tr>
-    `).join("") || `<tr><td colspan="16" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data ERO.</td></tr>`;
+    `; }).join("") || `<tr><td colspan="16" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data ERO.</td></tr>`;
     renderMobilePaged("rankAccMobileWrap", rows, (r, i) => mCardRow(
       `${i + 1}.`, r.name, `${r.sap} · ${r.sName}`,
       `<div class="font-bold text-xs text-indigo-700">${fCur(r.av)}</div><div class="text-[10px] text-emerald-700 font-bold">Ins Acc ${fCur(r.accIncEst)}</div>`,
@@ -19567,7 +19693,8 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         ["Sales / AR / SOB", `${fCur(r.salesAll)} · ${fPct(r.accAr, 0)} · ${fPct(r.accSob)}`],
         ["Est. Ins. Acc / Dev", `${fCur(r.accIncEst)} / ${fCur(r.devIncEst)}`],
         ["3P / Life / PL", `${fCur(r.p3)} / ${fCur(r.life)} / ${fCur(r.pl)}`]
-      ], "", false
+      ], `data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}"`, false,
+      renderEroRankBadgesHtml(r.code, r.sap, r.name, "acc")
     ), { limit: 40, clickSel: null, onClickFn: null });
   }
 
@@ -19656,10 +19783,12 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       { label: "Top 1 Bolttech ERO", val: rows[0] ? rows[0].name.split(" ").slice(0, 2).join(" ") : "—", pill: rows[0] ? fCur(rows[0].tv) : "—", pillClass: "bg-slate-100 text-slate-700", sub: rows[0] ? `${rows[0].sap} · AR ${fPct(rows[0].tecAr)}` : "—" }
     ]);
     const isMe = (r) => AUTH_SESSION && AUTH_SESSION.role === "ERO" && r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase();
-    $("rankTecBody").innerHTML = rows.map((r, i) => `
+    $("rankTecBody").innerHTML = rows.map((r, i) => {
+      const natB = renderEroRankBadgesHtml(r.code, r.sap, r.name, "tec");
+      return `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></button></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div>${natB ? `<div class="flex flex-wrap gap-1 mt-0.5">${natB}</div>` : ""}</div></button></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.tecLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.tecLast); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 1, "unit")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fCur(r.salesAll)}</td>
@@ -19678,7 +19807,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${fCur(r.tecIncMtd || 0)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fCur(r.tecIncEst || 0)}</td>
       </tr>
-    `).join("") || `<tr><td colspan="19" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Bolttech ERO.</td></tr>`;
+    `; }).join("") || `<tr><td colspan="19" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Bolttech ERO.</td></tr>`;
     renderMobilePaged("rankTecMobileWrap", rows, (r, i) => mCardRow(
       `${i + 1}.`, r.name, `${r.sap} · ${r.sName}`,
       `<div class="font-bold text-xs text-orange-600">${fCur(r.tv)}</div><div class="text-[10px] text-indigo-700 font-bold">AR ${fPct(r.tecAr)} · 24m ${fPct(r.tec24Mix, 0)}</div>`,
@@ -19687,7 +19816,8 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         ["Qty (12m/24m)", `${fNum(r.tecQ)} (${fNum(r.t12)} / ${fNum(r.t24)})`],
         ["ASP / Kontrib", `${fCur(r.tecAsp)} · ${fPct(r.tecContrib)}`],
         ["Insentif MTD / Est", `<span class="text-emerald-700 font-bold">${fCur(r.tecIncMtd || 0)} (${((r.tecRate || 0.015) * 100).toFixed(1).replace(".0", "")}%)</span> / <span class="text-indigo-700 font-bold">${fCur(r.tecIncEst || 0)}</span>`]
-      ], "", false
+      ], `data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}"`, false,
+      renderEroRankBadgesHtml(r.code, r.sap, r.name, "tec")
     ), { limit: 40, clickSel: null, onClickFn: null });
   }
 
@@ -19732,10 +19862,12 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       { label: "XL (Val & AR%)", val: fCur(tot.xlv), pill: fPct(tot.ip > 0 ? tot.xlq / tot.ip : 0), pillClass: "bg-blue-50 text-blue-700 border border-blue-200/70", sub: `${fNum(tot.xlq)} SIM` }
     ]);
     const isMe = (r) => AUTH_SESSION && AUTH_SESSION.role === "ERO" && r.name.toLowerCase() === String(AUTH_SESSION.name || "").toLowerCase();
-    $("rankOpBody").innerHTML = rows.map((r, i) => `
+    $("rankOpBody").innerHTML = rows.map((r, i) => {
+      const natB = renderEroRankBadgesHtml(r.code, r.sap, r.name, "op");
+      return `
       <tr class="${isMe(r) ? "bg-orange-500/10 font-semibold" : "hover:bg-[var(--secondary)]"}">
         <td class="py-1.5 px-2 sticky-col-idx text-[var(--muted-foreground)]">${i + 1}</td>
-        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div></div></button></td>
+        <td class="py-1.5 px-2 sticky-col-2 min-w-[200px]"><button type="button" data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}" title="Klik untuk lihat profil &amp; badge prestasi ERO" class="w-full text-left flex items-center gap-2 group cursor-pointer">${typeof window.renderMiniProfileBadge === "function" ? window.renderMiniProfileBadge("ERO", r.code, r.name, i) : ""}<div class="min-w-0"><div class="font-bold text-slate-900 group-hover:text-orange-600 group-hover:underline leading-tight transition-colors">${esc(r.name)}</div><div class="text-[10px] text-[var(--muted-foreground)]">${esc(r.sap)} · ${esc(r.sName)}</div>${natB ? `<div class="flex flex-wrap gap-1 mt-0.5">${natB}</div>` : ""}</div></button></td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${(() => { if (!r.opLast) return '<span class="text-rose-600 font-semibold">Belum ada</span>'; const g = getEroStatusGap(r.opLast); if (g === 0) return '<span class="text-emerald-600 font-semibold">Aktif</span>'; return `<span class="${g >= 3 ? "text-rose-600 font-bold" : "text-amber-600 font-semibold"}">Tdk jual ${g}h</span>`; })()}</td>
         <td class="py-1.5 px-2 text-center whitespace-nowrap">${renderEro7dStrip(r.sap, r.name, 2, "SIM")}</td>
         <td class="py-1.5 px-2 text-right whitespace-nowrap">${fNum(r.ip)}</td>
@@ -19748,7 +19880,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         <td class="py-1.5 px-2 text-right font-bold text-emerald-700 whitespace-nowrap">${fCur(r.opIncMtd || 0)}</td>
         <td class="py-1.5 px-2 text-right font-bold text-indigo-700 whitespace-nowrap">${fCur(r.opIncEst || 0)}</td>
       </tr>
-    `).join("") || `<tr><td colspan="13" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Operator ERO.</td></tr>`;
+    `; }).join("") || `<tr><td colspan="13" class="py-6 text-center text-[var(--muted-foreground)]">Tidak ada data Operator ERO.</td></tr>`;
     renderMobilePaged("rankOpMobileWrap", rows, (r, i) => mCardRow(
       `${i + 1}.`, r.name, `${r.sap} · ${r.sName}`,
       `<div class="font-bold text-xs text-sky-700">${fCur(r.telV)}</div><div class="text-[10px] text-indigo-700 font-bold">AR ${fPct(r.telAr)} · ${fNum(r.telQ)} SIM</div>`,
@@ -19757,7 +19889,8 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         ["Telkomsel", `${fCur(r.tsv)} (${fPct(r.tselAr)})`],
         ["Indosat / XL", `ISAT ${fCur(r.isv)} (${fPct(r.isatAr)}) · XL ${fCur(r.xlv)} (${fPct(r.xlAr)})`],
         ["Insentif MTD / Est", `<span class="text-emerald-700 font-bold">${fCur(r.opIncMtd || 0)}</span> / <span class="text-indigo-700 font-bold">${fCur(r.opIncEst || 0)}</span>`]
-      ], "", false
+      ], `data-open-ero-code="${esc(r.code)}" data-open-ero-sap="${esc(r.sap)}" data-open-ero-name="${esc(r.name)}"`, false,
+      renderEroRankBadgesHtml(r.code, r.sap, r.name, "op")
     ), { limit: 40, clickSel: null, onClickFn: null });
   }
 
@@ -21568,6 +21701,11 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         const incParts = me ? `Dev ${fCur(me.devIncEst || 0)} · Acc ${fCur(me.accIncEst || 0)} · Tec ${fCur(me.tecIncEst || 0)} · Op ${fCur(me.opIncEst || 0)}${(me.tiIncEst || 0) > 0 ? ` · TI ${fCur(me.tiIncEst)}` : ""}` : "Dev + Acc + Tec + Op + TI";
         if (rankStore === 1) badges.push({ t: "🏆 Top 1 Sales Store", c: "bg-amber-100 text-amber-800 border-amber-300" });
         else if (rankStore > 0 && rankStore <= 3) badges.push({ t: `🏅 Top ${rankStore} Store`, c: "bg-indigo-100 text-indigo-800 border-indigo-200" });
+        if (typeof getEroNatBadgeItems === "function") {
+          getEroNatBadgeItems(eroCode || (me && me.code), eroSap || (me && me.sap), dispName, "all").forEach((b) => {
+            badges.push({ t: b.t, c: b.c });
+          });
+        }
         if (me && me.tecAr >= 0.40) badges.push({ t: `⚡ Bolttech Star (${fPct(me.tecAr)})`, c: "bg-orange-100 text-orange-800 border-orange-300" });
         if (me && me.telAr >= 0.35) badges.push({ t: `📶 Operator Star (${fPct(me.telAr)})`, c: "bg-sky-100 text-sky-800 border-sky-300" });
         if (me && me.accAr >= 1.80) badges.push({ t: `🎧 Acc Pro (${fPct(me.accAr, 0)})`, c: "bg-emerald-100 text-emerald-800 border-emerald-300" });
