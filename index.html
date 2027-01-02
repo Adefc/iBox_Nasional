@@ -6077,7 +6077,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         : `Nov MTD: <strong class="text-slate-900">${fCur(a.novNet)}</strong>`);
 
     $("kpiCards").innerHTML = `
-      <div class="card card-hover p-4 flex flex-col justify-between gap-2.5">
+      <div class="card card-hover p-4 flex flex-col justify-between gap-2.5 overflow-hidden min-w-0">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 min-w-0">
             <span class="w-7 h-7 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -6087,38 +6087,38 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           </div>
           <span class="pill ${w2wTone} tabular-nums shrink-0">${fSignedPct(a.w2w)} W2W</span>
         </div>
-        <div class="flex items-center justify-between gap-3 py-0.5">
-          <div class="text-[24px] sm:text-[26px] leading-none font-extrabold tracking-tight text-slate-900 tabular-nums">${fCur(a.net)}</div>
-          ${sparkAreaSvg(revSeries, "#4f46e5", "spkRev")}
+        <div class="flex items-center justify-between gap-2 py-0.5 min-w-0">
+          <div class="text-[22px] sm:text-[25px] leading-none font-extrabold tracking-tight text-slate-900 tabular-nums truncate min-w-0">${fCur(a.net)}</div>
+          <div class="shrink-0">${sparkAreaSvg(revSeries, "#4f46e5", "spkRev")}</div>
         </div>
         <div class="pt-2 border-t border-slate-200/70 text-[11px] text-slate-500 tabular-nums truncate">
           ${novPaceStr} · <span class="font-semibold" style="color:${signedCol(pacPct, 0.005)}">${pacRefLbl} ${fSignedPct(pacPct, 0)}</span>
         </div>
       </div>
 
-      <div class="card card-hover p-4 flex flex-col justify-between gap-2.5">
+      <div class="card card-hover p-4 flex flex-col justify-between gap-2.5 overflow-hidden min-w-0">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 min-w-0">
             <span class="w-7 h-7 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
             </span>
-            <span>Device (iP + iPad + Mac)</span>
+            <span class="truncate">Device (iP + iPad + Mac)</span>
           </div>
           <span class="pill bg-slate-100 text-slate-700 tabular-nums shrink-0">${a.selling}/${a.nos} NOS</span>
         </div>
-        <div class="flex items-center justify-between gap-3 py-0.5">
-          <div class="flex items-baseline gap-1.5 tabular-nums">
-            <span class="text-[24px] sm:text-[26px] leading-none font-extrabold tracking-tight text-slate-900">${fNum(a.dev)}</span>
+        <div class="flex items-center justify-between gap-2 py-0.5 min-w-0">
+          <div class="flex items-baseline gap-1.5 tabular-nums min-w-0">
+            <span class="text-[22px] sm:text-[25px] leading-none font-extrabold tracking-tight text-slate-900">${fNum(a.dev)}</span>
             <span class="text-xs font-semibold text-slate-400">unit</span>
           </div>
-          ${sparkBarsSvg(devSeries, "#3b82f6")}
+          <div class="shrink-0">${sparkBarsSvg(devSeries, "#3b82f6")}</div>
         </div>
         <div class="pt-2 border-t border-slate-200/70 text-[11px] text-slate-500 tabular-nums truncate">
           iP <strong class="text-slate-800">${fNum(a.ip)}</strong> · Mac ${fNum(a.mac)} · iPad ${fNum(a.ipad)} · AW &gt;1jt: ${fNum(a.wtc)}
         </div>
       </div>
 
-      <div class="card card-hover p-4 flex flex-col justify-between gap-2.5">
+      <div class="card card-hover p-4 flex flex-col justify-between gap-2.5 overflow-hidden min-w-0">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs font-semibold text-slate-600 min-w-0">
             <span class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
@@ -6128,13 +6128,15 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           </div>
           <span class="pill bg-indigo-50 text-indigo-700 border border-indigo-200/70 tabular-nums shrink-0">24m: ${fPct(a.p24)}</span>
         </div>
-        <div class="flex items-center justify-between gap-3 py-0.5">
-          <div class="flex items-baseline gap-1.5 tabular-nums">
-            <span class="text-[24px] sm:text-[26px] leading-none font-extrabold tracking-tight text-slate-900">${fPct(a.vasSob)}</span>
-            <span class="text-xs font-semibold text-slate-500">SOB%</span>
-            ${stdPill(a.vasAr, STD.vasAr, `VAS AR ${fPct(a.vasAr, 0)} / 50%`)}
+        <div class="flex items-center justify-between gap-2 py-0.5 min-w-0">
+          <div class="flex flex-col gap-1 min-w-0">
+            <div class="flex items-baseline gap-1.5 tabular-nums">
+              <span class="text-[22px] sm:text-[25px] leading-none font-extrabold tracking-tight text-slate-900">${fPct(a.vasSob)}</span>
+              <span class="text-xs font-semibold text-slate-500">SOB%</span>
+            </div>
+            <div class="flex items-center">${stdPill(a.vasAr, STD.vasAr, `VAS AR ${fPct(a.vasAr, 0)} / 50%`)}</div>
           </div>
-          ${sparkWaveSvg(vasSeries, "#10b981")}
+          <div class="shrink-0">${sparkWaveSvg(vasSeries, "#10b981")}</div>
         </div>
         <div class="pt-2 border-t border-slate-200/70 text-[11px] text-slate-500 tabular-nums truncate">
           ACC <strong style="color:${stdCol(a.accSob, STD.accSob)}">${fPct(a.accSob)}</strong> <span class="text-[10px]">(min 8%)</span> · AR ACC <strong style="color:${stdCol(a.accAr, STD.accAr)}">${fPct(a.accAr, 0)}</strong> <span class="text-[10px]">(min 180%)</span>
