@@ -6429,7 +6429,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     const w47Lbl = nwMeta[w47Idx] ? nwMeta[w47Idx].k : (hasDec ? "W50" : "W47");
     const w48Lbl = nwMeta[w48Idx] ? nwMeta[w48Idx].k : (hasDec ? "W51" : "W48");
     const wCurDispLbl = wCurScale > 1 ? `est ${w48Lbl}` : w48Lbl;
-    const mtdHdr = hasDec ? "Des MTD" : "Nov MTD";
+    const mtdHdr = hasDec ? `${moShort(0)} MTD` : `${moShort(-1)} MTD`;
     const deltaHdr = `Δ ${wCurDispLbl}-${w47Lbl}`;
 
     const cardsData = keys.map((k, ci) => {
@@ -6441,7 +6441,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         const c5n = m.raw.c5n && m.raw.c5n[ci];
         const c5dw = m.raw.c5dw && m.raw.c5dw[ci];
         const c5d = m.raw.c5d && m.raw.c5d[ci];
-        if (c5o) c5o.forEach((arr, wi) => { const v = isWt ? arr[2] : arr[1]; oW[wi][0] += arr[0]; oW[wi][1] += v; octQ += arr[0]; octV += v; });
+        if (c5o) c5o.forEach((arr, wi) => { const v = isWt ? arr[2] : arr[1]; if (oW[wi]) { oW[wi][0] += arr[0]; oW[wi][1] += v; } octQ += arr[0]; octV += v; });
         if (c5n) c5n.forEach((arr, wi) => { const v = isWt ? arr[2] : arr[1]; if (nW[wi]) { nW[wi][0] += arr[0]; nW[wi][1] += v; } novQ += arr[0]; novV += v; });
         if (c5dw) c5dw.forEach((arr, wi) => { const idx = baseNw.length + wi; const v = isWt ? arr[2] : arr[1]; if (nW[idx]) { nW[idx][0] += arr[0]; nW[idx][1] += v; } });
         if (c5d) { decQ += c5d[0]; decV += isWt ? c5d[2] : c5d[1]; }
@@ -26120,7 +26120,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     });
   }
 
-  init();
+  try { init(); } catch (e) { console.error("init error:", e); }
   try { initCaptureHD(); } catch (e) { console.error(e); }
   try { initInstallPrompt(); } catch (e) { console.error(e); }
   try { initNotifications(); } catch (e) { console.error(e); }
