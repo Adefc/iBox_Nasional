@@ -5120,7 +5120,7 @@
               <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <th class="py-2 px-2 sticky-col-idx">#</th>
                 <th class="py-2 px-2 sticky-col-2 min-w-[200px] sortable" data-pmsort="n">Store / SAP / TSH</th>
-                <th class="py-2 px-2 text-right sortable" data-pmsort="curEst" id="pmThCur">Des &apos;26 (EST)</th>
+                <th class="py-2 px-2 text-right sortable" data-pmsort="curEst" id="pmThCur">Jan &apos;27 (EST)</th>
                 <th class="py-2 px-2 text-right sortable" data-pmsort="prevMo" id="pmThPrev">Nov &apos;26</th>
                 <th class="py-2 px-2 text-right sortable" data-pmsort="mom">MoM%</th>
                 <th class="py-2 px-2 text-right sortable" data-pmsort="wCurEst" id="pmThW">W49 EST</th>
@@ -14642,13 +14642,16 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       const fc = RAW_DATA.reg4Hist.stores[sap] && RAW_DATA.reg4Hist.stores[sap].finCmp;
       if (fc) for (let j = 0; j < 4; j++) totFinCmp[j] += fc[j] || 0;
     }
-    const nov = totM26[10] || 0, oct = totM26[9] || 0;
-    const l3m = ((totM26[7] || 0) + (totM26[8] || 0) + (totM26[9] || 0)) / 3;
-    const nov25 = totM25[10] || 0;
-    const decEst = totM26[11] || 0, dec25 = totM25[11] || 0;
-    const l3mDec = ((totM26[8] || 0) + (totM26[9] || 0) + (totM26[10] || 0)) / 3;
-    const ytd25 = totM25.slice(0, 11).reduce((a, b) => a + b, 0);
-    const ytd26 = totM26.slice(0, 11).reduce((a, b) => a + b, 0) + totDec;
+    const is27R4 = String((RAW_DATA.meta && (RAW_DATA.meta.maxDate || RAW_DATA.meta.latestDate)) || "").startsWith("2027");
+    const nov = is27R4 ? rows.reduce((a, r) => a + ((r.st && r.st.nov) ? (STATE.tax === "wt" ? (r.st.nov[1] || 0) : (r.st.nov[0] || 0)) : 0), 0) : (totM26[10] || 0);
+    const oct = is27R4 ? (totM26[10] || 0) : (totM26[9] || 0);
+    const l3m = is27R4 ? (((totM26[8] || 0) + (totM26[9] || 0) + (totM26[10] || 0)) / 3) : (((totM26[7] || 0) + (totM26[8] || 0) + (totM26[9] || 0)) / 3);
+    const nov25 = is27R4 ? (totM25[11] || 0) : (totM25[10] || 0);
+    const decEst = totM26[11] || 0;
+    const dec25 = is27R4 ? (totM26[0] || 0) : (totM25[11] || 0);
+    const l3mDec = is27R4 ? (((totM26[9] || 0) + (totM26[10] || 0) + nov) / 3) : (((totM26[8] || 0) + (totM26[9] || 0) + (totM26[10] || 0)) / 3);
+    const ytd25 = is27R4 ? (totM26[0] || 0) : totM25.slice(0, 11).reduce((a, b) => a + b, 0);
+    const ytd26 = is27R4 ? decEst : (totM26.slice(0, 11).reduce((a, b) => a + b, 0) + totDec);
     const isDecMode = STATE.period === "DEC" && totDec > 0;
     const vsLm = isDecMode ? (nov > 0 ? (decEst / nov) - 1 : 0) : (oct > 0 ? (nov / oct) - 1 : 0);
     const vsL3m = isDecMode ? (l3mDec > 0 ? (decEst / l3mDec) - 1 : 0) : (l3m > 0 ? (nov / l3m) - 1 : 0);
@@ -14661,14 +14664,14 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
 
     $("r4hScopePill").textContent = fallbackAll ? `All Region 4 (${rows.length} toko)` : `Scope Reg 4 (${rows.length} toko)`;
     renderPillarKpis("r4hKpis", isDecMode ? [
-      { label: `${RAW_DATA.meta.decLabel || "1 Des"} MTD & EST 31d vs Nov`, val: fCur(totDec), pill: `EST ${fSignedPct(vsLm)}`, pillClass: signedPill(vsLm), sub: `EST 31d: ${fCur(decEst)} · Nov '26: ${fCur(nov)}` },
-      { label: "Des '26 EST vs L3M (Sep–Nov)", val: fSignedPct(vsL3m), pill: `Avg L3M ${fCur(l3mDec)}`, pillClass: signedPill(vsL3m), sub: `Selisih EST vs L3M: ${fCur(decEst - l3mDec)}` },
-      { label: "YoY Des ('26 EST vs '25) & YTD", val: fSignedPct(yoy), pill: `YTD YoY ${fSignedPct(ytdYoy)}`, pillClass: signedPill(yoy), sub: `Des '25: ${fCur(dec25)} · YTD '26: ${fCur(ytd26)}` },
-      { label: "BEP (Des '26 EST) & Cicilan/Fin", val: fPct(bepAchv), pill: `${bepHit}/${bepCnt} Hit BEP`, pillClass: bepAchv >= 1 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-amber-50 text-amber-700 border border-amber-200/70", sub: `BEP ${fCur(totBep)} · Cicilan+Fin+CC ${fPct(finCicil)}` }
+      { label: `${RAW_DATA.meta.decLabel || "1 Jan"} MTD & EST 31d vs ${moShort(-1)}`, val: fCur(totDec), pill: `EST ${fSignedPct(vsLm)}`, pillClass: signedPill(vsLm), sub: `EST 31d: ${fCur(decEst)} · ${moShort(-1)} '26: ${fCur(nov)}` },
+      { label: is27R4 ? "Jan '27 EST vs L3M (Okt–Des '26)" : "Des '26 EST vs L3M (Sep–Nov)", val: fSignedPct(vsL3m), pill: `Avg L3M ${fCur(l3mDec)}`, pillClass: signedPill(vsL3m), sub: `Selisih EST vs L3M: ${fCur(decEst - l3mDec)}` },
+      { label: is27R4 ? "YoY Jan ('27 EST vs '26) & YTD" : "YoY Des ('26 EST vs '25) & YTD", val: fSignedPct(yoy), pill: `YTD YoY ${fSignedPct(ytdYoy)}`, pillClass: signedPill(yoy), sub: is27R4 ? `Jan '26: ${fCur(dec25)} · YTD '27 EST: ${fCur(ytd26)}` : `Des '25: ${fCur(dec25)} · YTD '26: ${fCur(ytd26)}` },
+      { label: `BEP (${moShort(0)} ${is27R4 ? "'27" : "'26"} EST) & Cicilan/Fin`, val: fPct(bepAchv), pill: `${bepHit}/${bepCnt} Hit BEP`, pillClass: bepAchv >= 1 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-amber-50 text-amber-700 border border-amber-200/70", sub: `BEP ${fCur(totBep)} · Cicilan+Fin+CC ${fPct(finCicil)}` }
     ] : [
-      { label: "Nov '26 vs LM (Okt '26)", val: fCur(nov), pill: `LM ${fSignedPct(vsLm)}`, pillClass: signedPill(vsLm), sub: `Okt '26: ${fCur(oct)} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}` },
-      { label: "Nov '26 vs L3M (Agu–Okt)", val: fSignedPct(vsL3m), pill: `Avg L3M ${fCur(l3m)}`, pillClass: signedPill(vsL3m), sub: `Selisih vs L3M: ${fCur(nov - l3m)}` },
-      { label: "YoY (Nov '26 vs '25) & YTD", val: fSignedPct(yoy), pill: `YTD YoY ${fSignedPct(ytdYoy)}`, pillClass: signedPill(yoy), sub: `YTD '26 ${fCur(ytd26)} vs '25 ${fCur(ytd25)}` },
+      { label: `${moShort(-1)} '26 vs LM (${moShort(-2)} '26)`, val: fCur(nov), pill: `LM ${fSignedPct(vsLm)}`, pillClass: signedPill(vsLm), sub: `${moShort(-2)} '26: ${fCur(oct)} · ${STATE.tax === "wt" ? "Inc VAT" : "Exc VAT"}` },
+      { label: `${moShort(-1)} '26 vs L3M`, val: fSignedPct(vsL3m), pill: `Avg L3M ${fCur(l3m)}`, pillClass: signedPill(vsL3m), sub: `Selisih vs L3M: ${fCur(nov - l3m)}` },
+      { label: `YoY (${moShort(-1)} '26 vs '25) & YTD`, val: fSignedPct(yoy), pill: `YTD YoY ${fSignedPct(ytdYoy)}`, pillClass: signedPill(yoy), sub: `YTD '26 ${fCur(ytd26)} vs '25 ${fCur(ytd25)}` },
       { label: "BEP & Cicilan/Fin Share", val: fPct(bepAchv), pill: `${bepHit}/${bepCnt} Hit BEP`, pillClass: bepAchv >= 1 ? "bg-emerald-50 text-emerald-700 border border-emerald-200/70" : "bg-amber-50 text-amber-700 border border-amber-200/70", sub: `BEP ${fCur(totBep)} · Cicilan+Fin+CC ${fPct(finCicil)}` }
     ]);
 
@@ -14913,17 +14916,17 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
           <th class="py-2 px-2 sticky-col-idx">#</th>
           <th class="py-2 px-2 sticky-col-2 min-w-[210px] sortable" data-r4hsort="n">Store / SAP / TSH</th>
-          <th class="py-2 px-2 text-right sortable" data-r4hsort="dec">Des &apos;26 (MTD)</th>
-          <th class="py-2 px-2 text-right sortable" data-r4hsort="decEst">Des EST (31d)</th>
-          <th class="py-2 px-2 text-right sortable" data-r4hsort="decYoy">Des YoY%</th>
-          <th class="py-2 px-2 text-right sortable" data-r4hsort="nov">Nov &apos;26</th>
-          <th class="py-2 px-2 text-right sortable" data-r4hsort="oct">Okt &apos;26 (LM)</th>
+          <th class="py-2 px-2 text-right sortable" data-r4hsort="dec">${moShort(0)} ${is27R4 ? "&apos;27" : "&apos;26"} (MTD)</th>
+          <th class="py-2 px-2 text-right sortable" data-r4hsort="decEst">${moShort(0)} EST (31d)</th>
+          <th class="py-2 px-2 text-right sortable" data-r4hsort="decYoy">${moShort(0)} YoY%</th>
+          <th class="py-2 px-2 text-right sortable" data-r4hsort="nov">${moShort(-1)} &apos;26</th>
+          <th class="py-2 px-2 text-right sortable" data-r4hsort="oct">${moShort(-2)} &apos;26 (LM)</th>
           <th class="py-2 px-2 text-right sortable" data-r4hsort="vsLm">vs LM%</th>
           <th class="py-2 px-2 text-right sortable" data-r4hsort="l3m">Avg L3M</th>
           <th class="py-2 px-2 text-right sortable" data-r4hsort="vsL3m">vs L3M%</th>
-          <th class="py-2 px-2 text-right sortable" data-r4hsort="nov25">Nov &apos;25</th>
+          <th class="py-2 px-2 text-right sortable" data-r4hsort="nov25">${is27R4 ? "Jan &apos;26" : "Nov &apos;25"}</th>
           <th class="py-2 px-2 text-right sortable" data-r4hsort="yoy">YoY%</th>
-          <th class="py-2 px-2 text-right sortable" data-r4hsort="ytd26">YTD &apos;26</th>
+          <th class="py-2 px-2 text-right sortable" data-r4hsort="ytd26">YTD ${is27R4 ? "&apos;27" : "&apos;26"}</th>
           <th class="py-2 px-2 text-right sortable" data-r4hsort="ytdYoy">YTD YoY%</th>
           <th class="py-2 px-2 text-right sortable" data-r4hsort="bep">BEP</th>
           <th class="py-2 px-2 text-right sortable" data-r4hsort="bepAchv">Achv BEP%</th>
@@ -15032,6 +15035,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
 
   function computeStorePilRow(hs, stInfo, def, isWt) {
     const M = RAW_DATA.meta || {};
+    const is2027 = String(M.maxDate || M.latestDate || "").startsWith("2027");
     const isDec = (M.decDaysElapsed || 0) > 0 && def.pi !== -2;
     const decScale = isDec ? ((M.decDaysMonth || 31) / Math.max(1, M.decDaysElapsed || 1)) : 1;
     const wScale = wCurScale();
@@ -15040,12 +15044,26 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     let qNov = null, qOct = null, qSep = null, qDec = null, qDec25 = null, qWCur = null, qL3mNov = null, qNov25 = null, qYtd26Nov = null, qYtd25Nov = null;
     if (def.pi === -1) {
       const mArr = isWt ? hs.mWt : hs.mEx;
-      nov = mArr[22] || 0; oct = mArr[21] || 0; sep = mArr[20] || 0;
-      l3mNov = ((mArr[19] || 0) + (mArr[20] || 0) + (mArr[21] || 0)) / 3;
-      nov25 = mArr[10] || 0; dec25 = mArr[11] || 0;
-      ytd25Nov = mArr.slice(0, 11).reduce((a, b) => a + b, 0);
-      ytd26Nov = mArr.slice(12, 23).reduce((a, b) => a + b, 0);
-      dec = (stInfo && stInfo.dec) ? (isWt ? (stInfo.dec[1] || 0) : (stInfo.dec[0] || 0)) : 0;
+      if (is2027) {
+        const des26 = (stInfo && stInfo.nov) ? (isWt ? (stInfo.nov[1] || 0) : (stInfo.nov[0] || 0)) : (mArr[22] || 0);
+        const nov26 = (stInfo && stInfo.oct) ? (isWt ? (stInfo.oct[1] || 0) : (stInfo.oct[0] || 0)) : (mArr[22] || 0);
+        const okt26 = mArr[21] || 0;
+        const sep26 = mArr[20] || 0;
+        nov = des26; oct = nov26; sep = okt26;
+        l3mNov = (sep26 + okt26 + nov26) / 3;
+        nov25 = mArr[11] || 0; // Des '25
+        dec25 = mArr[12] || 0; // Jan '26 (YoY base for Jan '27!)
+        ytd25Nov = mArr.slice(0, 12).reduce((a, b) => a + b, 0); // FY 2025
+        ytd26Nov = mArr.slice(12, 23).reduce((a, b) => a + b, 0) + des26; // FY 2026
+        dec = (stInfo && stInfo.dec) ? (isWt ? (stInfo.dec[1] || 0) : (stInfo.dec[0] || 0)) : 0;
+      } else {
+        nov = mArr[22] || 0; oct = mArr[21] || 0; sep = mArr[20] || 0;
+        l3mNov = ((mArr[19] || 0) + (mArr[20] || 0) + (mArr[21] || 0)) / 3;
+        nov25 = mArr[10] || 0; dec25 = mArr[11] || 0;
+        ytd25Nov = mArr.slice(0, 11).reduce((a, b) => a + b, 0);
+        ytd26Nov = mArr.slice(12, 23).reduce((a, b) => a + b, 0);
+        dec = (stInfo && stInfo.dec) ? (isWt ? (stInfo.dec[1] || 0) : (stInfo.dec[0] || 0)) : 0;
+      }
       if (stInfo && stInfo.w47 && stInfo.w48) {
         wPrev = isWt ? (stInfo.w47[1] || 0) : (stInfo.w47[0] || 0);
         wCurRaw = isWt ? (stInfo.w48[1] || 0) : (stInfo.w48[0] || 0);
@@ -15061,12 +15079,12 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       qDec = stInfo && stInfo.dec ? (stInfo.dec[8] || 0) : 0;
       nov = (stInfo && stInfo.nov ? (stInfo.nov[9] || 0) * mul : accH(0));
       oct = (stInfo && stInfo.oct ? (stInfo.oct[9] || 0) * mul : accH(1));
-      sep = accH(12) * mul;
+      sep = (is2027 ? accH(1) : accH(12)) * mul;
       l3mNov = accH(2) / 3 * mul;
-      nov25 = accH(3) * mul;
-      dec25 = accH(13) * mul;
-      ytd26Nov = accH(4) * mul;
-      ytd25Nov = accH(5) * mul;
+      nov25 = (is2027 ? accH(13) : accH(3)) * mul;
+      dec25 = is2027 ? 0 : accH(13) * mul;
+      ytd26Nov = accH(4) * mul + (is2027 ? nov : 0);
+      ytd25Nov = accH(5) * mul + (is2027 ? accH(13) * mul : 0);
       // Compute WtW from stInfo.dly (11-element stride: dly[i+7] = daily acc val Exc VAT)
       if (stInfo && Array.isArray(stInfo.dly) && stInfo.dly.length >= 11 && Array.isArray(RAW_DATA.daily)) {
         const wDays = Math.max(1, Number(M.wCurDays || 1));
@@ -15095,6 +15113,32 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       sep = p[12] || 0; dec25 = p[13] || 0;
       qNov = p[6]; qOct = p[7]; qL3mNov = (p[8] || 0) / 3; qNov25 = p[9]; qYtd26Nov = p[10]; qYtd25Nov = p[11];
       qSep = p[14] || 0; qDec25 = p[15] || 0;
+      if (is2027 && stInfo) {
+        // In 2027, stInfo.nov = Des '26, stInfo.oct = Nov '26, p[1] = Okt '26
+        sep = p[1] || 0;
+        qSep = p[7] || 0;
+        if (def.c5i != null) {
+          const sumC5 = (arr) => (arr || []).reduce((acc, w) => [acc[0] + (w[0] || 0), acc[1] + (w[1] || 0), acc[2] + (w[2] || 0)], [0, 0, 0]);
+          if (stInfo.c5n && stInfo.c5n[def.c5i]) { const sn = sumC5(stInfo.c5n[def.c5i]); nov = isWt ? sn[2] : sn[1]; qNov = sn[0]; }
+          if (stInfo.c5o && stInfo.c5o[def.c5i]) { const so = sumC5(stInfo.c5o[def.c5i]); oct = isWt ? so[2] : so[1]; qOct = so[0]; }
+        } else if (def.pi === 6) {
+          if (stInfo.nov) { nov = stInfo.nov[13] || 0; qNov = stInfo.nov[12] || 0; }
+          if (stInfo.oct) { oct = stInfo.oct[13] || 0; qOct = stInfo.oct[12] || 0; }
+        } else if (def.pi === 5) {
+          if (stInfo.nov) { nov = stInfo.nov[21] || 0; qNov = stInfo.nov[20] || 0; }
+          if (stInfo.oct) { oct = stInfo.oct[21] || 0; qOct = stInfo.oct[20] || 0; }
+        } else if (def.pi === 9) {
+          if (stInfo.nov) { nov = stInfo.nov[15] || 0; qNov = stInfo.nov[14] || 0; }
+          if (stInfo.oct) { oct = stInfo.oct[15] || 0; qOct = stInfo.oct[14] || 0; }
+        } else if (def.pi === 10) {
+          if (stInfo.nov) { nov = stInfo.nov[17] || 0; qNov = stInfo.nov[16] || 0; }
+          if (stInfo.oct) { oct = stInfo.oct[17] || 0; qOct = stInfo.oct[16] || 0; }
+        } else if (def.pi === 11) {
+          if (stInfo.nov) { nov = stInfo.nov[19] || 0; qNov = stInfo.nov[18] || 0; }
+          if (stInfo.oct) { oct = stInfo.oct[19] || 0; qOct = stInfo.oct[18] || 0; }
+        }
+        dec25 = 0; qDec25 = 0; // Per-category Jan '26 not in reg4Hist.pil
+      }
       if (stInfo && stInfo.dec) {
         if (def.c5i != null && stInfo.c5d && stInfo.c5d[def.c5i]) {
           dec = isWt ? (stInfo.c5d[def.c5i][2] || 0) : (stInfo.c5d[def.c5i][1] || 0);
@@ -15136,17 +15180,17 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     const prevMo = isDec ? nov : oct;
     const l3m = isDec ? ((sep + (oct || 0) + nov) / 3) : l3mNov;
     const yoyBase = isDec ? dec25 : nov25;
-    const ytd26 = isDec ? (ytd26Nov + dec) : ytd26Nov;
-    const ytd25 = isDec ? (ytd25Nov + dec25) : ytd25Nov;
+    const ytd26 = is2027 ? (isDec ? decEst : ytd26Nov) : (isDec ? (ytd26Nov + dec) : ytd26Nov);
+    const ytd25 = is2027 ? (isDec ? dec25 : ytd25Nov) : (isDec ? (ytd25Nov + dec25) : ytd25Nov);
     const qCurMtd = isDec ? qDec : qNov;
     const qCurEst = isDec ? qDecEst : qNov;
     const qPrevMo = isDec ? qNov : qOct;
     const qL3m = isDec && qSep != null && qOct != null && qNov != null ? ((qSep + qOct + qNov) / 3) : qL3mNov;
     const qYoyBase = isDec ? qDec25 : qNov25;
-    const qYtd26 = isDec && qYtd26Nov != null && qDec != null ? (qYtd26Nov + qDec) : qYtd26Nov;
-    const qYtd25 = isDec && qYtd25Nov != null && qDec25 != null ? (qYtd25Nov + qDec25) : qYtd25Nov;
+    const qYtd26 = is2027 ? (isDec ? qDecEst : qYtd26Nov) : (isDec && qYtd26Nov != null && qDec != null ? (qYtd26Nov + qDec) : qYtd26Nov);
+    const qYtd25 = is2027 ? (isDec ? qDec25 : qYtd25Nov) : (isDec && qYtd25Nov != null && qDec25 != null ? (qYtd25Nov + qDec25) : qYtd25Nov);
     return {
-      isDec, nov, oct, sep, dec, decEst, dec25, w47: wPrev, w48: wCurRaw, wCurEst,
+      isDec, is2027, nov, oct, sep, dec, decEst, dec25, w47: wPrev, w48: wCurRaw, wCurEst,
       curMtd, curEst, prevMo, l3m, nov25, yoyBase, ytd26, ytd25,
       qCurMtd, qCurEst, qPrevMo, qWCurEst, qL3m, qYoyBase, qYtd26, qYtd25,
       mom: prevMo > 0 ? (curEst / prevMo) - 1 : null,
@@ -15370,10 +15414,18 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     let compareHtml = "";
     if (histCnt > 0) {
       const tot = computeStorePilRow(aggHs, aggS, REG4_PIL_DEFS[0], isWt);
+      const is27 = !!tot.is2027;
       const mArr = isWt ? aggHs.mWt : aggHs.mEx;
-      const sq25 = [0, 1, 2, 3].map((q) => (mArr[q * 3] || 0) + (mArr[q * 3 + 1] || 0) + (mArr[q * 3 + 2] || 0));
-      const sq26 = [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : (isDec ? tot.dec : 0)));
-      const sqLbls = ["Q1 (Jan–Mar)", "Q2 (Apr–Jun)", "Q3 (Jul–Sep)", isDec ? "Q4 (Okt–Des MTD)" : "Q4 (Okt–Nov)"];
+      const des26Val = (aggS.nov ? (isWt ? (aggS.nov[1] || 0) : (aggS.nov[0] || 0)) : (mArr[22] || 0));
+      const sq25 = is27
+        ? [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : des26Val))
+        : [0, 1, 2, 3].map((q) => (mArr[q * 3] || 0) + (mArr[q * 3 + 1] || 0) + (mArr[q * 3 + 2] || 0));
+      const sq26 = is27
+        ? [isDec ? tot.curEst : 0, 0, 0, 0]
+        : [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : (isDec ? tot.dec : 0)));
+      const sqLbls = is27
+        ? [isDec ? "Q1 (Jan '27 EST)" : "Q1 (Jan–Mar '27)", "Q2 (Apr–Jun '27)", "Q3 (Jul–Sep '27)", "Q4 (Okt–Des '27)"]
+        : ["Q1 (Jan–Mar)", "Q2 (Apr–Jun)", "Q3 (Jul–Sep)", isDec ? "Q4 (Okt–Des MTD)" : "Q4 (Okt–Nov)"];
       const catKeys = ["IPHONE", "IPAD", "MAC", "AIRPODS", "WATCH", "BOLT", "OP", "OP_ISAT", "OP_XL", "OP_TSEL"];
       const taxMul = isWt ? (aggS.dec[0] > 0 ? aggS.dec[1] / aggS.dec[0] : 1.11) : 1;
       const buildAccRow = () => {
@@ -15384,18 +15436,18 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         const pNon = aggHs.pil[4] || new Array(16).fill(0);
         const pAir = aggHs.pil[7] || new Array(16).fill(0);
         const pWtc = aggHs.pil[8] || new Array(16).fill(0);
-        const accSep = Math.max(0, ((pAp[12] || 0) + (pNon[12] || 0) - (pAir[12] || 0) - (pWtc[12] || 0))) * (isWt ? 1.11 : 1);
-        const accDec25 = Math.max(0, ((pAp[13] || 0) + (pNon[13] || 0) - (pAir[13] || 0) - (pWtc[13] || 0))) * (isWt ? 1.11 : 1);
-        const accNov25 = Math.max(0, ((pAp[3] || 0) + (pNon[3] || 0) - (pAir[3] || 0) - (pWtc[3] || 0))) * (isWt ? 1.11 : 1);
-        const accYtd26Nov = Math.max(0, ((pAp[4] || 0) + (pNon[4] || 0) - (pAir[4] || 0) - (pWtc[4] || 0))) * (isWt ? 1.11 : 1);
-        const accYtd25Nov = Math.max(0, ((pAp[5] || 0) + (pNon[5] || 0) - (pAir[5] || 0) - (pWtc[5] || 0))) * (isWt ? 1.11 : 1);
+        const accSep = Math.max(0, ((pAp[is27 ? 1 : 12] || 0) + (pNon[is27 ? 1 : 12] || 0) - (pAir[is27 ? 1 : 12] || 0) - (pWtc[is27 ? 1 : 12] || 0))) * (isWt ? 1.11 : 1);
+        const accDec25 = is27 ? 0 : Math.max(0, ((pAp[13] || 0) + (pNon[13] || 0) - (pAir[13] || 0) - (pWtc[13] || 0))) * (isWt ? 1.11 : 1);
+        const accNov25 = Math.max(0, ((pAp[is27 ? 13 : 3] || 0) + (pNon[is27 ? 13 : 3] || 0) - (pAir[is27 ? 13 : 3] || 0) - (pWtc[is27 ? 13 : 3] || 0))) * (isWt ? 1.11 : 1);
+        const accYtd26Nov = Math.max(0, ((pAp[4] || 0) + (pNon[4] || 0) - (pAir[4] || 0) - (pWtc[4] || 0))) * (isWt ? 1.11 : 1) + (is27 ? accNov : 0);
+        const accYtd25Nov = Math.max(0, ((pAp[5] || 0) + (pNon[5] || 0) - (pAir[5] || 0) - (pWtc[5] || 0))) * (isWt ? 1.11 : 1) + (is27 ? accNov25 : 0);
         const curMtd = isDec ? accDec : accNov;
         const curEst = isDec ? (accDec * decScale) : accNov;
         const prevMo = isDec ? accNov : accOct;
         const l3m = isDec ? ((accSep + accOct + accNov) / 3) : 0;
         const yoyBase = isDec ? accDec25 : accNov25;
-        const ytd26 = isDec ? (accYtd26Nov + accDec) : accYtd26Nov;
-        const ytd25 = isDec ? (accYtd25Nov + accDec25) : accYtd25Nov;
+        const ytd26 = is27 ? (isDec ? curEst : accYtd26Nov) : (isDec ? (accYtd26Nov + accDec) : accYtd26Nov);
+        const ytd25 = is27 ? (isDec ? 0 : accYtd25Nov) : (isDec ? (accYtd25Nov + accDec25) : accYtd25Nov);
         return {
           def: { key: "ACC", name: "Aksesoris (excl. AirPods & AW)" },
           curMtd, curEst,
@@ -15433,52 +15485,57 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         OP_XL: Number(aggS.xl_tgt || 0),
         OP_TSEL: Number(aggS.ts_tgt || 0)
       };
+      const curYrS = is27 ? "'27" : "'26";
+      const prevYrS = is27 ? "'26" : "'25";
+      const curMoS = moShort(0);
+      const prevMoS = moShort(-1);
       compareHtml = `
         <div class="card-soft p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
-            <div class="font-bold whitespace-nowrap">Compare Sales Area Ini: YoY · YTD · MoM · WtW · L3M · vs BEP · vs Target Des</div>
-            <span class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">${histCnt}/${filtered.length} toko historis · Jan–${isDec ? "Des" : "Nov"} &apos;25 vs &apos;26 (${taxStr})</span>
+            <div class="font-bold whitespace-nowrap">Compare Sales Area Ini: YoY · YTD · MoM · WtW · L3M · vs BEP · vs Target ${curMoS}</div>
+            <span class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">${histCnt}/${filtered.length} toko historis · ${is27 ? "2026 vs 2027" : `Jan–${isDec ? "Des" : "Nov"} &apos;25 vs &apos;26`} (${taxStr})</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 tabular-nums">
             <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `MoM (${moShort(0)} EST vs ${moShort(-1)})` : `MoM (${moShort(-1)} vs ${moShort(-2)})`}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `MoM (${curMoS} EST vs ${prevMoS})` : `MoM (${prevMoS} vs ${moShort(-2)})`}</div>
               <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.mom)}</div>
-              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${moShort(-1)}: ${fCur(tot.nov)}` : `${moShort(-2)}: ${fCur(tot.oct)}`}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${prevMoS}: ${fCur(tot.nov)}` : `${moShort(-2)}: ${fCur(tot.oct)}`}</div>
             </div>
             <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "vs L3M (Sep–Nov)" : "vs L3M (Agu–Okt)"}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? (is27 ? "vs L3M (Okt–Des &apos;26)" : "vs L3M (Sep–Nov)") : (is27 ? "vs L3M (Sep–Nov &apos;26)" : "vs L3M (Agu–Okt)")}</div>
               <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.vsL3m)}</div>
               <div class="text-[10px] text-[var(--muted-foreground)]">Avg: ${fCur(tot.l3m)}</div>
             </div>
             <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "YoY (Des &apos;26 EST vs &apos;25)" : "YoY (Nov &apos;26 vs &apos;25)"}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `YoY (${curMoS} ${curYrS} EST vs ${prevYrS})` : `YoY (${prevMoS} ${prevYrS} vs &apos;25)`}</div>
               <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.yoy)}</div>
-              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `Des &apos;25: ${fCur(tot.dec25)}` : `Nov &apos;25: ${fCur(tot.nov25)}`}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${curMoS} ${prevYrS}: ${fCur(tot.dec25)}` : `${prevMoS} &apos;25: ${fCur(tot.nov25)}`}</div>
             </div>
             <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-              <div class="text-[10px] text-[var(--muted-foreground)]">YTD (Jan–${isDec ? "Des" : "Nov"} &apos;26 vs &apos;25)</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${is27 && isDec ? "YTD (Jan &apos;27 EST vs &apos;26)" : `YTD (Jan–${isDec ? "Des" : "Nov"} &apos;26 vs &apos;25)`}</div>
               <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.ytdYoy)}</div>
               <div class="text-[10px] text-[var(--muted-foreground)]">${fCur(tot.ytd26)} vs ${fCur(tot.ytd25)}</div>
             </div>
             <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-              <div class="text-[10px] text-[var(--muted-foreground)]">vs BEP (${isDec ? "Des &apos;26 EST" : "Nov &apos;26"})</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">vs BEP (${isDec ? `${curMoS} ${curYrS} EST` : `${prevMoS} ${prevYrS}`})</div>
               <div class="text-sm font-extrabold mt-0.5" style="color:${bepAchv == null ? "var(--muted-foreground)" : (bepAchv >= 1 ? "var(--success)" : "var(--error)")}">${bepAchv == null ? "—" : fPct(bepAchv, 0)}</div>
               <div class="text-[10px] text-[var(--muted-foreground)]">BEP: ${bep > 0 ? fCur(bep) : "—"}</div>
             </div>
             <div class="rounded-lg border border-orange-200 bg-orange-50/70 px-2.5 py-2">
-              <div class="text-[10px] text-orange-800 font-semibold">vs Target Des (EST)</div>
+              <div class="text-[10px] text-orange-800 font-semibold">vs Target ${curMoS} (EST)</div>
               <div class="text-sm font-extrabold mt-0.5" style="color:${stTgtEst == null ? "var(--muted-foreground)" : (stTgtEst >= 1 ? "var(--success)" : (stTgtEst >= 0.8 ? "var(--warning)" : "var(--error)"))}">${stTgtEst == null ? "—" : fPct(stTgtEst, 0)}</div>
               <div class="text-[10px] text-[var(--muted-foreground)]">Tgt: ${stTgt > 0 ? fCur(stTgt) : "—"} · MTD ${stTgtMtd == null ? "—" : fPct(stTgtMtd, 0)}</div>
             </div>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
             ${sqLbls.map((lbl, qi) => {
-              const qYoy = sq25[qi] > 0 ? (sq26[qi] / sq25[qi]) - 1 : null;
+              const qBase = (is27 && qi === 0) ? (mArr[12] || 0) : sq25[qi];
+              const qYoy = (sq26[qi] > 0 && qBase > 0) ? (sq26[qi] / qBase) - 1 : null;
               return `
                 <div class="rounded-lg border border-[var(--border)] bg-white/60 px-2.5 py-1.5">
                   <div class="text-[10px] text-[var(--muted-foreground)]">${lbl}</div>
-                  <div class="text-xs font-extrabold mt-0.5">${fCur(sq26[qi])} · ${pctTag(qYoy)}</div>
-                  <div class="text-[9.5px] text-[var(--muted-foreground)]">&apos;25: ${fCur(sq25[qi])}</div>
+                  <div class="text-xs font-extrabold mt-0.5">${sq26[qi] > 0 ? `${fCur(sq26[qi])} · ${pctTag(qYoy)}` : `<span class="text-[var(--muted-foreground)] font-semibold">Belum berjalan</span>`}</div>
+                  <div class="text-[9.5px] text-[var(--muted-foreground)]">${is27 && qi === 0 ? `Jan &apos;26: ${fCur(mArr[12] || 0)} · Q1 &apos;26: ${fCur(sq25[0])}` : `${prevYrS}: ${fCur(sq25[qi])}`}</div>
                 </div>
               `;
             }).join("")}
@@ -15488,15 +15545,15 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
               <thead>
                 <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                   <th class="py-1.5 px-2 min-w-[130px] sticky-col">Kategori / Operator</th>
-                  <th class="py-1.5 px-2 text-right">${isDec ? "Des &apos;26 (MTD)" : "Nov &apos;26"}</th>
-                  <th class="py-1.5 px-2 text-right">Target Des</th>
+                  <th class="py-1.5 px-2 text-right">${isDec ? `${curMoS} ${curYrS} (MTD)` : `${prevMoS} ${prevYrS}`}</th>
+                  <th class="py-1.5 px-2 text-right">Target ${curMoS}</th>
                   <th class="py-1.5 px-2 text-right">Est. Achv%</th>
                   <th class="py-1.5 px-2 text-right">MoM%</th>
                   <th class="py-1.5 px-2 text-right">WtW%</th>
                   <th class="py-1.5 px-2 text-right">L3M%</th>
                   <th class="py-1.5 px-2 text-right">YoY%</th>
-                  <th class="py-1.5 px-2 text-right">YTD &apos;26</th>
-                  <th class="py-1.5 px-2 text-right">YTD &apos;25</th>
+                  <th class="py-1.5 px-2 text-right">YTD ${curYrS}</th>
+                  <th class="py-1.5 px-2 text-right">YTD ${prevYrS}</th>
                   <th class="py-1.5 px-2 text-right">YTD YoY%</th>
                 </tr>
               </thead>
@@ -15721,10 +15778,18 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           `;
         }
         const tot = computeStorePilRow(hs, s, REG4_PIL_DEFS[0], isWt);
+        const is27 = !!tot.is2027;
         const mArr = isWt ? hs.mWt : hs.mEx;
-        const sq25 = [0, 1, 2, 3].map((q) => (mArr[q * 3] || 0) + (mArr[q * 3 + 1] || 0) + (mArr[q * 3 + 2] || 0));
-        const sq26 = [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : (isDec ? tot.dec : 0)));
-        const sqLbls = ["Q1 (Jan–Mar)", "Q2 (Apr–Jun)", "Q3 (Jul–Sep)", isDec ? "Q4 (Okt–Des MTD)" : "Q4 (Okt–Nov)"];
+        const des26Val = (s.nov ? (isWt ? (s.nov[1] || 0) : (s.nov[0] || 0)) : (mArr[22] || 0));
+        const sq25 = is27
+          ? [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : des26Val))
+          : [0, 1, 2, 3].map((q) => (mArr[q * 3] || 0) + (mArr[q * 3 + 1] || 0) + (mArr[q * 3 + 2] || 0));
+        const sq26 = is27
+          ? [isDec ? tot.curEst : 0, 0, 0, 0]
+          : [0, 1, 2, 3].map((q) => (mArr[12 + q * 3] || 0) + (mArr[12 + q * 3 + 1] || 0) + (q < 3 ? (mArr[12 + q * 3 + 2] || 0) : (isDec ? tot.dec : 0)));
+        const sqLbls = is27
+          ? [isDec ? "Q1 (Jan '27 EST)" : "Q1 (Jan–Mar '27)", "Q2 (Apr–Jun '27)", "Q3 (Jul–Sep '27)", "Q4 (Okt–Des '27)"]
+          : ["Q1 (Jan–Mar)", "Q2 (Apr–Jun)", "Q3 (Jul–Sep)", isDec ? "Q4 (Okt–Des MTD)" : "Q4 (Okt–Nov)"];
         const catKeys = ["IPHONE", "IPAD", "MAC", "AIRPODS", "WATCH", "BOLT", "OP", "OP_ISAT", "OP_XL", "OP_TSEL"];
         const taxMul = isWt ? (s.dec && s.dec[0] > 0 ? s.dec[1] / s.dec[0] : 1.11) : 1;
         const decScale = isDec ? ((M.decDaysMonth || 31) / Math.max(1, M.decDaysElapsed || 1)) : 1;
@@ -15736,18 +15801,18 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           const pNon = (hs.pil && hs.pil[4]) || new Array(16).fill(0);
           const pAir = (hs.pil && hs.pil[7]) || new Array(16).fill(0);
           const pWtc = (hs.pil && hs.pil[8]) || new Array(16).fill(0);
-          const accSep = Math.max(0, ((pAp[12] || 0) + (pNon[12] || 0) - (pAir[12] || 0) - (pWtc[12] || 0))) * (isWt ? 1.11 : 1);
-          const accDec25 = Math.max(0, ((pAp[13] || 0) + (pNon[13] || 0) - (pAir[13] || 0) - (pWtc[13] || 0))) * (isWt ? 1.11 : 1);
-          const accNov25 = Math.max(0, ((pAp[3] || 0) + (pNon[3] || 0) - (pAir[3] || 0) - (pWtc[3] || 0))) * (isWt ? 1.11 : 1);
-          const accYtd26Nov = Math.max(0, ((pAp[4] || 0) + (pNon[4] || 0) - (pAir[4] || 0) - (pWtc[4] || 0))) * (isWt ? 1.11 : 1);
-          const accYtd25Nov = Math.max(0, ((pAp[5] || 0) + (pNon[5] || 0) - (pAir[5] || 0) - (pWtc[5] || 0))) * (isWt ? 1.11 : 1);
+          const accSep = Math.max(0, ((pAp[is27 ? 1 : 12] || 0) + (pNon[is27 ? 1 : 12] || 0) - (pAir[is27 ? 1 : 12] || 0) - (pWtc[is27 ? 1 : 12] || 0))) * (isWt ? 1.11 : 1);
+          const accDec25 = is27 ? 0 : Math.max(0, ((pAp[13] || 0) + (pNon[13] || 0) - (pAir[13] || 0) - (pWtc[13] || 0))) * (isWt ? 1.11 : 1);
+          const accNov25 = Math.max(0, ((pAp[is27 ? 13 : 3] || 0) + (pNon[is27 ? 13 : 3] || 0) - (pAir[is27 ? 13 : 3] || 0) - (pWtc[is27 ? 13 : 3] || 0))) * (isWt ? 1.11 : 1);
+          const accYtd26Nov = Math.max(0, ((pAp[4] || 0) + (pNon[4] || 0) - (pAir[4] || 0) - (pWtc[4] || 0))) * (isWt ? 1.11 : 1) + (is27 ? accNov : 0);
+          const accYtd25Nov = Math.max(0, ((pAp[5] || 0) + (pNon[5] || 0) - (pAir[5] || 0) - (pWtc[5] || 0))) * (isWt ? 1.11 : 1) + (is27 ? accNov25 : 0);
           const curMtd = isDec ? accDec : accNov;
           const curEst = isDec ? (accDec * decScale) : accNov;
           const prevMo = isDec ? accNov : accOct;
           const l3m = isDec ? ((accSep + accOct + accNov) / 3) : 0;
           const yoyBase = isDec ? accDec25 : accNov25;
-          const ytd26 = isDec ? (accYtd26Nov + accDec) : accYtd26Nov;
-          const ytd25 = isDec ? (accYtd25Nov + accDec25) : accYtd25Nov;
+          const ytd26 = is27 ? (isDec ? curEst : accYtd26Nov) : (isDec ? (accYtd26Nov + accDec) : accYtd26Nov);
+          const ytd25 = is27 ? (isDec ? 0 : accYtd25Nov) : (isDec ? (accYtd25Nov + accDec25) : accYtd25Nov);
           return {
             def: { key: "ACC", name: "Aksesoris (excl. AirPods & AW)" },
             curMtd, curEst,
@@ -15786,52 +15851,57 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           OP_XL: Number(s.xl_tgt || 0),
           OP_TSEL: Number(s.ts_tgt || 0)
         };
+        const curYrS = is27 ? "'27" : "'26";
+        const prevYrS = is27 ? "'26" : "'25";
+        const curMoS = moShort(0);
+        const prevMoS = moShort(-1);
         return `
           <div class="card-soft p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
-              <div class="font-bold whitespace-nowrap">Compare Sales Toko Ini: YoY · YTD · MoM · WtW · L3M · vs BEP · vs Target Des</div>
-              <span class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">${esc(hs.st || "-")} · Open ${esc(hs.open || "-")} · Historical Jan–${isDec ? "Des" : "Nov"} &apos;25 vs &apos;26 (${isWt ? "Inc VAT" : "Exc VAT"})</span>
+              <div class="font-bold whitespace-nowrap">Compare Sales Toko Ini: YoY · YTD · MoM · WtW · L3M · vs BEP · vs Target ${curMoS}</div>
+              <span class="text-[10px] text-[var(--muted-foreground)] whitespace-nowrap">${esc(hs.st || "-")} · Open ${esc(hs.open || "-")} · Historical ${is27 ? "2026 vs 2027" : `Jan–${isDec ? "Des" : "Nov"} &apos;25 vs &apos;26`} (${isWt ? "Inc VAT" : "Exc VAT"})</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 tabular-nums">
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `MoM (${moShort(0)} EST vs ${moShort(-1)})` : `MoM (${moShort(-1)} vs ${moShort(-2)})`}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `MoM (${curMoS} EST vs ${prevMoS})` : `MoM (${prevMoS} vs ${moShort(-2)})`}</div>
                 <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.mom)}</div>
-                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${moShort(-1)}: ${fCur(tot.nov)}` : `${moShort(-2)}: ${fCur(tot.oct)}`}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${prevMoS}: ${fCur(tot.nov)}` : `${moShort(-2)}: ${fCur(tot.oct)}`}</div>
               </div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "vs L3M (Sep–Nov)" : "vs L3M (Agu–Okt)"}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? (is27 ? "vs L3M (Okt–Des &apos;26)" : "vs L3M (Sep–Nov)") : (is27 ? "vs L3M (Sep–Nov &apos;26)" : "vs L3M (Agu–Okt)")}</div>
                 <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.vsL3m)}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)]">Avg: ${fCur(tot.l3m)}</div>
               </div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "YoY (Des &apos;26 EST vs &apos;25)" : "YoY (Nov &apos;26 vs &apos;25)"}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `YoY (${curMoS} ${curYrS} EST vs ${prevYrS})` : `YoY (${prevMoS} ${prevYrS} vs &apos;25)`}</div>
                 <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.yoy)}</div>
-                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `Des &apos;25: ${fCur(tot.dec25)}` : `Nov &apos;25: ${fCur(tot.nov25)}`}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${curMoS} ${prevYrS}: ${fCur(tot.dec25)}` : `${prevMoS} &apos;25: ${fCur(tot.nov25)}`}</div>
               </div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-                <div class="text-[10px] text-[var(--muted-foreground)]">YTD (Jan–${isDec ? "Des" : "Nov"} &apos;26 vs &apos;25)</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${is27 && isDec ? "YTD (Jan &apos;27 EST vs &apos;26)" : `YTD (Jan–${isDec ? "Des" : "Nov"} &apos;26 vs &apos;25)`}</div>
                 <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.ytdYoy)}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)]">${fCur(tot.ytd26)} vs ${fCur(tot.ytd25)}</div>
               </div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-                <div class="text-[10px] text-[var(--muted-foreground)]">vs BEP (${isDec ? "Des &apos;26 EST" : "Nov &apos;26"})</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">vs BEP (${isDec ? `${curMoS} ${curYrS} EST` : `${prevMoS} ${prevYrS}`})</div>
                 <div class="text-sm font-extrabold mt-0.5" style="color:${bepAchv == null ? "var(--muted-foreground)" : (bepAchv >= 1 ? "var(--success)" : "var(--error)")}">${bepAchv == null ? "—" : fPct(bepAchv, 0)}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)]">BEP: ${bep > 0 ? fCur(bep) : "—"}</div>
               </div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-                <div class="text-[10px] text-[var(--muted-foreground)]">vs Target Des (EST)</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">vs Target ${curMoS} (EST)</div>
                 <div class="text-sm font-extrabold mt-0.5" style="color:${stTgtEst == null ? "var(--muted-foreground)" : (stTgtEst >= 1 ? "var(--success)" : (stTgtEst >= 0.8 ? "var(--warning)" : "var(--error)"))}">${stTgtEst == null ? "—" : fPct(stTgtEst, 0)}</div>
                 <div class="text-[10px] text-[var(--muted-foreground)]">Tgt: ${stTgt > 0 ? fCur(stTgt) : "—"}${stTgtMtd != null ? ` · MTD ${fPct(stTgtMtd, 0)}` : ""}</div>
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 tabular-nums">
               ${sqLbls.map((lbl, qi) => {
-                const qYoy = sq25[qi] > 0 ? (sq26[qi] / sq25[qi]) - 1 : null;
+                const qBase = (is27 && qi === 0) ? (mArr[12] || 0) : sq25[qi];
+                const qYoy = (sq26[qi] > 0 && qBase > 0) ? (sq26[qi] / qBase) - 1 : null;
                 return `
                   <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-1.5">
                     <div class="text-[10px] text-[var(--muted-foreground)]">${lbl}</div>
-                    <div class="text-xs font-extrabold mt-0.5">${fCur(sq26[qi])} · ${pctTag(qYoy)}</div>
-                    <div class="text-[9.5px] text-[var(--muted-foreground)]">&apos;25: ${fCur(sq25[qi])}</div>
+                    <div class="text-xs font-extrabold mt-0.5">${sq26[qi] > 0 ? `${fCur(sq26[qi])} · ${pctTag(qYoy)}` : `<span class="text-[var(--muted-foreground)] font-semibold">Belum berjalan</span>`}</div>
+                    <div class="text-[9.5px] text-[var(--muted-foreground)]">${is27 && qi === 0 ? `Jan &apos;26: ${fCur(mArr[12] || 0)} · Q1 &apos;26: ${fCur(sq25[0])}` : `${prevYrS}: ${fCur(sq25[qi])}`}</div>
                   </div>
                 `;
               }).join("")}
@@ -15841,15 +15911,15 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
                 <thead>
                   <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
                     <th class="py-1.5 px-2 min-w-[130px] sticky-col">Kategori / Operator</th>
-                    <th class="py-1.5 px-2 text-right">${isDec ? "Des &apos;26 (MTD)" : "Nov &apos;26"}</th>
-                    <th class="py-1.5 px-2 text-right">Target Des</th>
+                    <th class="py-1.5 px-2 text-right">${isDec ? `${curMoS} ${curYrS} (MTD)` : `${prevMoS} ${prevYrS}`}</th>
+                    <th class="py-1.5 px-2 text-right">Target ${curMoS}</th>
                     <th class="py-1.5 px-2 text-right">Est. Achv%</th>
                     <th class="py-1.5 px-2 text-right">MoM%</th>
                     <th class="py-1.5 px-2 text-right">WtW%</th>
                     <th class="py-1.5 px-2 text-right">L3M%</th>
                     <th class="py-1.5 px-2 text-right">YoY%</th>
-                    <th class="py-1.5 px-2 text-right">YTD &apos;26</th>
-                    <th class="py-1.5 px-2 text-right">YTD &apos;25</th>
+                    <th class="py-1.5 px-2 text-right">YTD ${curYrS}</th>
+                    <th class="py-1.5 px-2 text-right">YTD ${prevYrS}</th>
                     <th class="py-1.5 px-2 text-right">YTD YoY%</th>
                   </tr>
                 </thead>
@@ -21759,6 +21829,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         const gMom = novSum > 0 ? (a.est / novSum) - 1 : null;
         const gL3m = l3mAvg > 0 ? (a.est / l3mAvg) - 1 : null;
         const HMapP = (RAW_DATA.reg4Hist && RAW_DATA.reg4Hist.stores) || {};
+        const is27P = String((M && (M.maxDate || M.latestDate)) || "").startsWith("2027");
         let dec25Sum = 0, ytd26Sum = 0, ytd25Sum = 0, hFound = 0;
         scoped.forEach((m) => {
           const hs = HMapP[m.raw.sap];
@@ -21766,10 +21837,17 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           hFound++;
           const mArr = isWtP ? hs.mWt : hs.mEx;
           if (!mArr) return;
-          dec25Sum += Number(mArr[11] || 0);
-          for (let i = 0; i < 12; i++) ytd25Sum += Number(mArr[i] || 0);
-          for (let i = 12; i < 23; i++) ytd26Sum += Number(mArr[i] || 0);
-          ytd26Sum += Number(m.decNet || 0);
+          if (is27P) {
+            const jan26 = Number(mArr[12] || 0);
+            dec25Sum += jan26;
+            ytd25Sum += jan26;
+            ytd26Sum += Number(m.est || 0);
+          } else {
+            dec25Sum += Number(mArr[11] || 0);
+            for (let i = 0; i < 12; i++) ytd25Sum += Number(mArr[i] || 0);
+            for (let i = 12; i < 23; i++) ytd26Sum += Number(mArr[i] || 0);
+            ytd26Sum += Number(m.decNet || 0);
+          }
         });
         const gYoy = hFound > 0 && dec25Sum > 0 ? (a.est / dec25Sum) - 1 : null;
         const gYtd = hFound > 0 && ytd25Sum > 0 ? (ytd26Sum / ytd25Sum) - 1 : null;
@@ -21811,7 +21889,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">MoM</span>${fmtG(gMom)}</div>
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">L3M</span>${fmtG(gL3m)}</div>
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">YoY</span>${fmtG(gYoy)}</div>
-                <div class="flex justify-between col-span-2 pt-0.5 border-t border-[var(--border)]/60"><span class="text-[var(--muted-foreground)]">YTD '26 vs '25</span>${fmtG(gYtd)}</div>
+                <div class="flex justify-between col-span-2 pt-0.5 border-t border-[var(--border)]/60"><span class="text-[var(--muted-foreground)]">${is27P ? "YTD '27 vs '26" : "YTD '26 vs '25"}</span>${fmtG(gYtd)}</div>
               </div>`
           },
           { l: "Bolttech & Operator AR", v: `${fPct(a.tecAr)} · ${fPct(a.telAr)}`, s: `Tec ${fNum(a.tq)}u · Op ${fNum(a.telq)} SIM` },
