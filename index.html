@@ -2408,7 +2408,7 @@
           <svg class="shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
           <span class="rail-label">Log Out</span>
         </button>
-        <div class="rail-brand-text w-full justify-center text-center text-[10px] font-medium text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]/60">iBox Nasional - 2026</div>
+        <div class="rail-brand-text w-full justify-center text-center text-[10px] font-medium text-[var(--muted-foreground)] pt-1 border-t border-[var(--border)]/60">iBox Nasional - 2027</div>
       </div>
     </aside>
 
@@ -5236,14 +5236,14 @@
       </div>
       <div class="flex items-center justify-between gap-2">
         <button id="calPrev" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-white hover:bg-[var(--secondary)] text-xs font-bold cursor-pointer">&lsaquo;</button>
-        <div id="calMonthTitle" class="text-xs font-bold text-slate-900">November 2026</div>
+        <div id="calMonthTitle" class="text-xs font-bold text-slate-900">Januari 2027</div>
         <button id="calNext" type="button" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-white hover:bg-[var(--secondary)] text-xs font-bold cursor-pointer">&rsaquo;</button>
       </div>
       <div class="flex flex-wrap items-center gap-1 text-[10.5px]" id="calQuickMonths">
-        <button type="button" data-ym="2026-8" class="nav-pill">Sep</button>
         <button type="button" data-ym="2026-9" class="nav-pill">Okt</button>
         <button type="button" data-ym="2026-10" class="nav-pill">Nov</button>
         <button type="button" data-ym="2026-11" class="nav-pill">Des</button>
+        <button type="button" data-ym="2027-0" class="nav-pill">Jan &apos;27</button>
         <button type="button" id="calTodayBtn" class="ml-auto px-2 py-1 rounded-full bg-indigo-50 text-indigo-700 font-semibold cursor-pointer">Hari Ini</button>
       </div>
       <div id="calGrid" class="grid grid-cols-8 gap-1 text-center text-[11px] tabular-nums"></div>
@@ -21982,10 +21982,16 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     const renderRailMiniCal = () => {
       const box = $("railMiniCal");
       if (!box) return;
-      const moMap = { OCT: 9, NOV: 10, DEC: 11 };
-      const yr = 2026;
-      const mo = moMap[STATE.period] != null ? moMap[STATE.period] : (RAW_DATA.meta && RAW_DATA.meta.decDaysElapsed > 0 ? 11 : 10);
+      const mx = String((RAW_DATA.meta && (RAW_DATA.meta.maxDate || RAW_DATA.meta.latestDate)) || "2027-01-01").split("-");
+      const baseY = Number(mx[0]) || 2027;
+      const baseM = (Number(mx[1]) || 1) - 1; // 0-indexed active month
+      const shift = STATE.period === "NOV" ? -1 : (STATE.period === "OCT" ? -2 : 0);
+      const refDt = new Date(baseY, baseM + shift, 1);
+      const yr = refDt.getFullYear();
+      const mo = refDt.getMonth();
       const moNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      const moShort = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+      const badgeLbl = STATE.period === "ALL" ? "L3M" : moShort[mo];
       const first = new Date(yr, mo, 1);
       const offset = (first.getDay() + 6) % 7;
       const daysInMo = new Date(yr, mo + 1, 0).getDate();
@@ -22004,7 +22010,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       box.innerHTML = `
         <div class="flex items-center justify-between text-[10px] font-bold text-[var(--foreground)] px-0.5">
           <span>${moNames[mo]} ${yr}</span>
-          <span class="text-[8.5px] font-semibold text-orange-500">${STATE.period}</span>
+          <span class="text-[8.5px] font-semibold text-orange-500">${badgeLbl}</span>
         </div>
         <div class="grid grid-cols-7 gap-[1px] text-center text-[8px] font-bold text-[var(--muted-foreground)]">
           <span>S</span><span>S</span><span>R</span><span>K</span><span>J</span><span>S</span><span>M</span>
