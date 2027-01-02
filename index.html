@@ -10417,15 +10417,19 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     const nw = (M.novWeeks || []).map((w, wi) => {
       if (hasDec && w.k === "W49") {
         const pw = M.wPrevLabel || "W50";
-        return { mo: "DEC_W49", wi, k: pw, r: M.wPrevRange || "7 Des–13 Des", d: 7, short: `Des ${pw}` };
+        const pr = M.wPrevRange || "7 Des–13 Des";
+        const pMo = /jan/i.test(pr) && !/des/i.test(pr) ? "Jan" : "Des";
+        return { mo: "DEC_W49", wi, k: pw, r: pr, d: /28[–-]31/.test(pr) ? 4 : 7, short: `${pMo} ${pw}` };
       }
       return { mo: "NOV", wi, k: w.k, r: w.r, d: w.d, short: `Nov ${w.k}` };
     });
     if (hasDec) {
       const cw = M.wCurLabel || M.curWeek || "W51";
       const pw = M.wPrevLabel || "W50";
+      const cr = M.wCurRange || "14 Des–20 Des";
+      const cMo = /jan/i.test(cr) ? "Jan" : "Des";
       if (cw !== pw) {
-        nw.push({ mo: "DEC_CUR", wi: -1, k: cw, r: M.wCurRange || "14 Des–20 Des", d: M.wCurDays || 1, short: `Des ${cw}` });
+        nw.push({ mo: "DEC_CUR", wi: -1, k: cw, r: cr, d: M.wCurDays || 1, short: `${cMo} ${cw}` });
       }
     }
     if (range === "OCT") return ow;
@@ -10433,52 +10437,49 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     return [...ow, ...nw];
   }
 
-  function readStoreWeekAcc(s, wMeta, isWt) {
-    if (wMeta.mo === "DEC_CUR") {
-      const raw = s.nw && s.nw[5];
-      if (raw && (raw[0] > 0 || raw[1] > 0)) {
-        const net = isWt ? (raw[1] || 0) : (raw[0] || 0);
-        const dev = raw[2] || 0;
-        const aq = raw[3] || 0;
-        const av = isWt ? (raw[5] || 0) : (raw[4] || 0);
-        return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
-      }
-      const wCur = s.w48 || [0, 0, 0];
-      const v = s.dec;
-      const ex = wCur[0] || 0, wt = wCur[1] || 0;
-      const net = isWt ? wt : ex;
-      if (!v || !(v[0] > 0) || !(ex > 0)) return { net, dev: wCur[2] || 0, aq: 0, av: 0, ar: 0, sob: 0 };
-      const ratio = ex / v[0];
-      const mul = isWt && v[0] > 0 ? v[1] / v[0] : 1;
-      const dev = Math.max(wCur[2] || 0, Math.round(((v[4] || 0) + (v[5] || 0) + (v[6] || 0)) * ratio));
-      const aq = Math.round((v[8] || 0) * ratio);
-      const av = (v[9] || 0) * mul * ratio;
-      return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
+  function _sumStoreDlyAcc(s, minIso, maxIso, isWt) {
+    const dly = s && s.dly;
+    const daily = RAW_DATA.daily || [];
+    if (!dly || !dly.length || !daily.length) return null;
+    let ex = 0, wt = 0, dev = 0, aq = 0, avEx = 0, avWt = 0, hits = 0;
+    for (let i = 0; i < dly.length; i += 11) {
+      const dObj = daily[dly[i]];
+      if (!dObj) continue;
+      const dt = dObj.d;
+      if (dt < minIso || dt > maxIso) continue;
+      const dEx = dly[i + 1] || 0, dWt = dly[i + 2] || 0;
+      const dAv = dly[i + 7] || 0;
+      ex += dEx; wt += dWt;
+      dev += dly[i + 4] || 0;
+      aq += dly[i + 6] || 0;
+      avEx += dAv;
+      avWt += dAv * (dEx > 0 ? (dWt / dEx) : 1.11);
+      hits++;
     }
-    if (wMeta.mo === "DEC_W49") {
-      const raw50 = s.nw && s.nw[4];
-      if (raw50 && (raw50[0] > 0 || raw50[1] > 0)) {
-        const net = isWt ? (raw50[1] || 0) : (raw50[0] || 0);
-        const dev = raw50[2] || 0;
-        const aq = raw50[3] || 0;
-        const av = isWt ? (raw50[5] || 0) : (raw50[4] || 0);
-        return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
+    if (!hits) return { net: 0, dev: 0, aq: 0, av: 0, ar: 0, sob: 0 };
+    const net = isWt ? wt : ex;
+    const av = isWt ? avWt : avEx;
+    return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
+  }
+
+  function readStoreWeekAcc(s, wMeta, isWt) {
+    const M = RAW_DATA.meta || {};
+    const maxIso = M.maxDate || M.latestDate || "";
+    const wCurDays = Math.max(1, Number(M.wCurDays || 1));
+    if ((wMeta.mo === "DEC_CUR" || wMeta.mo === "DEC_W49") && maxIso) {
+      const maxDt = new Date(maxIso + "T00:00:00Z");
+      const curStartDt = new Date(maxDt.getTime() - (wCurDays - 1) * 86400000);
+      const curStartIso = curStartDt.toISOString().slice(0, 10);
+      if (wMeta.mo === "DEC_CUR") {
+        const res = _sumStoreDlyAcc(s, curStartIso, maxIso, isWt);
+        if (res) return res;
+      } else {
+        const prevDays = Math.max(1, Number(wMeta.d || 7));
+        const prevEndDt = new Date(curStartDt.getTime() - 86400000);
+        const prevStartDt = new Date(prevEndDt.getTime() - (prevDays - 1) * 86400000);
+        const res = _sumStoreDlyAcc(s, prevStartDt.toISOString().slice(0, 10), prevEndDt.toISOString().slice(0, 10), isWt);
+        if (res) return res;
       }
-      const raw = s.nw && s.nw[wMeta.wi];
-      let net = raw ? (isWt ? raw[1] : raw[0]) : 0;
-      let dev = raw ? (raw[2] || 0) : 0;
-      let aq = raw ? (raw[3] || 0) : 0;
-      let av = raw ? (isWt ? (raw[5] || 0) : (raw[4] || 0)) : 0;
-      const v = s.dec;
-      if (v) {
-        const ex = v[0] || 0, wt = v[1] || 0;
-        const mul = isWt && ex > 0 ? wt / ex : 1;
-        net += isWt ? wt : ex;
-        dev += (v[4] || 0) + (v[5] || 0) + (v[6] || 0);
-        aq += v[8] || 0;
-        av += (v[9] || 0) * mul;
-      }
-      return { net, dev, aq, av, ar: dev > 0 ? aq / dev : 0, sob: net > 0 ? av / net : 0 };
     }
     const raw = wMeta.mo === "OCT" ? (s.ow && s.ow[wMeta.wi]) : (s.nw && s.nw[wMeta.wi]);
     if (!raw) return { net: 0, dev: 0, aq: 0, av: 0, ar: 0, sob: 0 };
@@ -10808,10 +10809,11 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     const isOctOnly = STATE.period === "OCT";
     const curKey = isDec ? "dec" : (isOctOnly ? "oct" : "nov");
     const prevKey = isDec ? "nov" : "oct";
-    const curLbl = isDec ? `${M.decLabel || "1 Des"} (MTD)` : (isOctOnly ? "Okt (31d)" : `${M.novLabel || "1–30 Nov"} (MTD)`);
-    const prevLbl = isDec ? (M.novLabel || "1–30 Nov") : "Okt (31d)";
-    const curShort = isDec ? "Des" : (isOctOnly ? "Okt" : "Nov");
-    const prevShort = isDec ? "Nov" : "Okt";
+    const curLbl = isDec ? `${M.decLabel || "1 Des"} (MTD)` : (isOctOnly ? (M.octLabel || "Oktober") : (M.novLabel || "November"));
+    const prevLbl = isDec ? (M.novLabel || "November") : (M.octLabel || "Oktober");
+    const _shortMo = (lbl, fb) => { const m = String(lbl || "").match(/(Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des)/i); return m ? m[1] : fb; };
+    const curShort = isDec ? _shortMo(M.decLabel, "Des") : (isOctOnly ? _shortMo(M.octLabel, "Okt") : _shortMo(M.novLabel, "Nov"));
+    const prevShort = isDec ? _shortMo(M.novLabel, "Nov") : _shortMo(M.octLabel, "Okt");
 
     const weeksMeta = getAccWeeksMeta();
     const raws = filtered.map((m) => m.raw);
