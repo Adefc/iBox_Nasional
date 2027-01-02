@@ -23811,6 +23811,9 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           t.style.setProperty("width", "max-content", "important");
           t.style.setProperty("min-width", "100%", "important");
         });
+        clone.querySelectorAll(".sticky-col-idx, .sticky-col-2").forEach((cell) => {
+          cell.style.setProperty("position", "static", "important");
+        });
         sandbox.appendChild(clone);
         document.documentElement.appendChild(sandbox);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -23867,6 +23870,20 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           clone.insertBefore(pageBadgeEl, clone.firstChild);
         }
 
+        const triggerDownload = (href, filename, isBlobUrl) => {
+          const a = document.createElement("a");
+          a.href = href;
+          a.download = filename;
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            if (a.parentNode) a.parentNode.removeChild(a);
+            if (isBlobUrl) try { URL.revokeObjectURL(href); } catch (_) {}
+          }, 1500);
+        };
+
+        const isMobileCap = window.innerWidth < 768 || ("ontouchstart" in window);
         let copied = false;
         for (let p = 0; p < totalPages; p++) {
           if (totalPages > 1) {
@@ -23878,34 +23895,44 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
             capBtn.textContent = `⏳ Hal ${p + 1}/${totalPages}...`;
             await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           }
-          const finalH = Math.ceil(clone.scrollHeight);
-          const pxRatio = (finalW * finalH) > 2800000 ? 2 : 3;
-          const blob = await lib.toBlob(clone, {
+          const finalH = Math.max(120, Math.ceil(clone.scrollHeight));
+          const maxSafeRatio = Math.sqrt(10_000_000 / Math.max(1, finalW * finalH));
+          const targetRatio = isMobileCap ? 2 : ((finalW * finalH) > 2800000 ? 2 : 3);
+          const pxRatio = Math.max(1.25, Math.min(targetRatio, maxSafeRatio));
+          const capOpts = {
             pixelRatio: pxRatio,
             backgroundColor: bgCol,
             width: finalW,
             height: finalH,
-            style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none" }
-          });
+            skipFonts: true,
+            style: { position: "static", left: "0", top: "0", margin: "0", opacity: "1", transform: "none", zoom: "1" }
+          };
+          let blob = null;
+          let fallbackDataUrl = null;
+          try {
+            blob = await lib.toBlob(clone, capOpts);
+          } catch (_) { blob = null; }
+          if (!blob) {
+            fallbackDataUrl = await lib.toPng(clone, capOpts);
+            try { blob = await (await fetch(fallbackDataUrl)).blob(); } catch (_) {}
+          }
+          if (!blob && !fallbackDataUrl) throw new Error("Render gambar kosong");
+          const fname = totalPages > 1 ? `ibox_capture_hal${p + 1}_of_${totalPages}_${ts}.png` : `ibox_capture_hd_${ts}.png`;
           if (totalPages === 1) {
-            if (navigator.clipboard && window.ClipboardItem) {
+            if (!isMobileCap && blob && navigator.clipboard && window.ClipboardItem) {
               try {
                 await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
                 copied = true;
               } catch (_) {}
             }
             if (!copied) {
-              const a = document.createElement("a");
-              a.href = URL.createObjectURL(blob);
-              a.download = `ibox_capture_hd_${ts}.png`;
-              a.click();
+              if (blob) triggerDownload(URL.createObjectURL(blob), fname, true);
+              else triggerDownload(fallbackDataUrl, fname, false);
             }
           } else {
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `ibox_capture_hal${p + 1}_of_${totalPages}_${ts}.png`;
-            a.click();
-            await new Promise((r) => setTimeout(r, 220));
+            if (blob) triggerDownload(URL.createObjectURL(blob), fname, true);
+            else triggerDownload(fallbackDataUrl, fname, false);
+            await new Promise((r) => setTimeout(r, 250));
           }
         }
         capBtn.textContent = totalPages > 1 ? `✓ ${totalPages} Hal Saved!` : (copied ? "✓ Copied HD!" : "✓ Saved HD!");
@@ -23918,6 +23945,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
       } catch (e) {
         console.error("Capture HD error:", e);
         capBtn.textContent = "✕ Gagal";
+        if (typeof window.showToast === "function") window.showToast("✕ Capture HD gagal, coba ulangi lagi.");
         setTimeout(() => { capBtn.textContent = orig; }, 2000);
       } finally {
         if (sandbox && sandbox.parentNode) sandbox.parentNode.removeChild(sandbox);
