@@ -5889,6 +5889,17 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     return (isDecFull && isNovFull) ? "L3M" : `${M.rangeLabel || `1 Okt – ${dl}`} (${td}d)`;
   }
 
+  const _MO_SHORT_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  function activeMonthIdx() {
+    const md = (RAW_DATA.meta && (RAW_DATA.meta.maxDate || RAW_DATA.meta.latestDate)) || "2027-01-01";
+    const p = String(md).split("-");
+    const m = parseInt(p[1], 10);
+    return (m >= 1 && m <= 12) ? (m - 1) : 0;
+  }
+  function moShort(offset = 0) {
+    return _MO_SHORT_ID[((activeMonthIdx() + offset) % 12 + 12) % 12];
+  }
+
   function renderRecon(filtered) {
     const a = aggList(filtered);
     const M = RAW_DATA.meta;
@@ -6069,12 +6080,12 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
     const pacPct = STATE.period === "DEC"
       ? (a.novNet > 0 ? (a.est / a.novNet) - 1 : 0)
       : (a.octNet > 0 ? (a.est / a.octNet) - 1 : 0);
-    const pacRefLbl = STATE.period === "DEC" ? "vs Nov" : "vs Okt";
+    const pacRefLbl = STATE.period === "DEC" ? `vs ${moShort(-1)}` : `vs ${moShort(-2)}`;
     const novPaceStr = STATE.period === "DEC"
-      ? `EST (31d): <strong class="text-slate-900">${fCur(a.est)}</strong>`
+      ? `EST (${(RAW_DATA.meta && RAW_DATA.meta.decDaysMonth) || 31}d): <strong class="text-slate-900">${fCur(a.est)}</strong>`
       : (STATE.period === "NOV"
-        ? `EST (30d): <strong class="text-slate-900">${fCur(a.est)}</strong>`
-        : `Nov MTD: <strong class="text-slate-900">${fCur(a.novNet)}</strong>`);
+        ? `EST (${(RAW_DATA.meta && RAW_DATA.meta.novDaysMonth) || 31}d): <strong class="text-slate-900">${fCur(a.est)}</strong>`
+        : `${moShort(-1)} MTD: <strong class="text-slate-900">${fCur(a.novNet)}</strong>`);
 
     $("kpiCards").innerHTML = `
       <div class="card card-hover p-4 flex flex-col justify-between gap-2.5 overflow-hidden min-w-0">
@@ -15428,9 +15439,9 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 tabular-nums">
             <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "MoM (Des EST vs Nov)" : "MoM (Nov vs Okt)"}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `MoM (${moShort(0)} EST vs ${moShort(-1)})` : `MoM (${moShort(-1)} vs ${moShort(-2)})`}</div>
               <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.mom)}</div>
-              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `Nov: ${fCur(tot.nov)}` : `Okt: ${fCur(tot.oct)}`}</div>
+              <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${moShort(-1)}: ${fCur(tot.nov)}` : `${moShort(-2)}: ${fCur(tot.oct)}`}</div>
             </div>
             <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
               <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "vs L3M (Sep–Nov)" : "vs L3M (Agu–Okt)"}</div>
@@ -15689,7 +15700,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums">
                 <div class="rounded-lg border border-[var(--border)] bg-white/80 px-3 py-2">
-                  <div class="text-[10.5px] text-[var(--muted-foreground)]">${isDec ? "MoM (Des EST vs Nov)" : "MoM (Nov vs Okt)"}</div>
+                  <div class="text-[10.5px] text-[var(--muted-foreground)]">${isDec ? `MoM (${moShort(0)} EST vs ${moShort(-1)})` : `MoM (${moShort(-1)} vs ${moShort(-2)})`}</div>
                   <div class="text-sm font-extrabold mt-0.5">${pctTag(momAll)}</div>
                   <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${fCur(decEstNet)} vs ${fCur(m.novNet)}` : `${fCur(m.novNet)} vs ${fCur(m.octNet)}`}</div>
                 </div>
@@ -15781,9 +15792,9 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 tabular-nums">
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
-                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "MoM (Des EST vs Nov)" : "MoM (Nov vs Okt)"}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `MoM (${moShort(0)} EST vs ${moShort(-1)})` : `MoM (${moShort(-1)} vs ${moShort(-2)})`}</div>
                 <div class="text-sm font-extrabold mt-0.5">${pctTag(tot.mom)}</div>
-                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `Nov: ${fCur(tot.nov)}` : `Okt: ${fCur(tot.oct)}`}</div>
+                <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? `${moShort(-1)}: ${fCur(tot.nov)}` : `${moShort(-2)}: ${fCur(tot.oct)}`}</div>
               </div>
               <div class="rounded-lg border border-[var(--border)] bg-white/80 px-2.5 py-2">
                 <div class="text-[10px] text-[var(--muted-foreground)]">${isDec ? "vs L3M (Sep–Nov)" : "vs L3M (Agu–Okt)"}</div>
@@ -15941,7 +15952,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         const novAccAr = novDev > 0 ? novAq / novDev : 0;
         const accMom = octAq > 0 ? (novAq / octAq) - 1 : null;
         const accCmpStr = STATE.period === "DEC"
-          ? `vs Nov AR: <span class="font-bold" style="color:${signedCol(m.accAr - novAccAr, 0.005)}">${fPp(m.accAr, novAccAr)}</span>`
+          ? `vs ${moShort(-1)} AR: <span class="font-bold" style="color:${signedCol(m.accAr - novAccAr, 0.005)}">${fPp(m.accAr, novAccAr)}</span>`
           : `MoM: ${accMom !== null ? pctTag(accMom) : "—"}`;
         return `
           <div class="card-soft p-3.5 space-y-2.5">
@@ -16039,7 +16050,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         const isNovPer = STATE.period === "NOV";
         const fmtShortD = (ds) => {
           if (!ds) return "—";
-          const mm = { "09": "Sep", "10": "Okt", "11": "Nov", "12": "Des" };
+          const mm = { "01": "Jan", "02": "Feb", "03": "Mar", "04": "Apr", "05": "Mei", "06": "Jun", "07": "Jul", "08": "Agu", "09": "Sep", "10": "Okt", "11": "Nov", "12": "Des" };
           const [, mo, da] = ds.split("-");
           return `${parseInt(da, 10)} ${mm[mo] || mo}`;
         };
@@ -16108,8 +16119,8 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         const totWtw = totE.w48S > 0 ? ((totE.w49S * wScale) / totE.w48S) - 1 : null;
         const totAr = totE.curDev3 > 0 ? totE.curAq / totE.curDev3 : 0;
         const totSob = totE.curSales > 0 ? totE.curAv / totE.curSales : 0;
-        const prevMoLbl = isDecPer ? "Nov" : "Okt";
-        const curMoHdr = isDecPer ? "Sales Des" : (isOctPer ? "Sales Okt" : (isNovPer ? "Sales Nov" : "Sales Total"));
+        const prevMoLbl = isDecPer ? moShort(-1) : moShort(-2);
+        const curMoHdr = isDecPer ? `Sales ${moShort(0)}` : (isOctPer ? `Sales ${moShort(-2)}` : (isNovPer ? `Sales ${moShort(-1)}` : "Sales Total"));
         return `
           <div class="card-soft table-card p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2 leading-snug">
@@ -21785,7 +21796,7 @@ const RAW_DATA = {"meta":{"period":"1 Nov 2026 – 1 Jan 2027","novLabel":"Desem
         stats.push(
           { l: role === "SL" ? "Omzet Store MTD" : "Omzet Area MTD", v: fCur(a.net), s: `Est 31d: ${fCur(a.est)} (${areaTgt > 0 ? fPct(areaEstAchv) : "—"})` },
           {
-            l: "Growth Sales (Est Des)",
+            l: `Growth Sales (Est ${moShort(0)})`,
             customHtml: `
               <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 mt-1 text-[10.5px] leading-tight">
                 <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">WtW</span>${fmtG(a.w2w)}</div>
